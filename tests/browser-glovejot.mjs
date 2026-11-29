@@ -1,9 +1,13 @@
 // Needs playwright-core and Chrome. This run used /tmp/pw and /usr/local/bin/google-chrome.
 import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire("/tmp/pw/package.json");
 const { chromium } = require("playwright-core");
 import { spawn } from "node:child_process";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const PORT = 8765;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -15,7 +19,7 @@ function assert(cond, message) {
 }
 
 const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
-  cwd: "/workspace",
+  cwd: root,
   stdio: ["ignore", "pipe", "pipe"],
 });
 
@@ -64,12 +68,74 @@ try {
   await page.addInitScript(() => {
     window.__tracks = [];
     window.__workers = [];
-    const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = async (constraints) => {
-      const stream = await orig(constraints);
+    window.__shares = [];
+    const canvas = document.createElement("canvas");
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext("2d");
+    function paint(crop) {
+      ctx.fillStyle = "#10140c";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const target = crop || { x: 430, y: 300, width: 420, height: 110 };
+      ctx.fillStyle = "#f4f0e6";
+      ctx.fillRect(target.x, target.y, target.width, target.height);
+      ctx.fillStyle = "#141414";
+      const size = Math.max(16, Math.floor(Math.min(target.height * 0.7, target.width / 8.4)));
+      ctx.font = `700 ${size}px "Courier New", ui-monospace, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("148230.5", target.x + target.width / 2, target.y + target.height / 2 + 1);
+    }
+    paint(null);
+    window.__odoCrop = null;
+    window.__paintOdo = (crop) => {
+      window.__odoCrop = crop;
+      paint(crop);
+    };
+    if (!navigator.mediaDevices) navigator.mediaDevices = {};
+    navigator.mediaDevices.getUserMedia = async () => {
+      const live = document.createElement("canvas");
+      live.width = canvas.width;
+      live.height = canvas.height;
+      const liveCtx = live.getContext("2d");
+      let running = true;
+      const draw = () => {
+        if (!running) return;
+        paint(window.__odoCrop);
+        liveCtx.drawImage(canvas, 0, 0);
+        requestAnimationFrame(draw);
+      };
+      draw();
+      const stream = live.captureStream(12);
+      for (const track of stream.getTracks()) {
+        const stop = track.stop.bind(track);
+        track.stop = () => {
+          running = false;
+          stop();
+        };
+      }
       window.__tracks.push(...stream.getTracks());
       return stream;
     };
+    try {
+      Object.defineProperty(navigator, "canShare", {
+        configurable: true,
+        value: (data) => Array.isArray(data?.files) && data.files.length > 0,
+      });
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (data) => {
+          const file = data.files && data.files[0];
+          window.__shares.push({
+            title: data.title,
+            name: file ? file.name : "",
+            text: file ? await file.text() : "",
+          });
+        },
+      });
+    } catch {
+      /* the share sheet is checked from the button even if this browser locks navigator */
+    }
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
       constructor(...args) {
@@ -296,6 +362,101 @@ try {
   console.log("released", gear);
   assert(gear.tracks.every((s) => s === "ended"), "a camera track stayed live");
   assert(gear.workers.length > 0 && gear.workers.every(Boolean), "OCR worker was not terminated");
+
+  await page.getByTestId("take-photo").click();
+  await page.getByTestId("odo-frame").waitFor();
+  await page.getByText("Zoomed in. Only the orange box is read, and the photo stays on this phone.").waitFor();
+  try {
+    await page.waitForFunction(() => {
+      const video = document.querySelector("video");
+      const stage = document.querySelector(".camera-stage");
+      return video && video.videoWidth > 0 && stage && stage.classList.contains("is-digital");
+    });
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const video = document.querySelector("video");
+      const stage = document.querySelector(".camera-stage");
+      return {
+        text: document.body.innerText.slice(0, 500),
+        videoWidth: video && video.videoWidth,
+        readyState: video && video.readyState,
+        stage: stage && stage.className,
+        tracks: window.__tracks.map((t) => t.readyState),
+      };
+    });
+    console.log("camera not ready", state);
+    throw error;
+  }
+  const fitted = await page.evaluate(async () => {
+    const mod = await import("/routebook/capture-policy.js");
+    const video = document.querySelector("video");
+    const guide = document.querySelector("[data-testid=odo-frame]");
+    const n = video.getBoundingClientRect();
+    const r = guide.getBoundingClientRect();
+    const crop = mod.guideCropRect({
+      sourceWidth: video.videoWidth,
+      sourceHeight: video.videoHeight,
+      elementWidth: n.width,
+      elementHeight: n.height,
+      guide: { x: r.left - n.left, y: r.top - n.top, width: r.width, height: r.height },
+    });
+    window.__paintOdo(crop);
+    const border = getComputedStyle(guide).borderTopColor;
+    return { crop, border, box: { width: r.width, height: r.height } };
+  });
+  console.log("frame", fitted);
+  assert(fitted.border === "rgb(240, 180, 41)", `frame color ${fitted.border}`);
+  assert(fitted.box.width > 200 && fitted.box.height > 80, "orange box is too small");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_camera_frame.png" });
+  await page.getByRole("button", { name: "Take photo" }).click();
+  const reading = page.getByLabel("Odometer reading read from the photo");
+  try {
+    await reading.waitFor({ timeout: 90000 });
+  } catch (error) {
+    const alert = await page.locator("[role=alert]").allInnerTexts();
+    throw new Error(`OCR did not confirm a reading. Alerts: ${alert.join(" | ")}. ${error.message}`);
+  }
+  const value = await reading.inputValue();
+  console.log("ocr value", value);
+  assert(value === "148230.5" || value === "148230", `read ${value}`);
+  await page.getByAltText("Cropped odometer from the camera").waitFor();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("log-odometer").waitFor();
+
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("heading", { name: "Download CSV" }).waitFor();
+  await page.getByTestId("save-csv").waitFor();
+  await page.getByTestId("share-csv").waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_csv_options.png" });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("save-csv").click(),
+  ]);
+  const filename = download.suggestedFilename();
+  console.log("download", filename);
+  assert(filename.startsWith("glovejot-") && filename.endsWith(".csv"), filename);
+  assert((await page.evaluate(() => window.__shares.length)) === 0, "Save CSV opened the share sheet");
+  await page.getByText("CSV saved to this phone.").waitFor();
+  await page.getByTestId("share-csv").click();
+  await page.waitForFunction(() => window.__shares.length === 1);
+  const shared = await page.evaluate(() => window.__shares[0]);
+  console.log("share", shared.name, shared.text.slice(0, 80));
+  assert(shared.name.startsWith("glovejot-") && shared.name.endsWith(".csv"), shared.name);
+  assert(shared.text.includes("start odometer"), "csv header missing");
+  assert(shared.text.includes("Delivery van"), "csv missing the saved vehicle");
+
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByTestId("log-odometer").click();
+  await page.getByTestId("type-reading").click();
+  await page.getByTestId("reading-input").fill("12345");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("12,345").waitFor();
+  await page.locator("[data-testid=start-shift], [data-testid=end-shift]").click();
+  await page.getByTestId("log-odometer").waitFor();
+  console.log("manual entry saved");
 
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;

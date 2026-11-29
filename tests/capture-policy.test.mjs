@@ -4,11 +4,18 @@ import test from "node:test";
 import {
   PHOTO_LONG_EDGE,
   PHOTO_MIN_EDGE,
+  chooseZoom,
   clearEntryPhotos,
   encodeSteps,
+  grayVariantsForOcr,
+  guideCropRect,
   isOlderThan,
+  laplacianVariance,
+  meanAbsDelta,
+  ocrScale,
   photoMaxAgeMs,
   scaleToLongEdge,
+  selectReading,
   stopMediaStream,
   terminateOcrHandle,
 } from "../routebook/capture-policy.js";
@@ -156,6 +163,96 @@ test("terminateOcrHandle stops a worker and a worker promise", async () => {
   await pending;
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(calls, ["now", "later"]);
+});
+
+test("zoom falls back when the camera cannot magnify", () => {
+  assert.equal(chooseZoom(null), null);
+  assert.equal(chooseZoom({}), null);
+  assert.equal(chooseZoom({ zoom: { min: 1, max: 1 } }), null);
+  assert.equal(chooseZoom({ zoom: { min: 1, max: 8, step: 0.1 } }), 2.2);
+  assert.equal(chooseZoom({ zoom: { min: 1, max: 4, step: 1 } }), 2);
+  assert.equal(chooseZoom({ zoom: { min: 1, max: 1.5, step: 0.1 } }), 1.5);
+});
+
+test("the orange box maps to the center of a cover-cropped camera frame", () => {
+  const elementWidth = 412;
+  const elementHeight = 915;
+  const guideWidth = 379;
+  const guideHeight = 108;
+  const crop = guideCropRect({
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+    elementWidth,
+    elementHeight,
+    guide: {
+      x: (elementWidth - guideWidth) / 2,
+      y: elementHeight * 0.46 - guideHeight / 2,
+      width: guideWidth,
+      height: guideHeight,
+    },
+  });
+  assert.ok(crop.x >= 0 && crop.y >= 0);
+  assert.ok(crop.x + crop.width <= 1920);
+  assert.ok(crop.y + crop.height <= 1080);
+  assert.ok(Math.abs(crop.x + crop.width / 2 - 960) < 2);
+  assert.ok(crop.width < 1920 && crop.height < 1080);
+  assert.throws(
+    () => guideCropRect({ sourceWidth: 0, sourceHeight: 10, elementWidth: 10, elementHeight: 10, guide: { x: 0, y: 0, width: 1, height: 1 } }),
+    /not ready/,
+  );
+});
+
+test("a steady sharp strip is distinct from a flat frame", () => {
+  const width = 32;
+  const height = 16;
+  const flat = new Uint8Array(width * height).fill(40);
+  const sharp = new Uint8Array(width * height).fill(230);
+  for (let y = 0; y < height; y += 1) sharp[y * width + 8] = 10;
+  assert.equal(laplacianVariance(flat, width, height), 0);
+  assert.ok(laplacianVariance(sharp, width, height) > 80);
+  assert.equal(meanAbsDelta(flat, flat), 0);
+  assert.equal(meanAbsDelta(flat, null), Number.POSITIVE_INFINITY);
+});
+
+test("ocr keeps a shared reading and the tenth when the passes are close", () => {
+  assert.equal(selectReading([]), null);
+  assert.equal(selectReading([{ value: 148230.5, confidence: 40 }]), 148230.5);
+  assert.equal(
+    selectReading([
+      { value: 148230, confidence: 70 },
+      { value: 148230.5, confidence: 60 },
+    ]),
+    148230.5,
+  );
+  assert.equal(
+    selectReading([
+      { value: 148230, confidence: 90 },
+      { value: 99999, confidence: 20 },
+    ]),
+    148230,
+  );
+  const wide = ocrScale(2000, 400);
+  assert.ok(wide < 1);
+  const small = ocrScale(180, 40);
+  assert.ok(small > 1);
+});
+
+test("day and night clusters both become dark digits on a light field", () => {
+  const width = 48;
+  const height = 20;
+  const day = new Uint8Array(width * height).fill(220);
+  for (let y = 3; y < 17; y += 1) day[y * width + 24] = 20;
+  const dayVariants = grayVariantsForOcr(day, width, height);
+  assert.ok(dayVariants[0][0] > 180);
+  assert.ok(dayVariants[0][8 * width + 24] < 80);
+
+  const night = new Uint8Array(width * height).fill(14);
+  for (let y = 3; y < 17; y += 1) {
+    for (let x = 20; x < 28; x += 1) night[y * width + x] = 235;
+  }
+  const nightVariants = grayVariantsForOcr(night, width, height);
+  assert.ok(nightVariants[0][0] > 180);
+  assert.ok(nightVariants[0][8 * width + 24] < 90);
 });
 
 test("service worker does no idle polling or background sync", () => {
