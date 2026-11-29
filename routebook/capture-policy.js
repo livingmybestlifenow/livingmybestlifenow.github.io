@@ -162,3 +162,406 @@ export function terminateOcrHandle(handle) {
     /* worker already stopped */
   }
 }
+
+// How far the preview magnifies when the camera cannot zoom on its own.
+// The orange box still maps onto this magnified picture.
+export const TARGET_ZOOM = 2.2;
+export const SHARP_VARIANCE = 80;
+export const STEADY_DELTA = 10;
+
+export function chooseZoom(capabilities) {
+  const zoom = capabilities && capabilities.zoom;
+  if (!zoom || typeof zoom.min !== "number" || typeof zoom.max !== "number") return null;
+  if (!(zoom.max > 1.05) || !(zoom.max > zoom.min)) return null;
+  const step = typeof zoom.step === "number" && zoom.step > 0 ? zoom.step : 0;
+  let value = Math.min(zoom.max, Math.max(zoom.min, TARGET_ZOOM));
+  if (step) {
+    const steps = Math.round((value - zoom.min) / step);
+    value = zoom.min + steps * step;
+    if (value < zoom.min) value = zoom.min;
+    if (value > zoom.max) value = zoom.max;
+  }
+  if (!(value > 1.01)) return null;
+  return Math.round(value * 1000) / 1000;
+}
+
+export function focusModeContinuous(capabilities) {
+  const mode = capabilities && capabilities.focusMode;
+  if (!mode) return false;
+  if (typeof mode === "string") return mode === "continuous";
+  if (typeof mode.includes === "function") return mode.includes("continuous");
+  return false;
+}
+
+export function pointsOfInterestSupported(capabilities) {
+  return Boolean(capabilities && capabilities.pointsOfInterest);
+}
+
+// object-fit: cover, object-position: center. Guide coordinates are CSS pixels
+// relative to the video element's border box.
+export function guideCropRect(spec) {
+  const sourceWidth = spec.sourceWidth;
+  const sourceHeight = spec.sourceHeight;
+  const elementWidth = spec.elementWidth;
+  const elementHeight = spec.elementHeight;
+  const guide = spec.guide;
+  if (sourceWidth <= 0 || sourceHeight <= 0 || elementWidth <= 0 || elementHeight <= 0) {
+    throw new Error("The camera frame is not ready yet.");
+  }
+  const sourceAspect = sourceWidth / sourceHeight;
+  const elementAspect = elementWidth / elementHeight;
+  let displayWidth;
+  let displayHeight;
+  let offsetX;
+  let offsetY;
+  if (sourceAspect > elementAspect) {
+    displayHeight = elementHeight;
+    displayWidth = elementHeight * sourceAspect;
+    offsetX = (displayWidth - elementWidth) / 2;
+    offsetY = 0;
+  } else {
+    displayWidth = elementWidth;
+    displayHeight = elementWidth / sourceAspect;
+    offsetX = 0;
+    offsetY = (displayHeight - elementHeight) / 2;
+  }
+  const scaleX = sourceWidth / displayWidth;
+  const scaleY = sourceHeight / displayHeight;
+  let x = (guide.x + offsetX) * scaleX;
+  let y = (guide.y + offsetY) * scaleY;
+  let width = guide.width * scaleX;
+  let height = guide.height * scaleY;
+  if (x < 0) {
+    width += x;
+    x = 0;
+  }
+  if (y < 0) {
+    height += y;
+    y = 0;
+  }
+  if (x + width > sourceWidth) width = sourceWidth - x;
+  if (y + height > sourceHeight) height = sourceHeight - y;
+  return {
+    x: Math.max(0, Math.round(x)),
+    y: Math.max(0, Math.round(y)),
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+  };
+}
+
+export function laplacianVariance(gray, width, height) {
+  if (!gray || width < 3 || height < 3) return 0;
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  const step = width * height > 80000 ? 2 : 1;
+  for (let y = 1; y < height - 1; y += step) {
+    for (let x = 1; x < width - 1; x += step) {
+      const index = y * width + x;
+      const lap =
+        gray[index] * 4 - gray[index - 1] - gray[index + 1] - gray[index - width] - gray[index + width];
+      sum += lap;
+      sumSq += lap * lap;
+      count += 1;
+    }
+  }
+  if (!count) return 0;
+  const mean = sum / count;
+  return sumSq / count - mean * mean;
+}
+
+export function meanAbsDelta(previous, next) {
+  if (!previous || !next || previous.length !== next.length || previous.length === 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  let sum = 0;
+  for (let i = 0; i < previous.length; i += 1) sum += Math.abs(previous[i] - next[i]);
+  return sum / previous.length;
+}
+
+export function assessGuide(canvas, previous) {
+  const empty = { variance: 0, sample: null, sharp: false, steady: false, supported: false };
+  if (!canvas || canvas.width < 3 || canvas.height < 3 || typeof document === "undefined") return empty;
+  const width = 64;
+  const height = 32;
+  const sampleCanvas = document.createElement("canvas");
+  sampleCanvas.width = width;
+  sampleCanvas.height = height;
+  const ctx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return empty;
+  ctx.drawImage(canvas, 0, 0, width, height);
+  let image;
+  try {
+    image = ctx.getImageData(0, 0, width, height);
+  } catch {
+    return empty;
+  }
+  const gray = new Uint8Array(width * height);
+  const data = image.data;
+  for (let i = 0, p = 0; i < gray.length; i += 1, p += 4) {
+    gray[i] = Math.round(data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114);
+  }
+  const variance = laplacianVariance(gray, width, height);
+  const delta = meanAbsDelta(previous, gray);
+  return {
+    variance,
+    sample: gray,
+    sharp: variance >= SHARP_VARIANCE,
+    steady: delta <= STEADY_DELTA,
+    supported: true,
+  };
+}
+
+function average(gray) {
+  if (!gray.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < gray.length; i += 1) sum += gray[i];
+  return sum / gray.length;
+}
+
+function invertGray(gray) {
+  const out = new Uint8Array(gray.length);
+  for (let i = 0; i < gray.length; i += 1) out[i] = 255 - gray[i];
+  return out;
+}
+
+function percentile(hist, total, fraction, fromTop) {
+  const target = Math.max(1, total * fraction);
+  let seen = 0;
+  if (fromTop) {
+    for (let i = 255; i >= 0; i -= 1) {
+      seen += hist[i];
+      if (seen >= target) return i;
+    }
+    return 255;
+  }
+  for (let i = 0; i < 256; i += 1) {
+    seen += hist[i];
+    if (seen >= target) return i;
+  }
+  return 0;
+}
+
+function contrastStretch(gray) {
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i += 1) hist[gray[i]] += 1;
+  let low = percentile(hist, gray.length, 0.02, false);
+  let high = percentile(hist, gray.length, 0.02, true);
+  const median = percentile(hist, gray.length, 0.5, false);
+  // A thin row of digits is often less than 2% of the crop. The percentile
+  // then lands on the dashboard and the stretch turns the whole photo black.
+  if (median - low < 25) {
+    for (let i = 0; i < 256; i += 1) {
+      if (hist[i]) {
+        low = i;
+        break;
+      }
+    }
+  }
+  if (high - median < 12) {
+    for (let i = 255; i >= 0; i -= 1) {
+      if (hist[i]) {
+        high = i;
+        break;
+      }
+    }
+  }
+  if (high <= low + 8) {
+    low = 0;
+    high = 255;
+  }
+  const span = high - low || 1;
+  const out = new Uint8Array(gray.length);
+  for (let i = 0; i < gray.length; i += 1) {
+    let value = ((gray[i] - low) * 255) / span;
+    if (value < 0) value = 0;
+    if (value > 255) value = 255;
+    out[i] = value;
+  }
+  return out;
+}
+
+function mildSharpen(gray, width, height) {
+  if (width < 3 || height < 3) return gray;
+  const out = new Uint8Array(gray);
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const index = y * width + x;
+      const lap =
+        gray[index] * 4 -
+        gray[index - 1] -
+        gray[index + 1] -
+        gray[index - width] -
+        gray[index + width];
+      let value = gray[index] + lap * 0.22;
+      if (value < 0) value = 0;
+      if (value > 255) value = 255;
+      out[index] = value;
+    }
+  }
+  return out;
+}
+
+function adaptiveThreshold(gray, width, height) {
+  const radius = Math.max(2, Math.min(16, Math.round(Math.min(width, height) / 8)));
+  const bias = 8;
+  const stride = width + 1;
+  const integral = new Float64Array(stride * (height + 1));
+  for (let y = 1; y <= height; y += 1) {
+    let row = 0;
+    for (let x = 1; x <= width; x += 1) {
+      row += gray[(y - 1) * width + (x - 1)];
+      integral[y * stride + x] = integral[(y - 1) * stride + x] + row;
+    }
+  }
+  const out = new Uint8Array(gray.length);
+  for (let y = 0; y < height; y += 1) {
+    const y1 = Math.max(0, y - radius);
+    const y2 = Math.min(height - 1, y + radius);
+    for (let x = 0; x < width; x += 1) {
+      const x1 = Math.max(0, x - radius);
+      const x2 = Math.min(width - 1, x + radius);
+      const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+      const sum =
+        integral[(y2 + 1) * stride + (x2 + 1)] -
+        integral[y1 * stride + (x2 + 1)] -
+        integral[(y2 + 1) * stride + x1] +
+        integral[y1 * stride + x1];
+      const pixel = gray[y * width + x];
+      out[y * width + x] = pixel * count <= sum - bias * count ? 0 : 255;
+    }
+  }
+  return out;
+}
+
+function toDarkOnLight(gray) {
+  return average(gray) < 127 ? invertGray(gray) : gray;
+}
+
+export function ocrScale(width, height) {
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  if (!(short > 0) || !(long > 0)) return 1;
+  let scale = 1;
+  if (short < 96) scale = Math.min(5, 96 / short);
+  else if (short > 150) scale = 120 / short;
+  if (long * scale > 1600) scale = 1600 / long;
+  if (scale < 0.2) scale = 0.2;
+  return scale;
+}
+
+// Daytime clusters are dark digits on a pale LCD. Night clusters are the
+// opposite. Glare makes one global threshold drop digits, so the binary
+// pass uses a local threshold. Callers OCR each variant and keep the reading
+// they agree on instead of discarding a clear photo.
+export function grayVariantsForOcr(gray, width, height) {
+  const sharp = mildSharpen(gray, width, height);
+  const mean = average(sharp);
+  const variants = [];
+  if (mean >= 110) variants.push(contrastStretch(sharp));
+  if (mean <= 150) variants.push(contrastStretch(invertGray(sharp)));
+  const base = mean >= 127 ? sharp : invertGray(sharp);
+  variants.push(toDarkOnLight(adaptiveThreshold(contrastStretch(base), width, height)));
+  return variants;
+}
+
+function paintPadded(gray, width, height, pad) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width + pad * 2;
+  canvas.height = height + pad * 2;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const image = ctx.createImageData(width, height);
+  for (let i = 0, p = 0; i < gray.length; i += 1, p += 4) {
+    const value = gray[i] ?? 0;
+    image.data[p] = value;
+    image.data[p + 1] = value;
+    image.data[p + 2] = value;
+    image.data[p + 3] = 255;
+  }
+  ctx.putImageData(image, pad, pad);
+  return canvas;
+}
+
+export function prepareOcrVariants(source) {
+  if (!source || !(source.width > 0) || !(source.height > 0) || typeof document === "undefined") {
+    return source ? [source] : [];
+  }
+  const scale = ocrScale(source.width, source.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return [source];
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  let image;
+  try {
+    image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  } catch {
+    return [source];
+  }
+  const gray = new Uint8Array(canvas.width * canvas.height);
+  const data = image.data;
+  for (let i = 0, p = 0; i < gray.length; i += 1, p += 4) {
+    gray[i] = Math.round(data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114);
+  }
+  const painted = [];
+  for (const variant of grayVariantsForOcr(gray, canvas.width, canvas.height)) {
+    const next = paintPadded(variant, canvas.width, canvas.height, 28);
+    if (next) painted.push(next);
+  }
+  return painted.length ? painted : [source];
+}
+
+function readingKey(value) {
+  return Math.round(value * 10);
+}
+
+// Prefer a shared reading. A tenth of a mile is kept when it is the same
+// whole number as another pass and the confidences are close, because the
+// decimal on a cluster is easy to drop.
+export function selectReading(hits) {
+  const usable = [];
+  for (const hit of hits || []) {
+    if (!hit || !Number.isFinite(hit.value) || hit.value < 0 || hit.value > 9999999.9) continue;
+    const confidence = Number.isFinite(hit.confidence) ? hit.confidence : 0;
+    usable.push({ value: hit.value, confidence });
+  }
+  if (!usable.length) return null;
+  const groups = new Map();
+  for (const hit of usable) {
+    const key = readingKey(hit.value);
+    const group = groups.get(key);
+    if (!group) {
+      groups.set(key, { value: hit.value, confidence: hit.confidence, votes: 1 });
+    } else {
+      group.votes += 1;
+      if (hit.confidence >= group.confidence) {
+        group.confidence = hit.confidence;
+        group.value = hit.value;
+      }
+    }
+  }
+  const ranked = [...groups.values()].sort((a, b) => b.votes - a.votes || b.confidence - a.confidence);
+  const top = ranked[0];
+  if (Number.isInteger(top.value)) {
+    for (const other of ranked) {
+      if (other === top) continue;
+      const whole = Math.floor(other.value + 1e-6);
+      const fraction = other.value - whole;
+      if (
+        whole === top.value &&
+        fraction > 0.04 &&
+        fraction < 0.96 &&
+        other.confidence + 18 >= top.confidence
+      ) {
+        return other.value;
+      }
+    }
+  }
+  return top.value;
+}
