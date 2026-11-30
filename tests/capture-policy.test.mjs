@@ -5,6 +5,7 @@ import {
   PHOTO_LONG_EDGE,
   PHOTO_MIN_EDGE,
   chooseZoom,
+  clampZoom,
   clearEntryPhotos,
   encodeSteps,
   grayVariantsForOcr,
@@ -13,6 +14,8 @@ import {
   laplacianVariance,
   meanAbsDelta,
   ocrScale,
+  pageZoomFor,
+  parseOdometerReading,
   photoMaxAgeMs,
   scaleToLongEdge,
   selectReading,
@@ -174,6 +177,26 @@ test("zoom falls back when the camera cannot magnify", () => {
   assert.equal(chooseZoom({ zoom: { min: 1, max: 1.5, step: 0.1 } }), 1.5);
 });
 
+test("page zoom covers whatever the camera itself did not magnify", () => {
+  assert.equal(clampZoom(9), 8);
+  assert.equal(clampZoom(0.2), 1);
+  assert.equal(pageZoomFor(3, 1), 3);
+  assert.equal(pageZoomFor(3, 3), 1);
+  assert.equal(pageZoomFor(6, 3), 2);
+  assert.equal(pageZoomFor(4, undefined), 4);
+});
+
+test("a spaced odometer line is one reading", () => {
+  assert.equal(parseOdometerReading("136 126"), 136126);
+  assert.equal(parseOdometerReading("136 126 mi\n"), 136126);
+  assert.equal(parseOdometerReading("136,126"), 136126);
+  assert.equal(parseOdometerReading("136 126.5"), 136126.5);
+  assert.equal(parseOdometerReading("0 MPH\n136 126 mi RUN"), 136126);
+  assert.equal(parseOdometerReading("048231"), 48231);
+  assert.equal(parseOdometerReading("MPH"), null);
+  assert.equal(parseOdometerReading(""), null);
+});
+
 test("the orange box maps to the center of a cover-cropped camera frame", () => {
   const elementWidth = 412;
   const elementHeight = 915;
@@ -230,6 +253,13 @@ test("ocr keeps a shared reading and the tenth when the passes are close", () =>
       { value: 99999, confidence: 20 },
     ]),
     148230,
+  );
+  assert.equal(
+    selectReading([
+      { value: 29, confidence: 0 },
+      { value: 136126, confidence: 0 },
+    ]),
+    136126,
   );
   const wide = ocrScale(2000, 400);
   assert.ok(wide < 1);
