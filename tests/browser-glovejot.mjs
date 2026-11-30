@@ -210,6 +210,40 @@ try {
   await installCard.screenshot({ path: "/opt/cursor/artifacts/milezjot_install.png" });
   assert((await installCard.innerText()).includes("Install MilEZJot"), await installCard.innerText());
 
+  await page.getByTestId("log-odometer").click();
+  await page.getByTestId("type-reading").click();
+  await page.getByTestId("reading-input").fill("100");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByTestId("purpose-prompt").waitFor();
+  assert((await page.locator("input[name=purpose]:checked").count()) === 0, "a purpose was preselected");
+  await page.getByRole("radio", { name: /^Business\s+Counted/ }).waitFor();
+  await page.getByRole("radio", { name: /^Personal\s+Kept/ }).waitFor();
+  await page.getByRole("radio", { name: /^Commute\s+Kept/ }).waitFor();
+  assert((await page.getByText("Amazon delivery").count()) === 0, "a new install still offers Amazon");
+  await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_purpose_blank.png" });
+  await page.getByTestId("start-shift").click();
+  await page.getByRole("alert").waitFor();
+  await page.getByTestId("edit-purposes").click();
+  await page.getByTestId("purpose-editor").waitFor();
+  await page.getByTestId("purpose-name").fill("  DoorDash  ");
+  await page.getByTestId("purpose-add").click();
+  await page.getByTestId("purpose-editor").getByText("DoorDash", { exact: true }).waitFor();
+  await page.getByTestId("purpose-name").fill("DoorDash");
+  await page.getByTestId("purpose-add").click();
+  await page.getByTestId("purpose-error").waitFor();
+  await page.getByTestId("purpose-editor").evaluate((el) => el.scrollTo(0, 0));
+  await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_edit_purposes.png" });
+  await page.getByTestId("purpose-editor").getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("purpose-editor").waitFor({ state: "detached" });
+  for (let step = 0; step < 5; step += 1) {
+    const stillLogging = (await page.getByTestId("start-shift").count())
+      + (await page.getByTestId("reading-input").count())
+      + (await page.getByTestId("type-reading").count());
+    if (stillLogging === 0) break;
+    await page.getByRole("button", { name: "Back" }).first().click();
+  }
+  await page.getByTestId("log-odometer").waitFor();
+
   const compressed = await page.evaluate(async () => {
     const mod = await import("/routebook/capture-policy.js");
     const canvas = document.createElement("canvas");
@@ -240,15 +274,41 @@ try {
   await page.evaluate(
     async ({ now, day, gif }) => {
       const db = await new Promise((resolve, reject) => {
-        const req = indexedDB.open("routebook", 1);
+        const req = indexedDB.open("routebook", 2);
         req.onerror = () => reject(req.error);
         req.onsuccess = () => resolve(req.result);
       });
       assertName: {
         if (db.name !== "routebook") throw new Error(`db name ${db.name}`);
       }
-      const tx = db.transaction("entries", "readwrite");
+      const tx = db.transaction(["entries", "purposes"], "readwrite");
       const store = tx.objectStore("entries");
+      tx.objectStore("purposes").put({
+        id: "amazon",
+        name: "Amazon",
+        business: true,
+        hidden: false,
+        createdAt: now - 400 * day,
+      });
+      store.put({
+        id: "amazon-shift",
+        vehicleId: "van",
+        vehicleName: "Delivery van",
+        purpose: "amazon",
+        note: "old amazon route",
+        startOdometer: 50000,
+        endOdometer: 50120,
+        startTime: now - 180 * day,
+        endTime: now - 180 * day + 2 * 3600000,
+        startVerified: true,
+        endVerified: true,
+        startSource: "manual",
+        endSource: "manual",
+        startPhoto: null,
+        endPhoto: null,
+        createdAt: now - 180 * day,
+        updatedAt: now - 180 * day,
+      });
       store.put({
         id: "old-shift",
         vehicleId: "van",
@@ -334,7 +394,7 @@ try {
 
   const stored = await page.evaluate(async (gif) => {
     const db = await new Promise((resolve, reject) => {
-      const req = indexedDB.open("routebook", 1);
+      const req = indexedDB.open("routebook", 2);
       req.onerror = () => reject(req.error);
       req.onsuccess = () => resolve(req.result);
     });
@@ -348,7 +408,7 @@ try {
     const old = entries.find((e) => e.id === "old-shift");
     const recent = entries.find((e) => e.id === "new-shift");
     const vehicles = await new Promise((resolve, reject) => {
-      const open = indexedDB.open("routebook", 1);
+      const open = indexedDB.open("routebook", 2);
       open.onsuccess = () => {
         const db2 = open.result;
         const tx = db2.transaction("vehicles", "readonly");
@@ -376,7 +436,7 @@ try {
   assert(stored.vehicleCount >= 1, "vehicles were deleted");
   console.log("cleared photos, mileage kept");
 
-  await page.getByRole("button", { name: "Shifts", exact: true }).click();
+  await page.getByRole("button", { name: "Shifts", exact: true }).evaluate((button) => button.click());
   await page.getByText("1h 0m").waitFor();
   assert((await page.getByText("1970").count()) === 0, "a trip with no time was dated 1970");
   await page.getByRole("button", { name: /no clock/ }).waitFor();
@@ -384,6 +444,15 @@ try {
   assert(tripLines.some((line) => line.includes("1h 0m")), `finished trip missing duration: ${tripLines.join(" | ")}`);
   assert(tripLines.every((line) => !line.includes("Invalid")), `bad time text: ${tripLines.join(" | ")}`);
   await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_trip_list_duration.png" });
+  await page.getByTestId("purpose-filter").filter({ hasText: /^Amazon$/ }).evaluate((button) => button.click());
+  await page.getByText("Business – Amazon delivery").waitFor();
+  const totals = await page.getByTestId("purpose-totals").innerText();
+  assert(totals.includes("1 trip"), totals);
+  assert(totals.includes("120"), totals);
+  assert(totals.includes("Est."), totals);
+  await page.getByTestId("purpose-totals").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_purpose_filter.png" });
+  await page.getByTestId("purpose-filter-all").evaluate((button) => button.click());
   await page.getByRole("button", { name: /2,000/ }).click();
   const recentImg = page.getByAltText("Cropped odometer from the start of this shift");
   await recentImg.waitFor();
@@ -402,7 +471,7 @@ try {
 
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
-      const req = indexedDB.open("routebook", 1);
+      const req = indexedDB.open("routebook", 2);
       req.onerror = () => reject(req.error);
       req.onsuccess = () => resolve(req.result);
     });
@@ -650,13 +719,23 @@ try {
   }, csv);
   await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_csv_sample.png" });
   await page.evaluate(() => document.getElementById("csv-sample")?.remove());
+  await page.getByTestId("export-purposes").getByRole("button", { name: "Amazon", exact: true }).evaluate((button) => button.click());
+  const [purposeDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("save-csv").click(),
+  ]);
+  const purposeName = purposeDownload.suggestedFilename();
+  console.log("purpose download", purposeName);
+  assert(purposeName.startsWith("milezjot-amazon-") && purposeName.endsWith(".csv"), purposeName);
+  await page.getByTestId("export-purposes").getByRole("button", { name: "All purposes", exact: true }).evaluate((button) => button.click());
 
-  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).evaluate((button) => button.click());
   await page.getByTestId("log-odometer").click();
   await page.getByTestId("type-reading").click();
   await page.getByTestId("reading-input").fill("12345");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByText("12,345", { exact: true }).waitFor();
+  await page.getByRole("radio", { name: /^Business\s+Counted/ }).check();
   await page.locator("[data-testid=start-shift], [data-testid=end-shift]").click();
   await page.getByTestId("log-odometer").waitFor();
   console.log("manual entry saved");
@@ -670,7 +749,7 @@ try {
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 10000 });
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
   await page.getByText("They are not uploaded.").waitFor();
   console.log("offline reload ok");
 

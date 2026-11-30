@@ -694,3 +694,107 @@ export function selectReading(hits) {
   }
   return top.value;
 }
+
+export const PURPOSE_NAME_MAX = 40;
+
+export const LEGACY_PURPOSE_LABELS = {
+  amazon: "Business – Amazon delivery",
+  business: "Business – other",
+  personal: "Personal",
+  commute: "Commute",
+};
+
+const LEGACY_PURPOSE_BUSINESS = {
+  amazon: true,
+  business: true,
+  personal: false,
+  commute: false,
+};
+
+export function freshPurposes(now = 1) {
+  return [
+    { id: "business", name: "Business", business: true, hidden: false, createdAt: now },
+    { id: "personal", name: "Personal", business: false, hidden: false, createdAt: now + 1 },
+    { id: "commute", name: "Commute", business: false, hidden: false, createdAt: now + 2 },
+  ];
+}
+
+export function legacyPurposes(now = 1) {
+  return [
+    { id: "amazon", name: "Business – Amazon delivery", business: true, hidden: false, createdAt: now },
+    { id: "business", name: "Business – other", business: true, hidden: false, createdAt: now + 1 },
+    { id: "personal", name: "Personal", business: false, hidden: false, createdAt: now + 2 },
+    { id: "commute", name: "Commute", business: false, hidden: false, createdAt: now + 3 },
+  ];
+}
+
+export function cleanPurposeName(name) {
+  return String(name ?? "").replace(/\s+/g, " ").trim();
+}
+
+export function purposeHint(business) {
+  return business
+    ? "Counted in the deduction estimate"
+    : "Kept in the log, left out of the estimate";
+}
+
+export function purposeNameError(name, purposes, exceptId) {
+  const clean = cleanPurposeName(name);
+  if (!clean) return "Enter a purpose name.";
+  if (clean.length > PURPOSE_NAME_MAX) return `Use a purpose name up to ${PURPOSE_NAME_MAX} characters.`;
+  const key = clean.toLocaleLowerCase();
+  const taken = (purposes || []).some((purpose) => {
+    if (!purpose || purpose.hidden || purpose.id === exceptId) return false;
+    return cleanPurposeName(purpose.name).toLocaleLowerCase() === key;
+  });
+  if (taken) return "You already have a purpose with that name.";
+  return "";
+}
+
+export function purposeSlug(name) {
+  return cleanPurposeName(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "purpose";
+}
+
+export function entryPurposeLabel(entry, purposes = []) {
+  if (entry && typeof entry.purposeLabel === "string" && cleanPurposeName(entry.purposeLabel)) {
+    return cleanPurposeName(entry.purposeLabel);
+  }
+  const id = entry && typeof entry.purpose === "string" ? entry.purpose : "";
+  if (Object.prototype.hasOwnProperty.call(LEGACY_PURPOSE_LABELS, id)) return LEGACY_PURPOSE_LABELS[id];
+  const found = (purposes || []).find((purpose) => purpose && purpose.id === id);
+  if (found && found.name) return found.name;
+  return id;
+}
+
+export function entryCountsAsBusiness(entry, purposes = []) {
+  if (entry && typeof entry.purposeBusiness === "boolean") return entry.purposeBusiness;
+  const id = entry && typeof entry.purpose === "string" ? entry.purpose : "";
+  if (Object.prototype.hasOwnProperty.call(LEGACY_PURPOSE_BUSINESS, id)) return LEGACY_PURPOSE_BUSINESS[id];
+  const found = (purposes || []).find((purpose) => purpose && purpose.id === id);
+  return found ? !!found.business : false;
+}
+
+export function visiblePurposes(purposes) {
+  return [...(purposes || [])].filter((purpose) => purpose && !purpose.hidden).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export function purposesForChips(purposes, entries) {
+  const list = [...(purposes || [])];
+  const byId = new Map(list.map((purpose) => [purpose.id, purpose]));
+  const used = new Set();
+  for (const entry of entries || []) {
+    if (entry && typeof entry.purpose === "string" && entry.purpose) used.add(entry.purpose);
+  }
+  const chips = list.filter((purpose) => !purpose.hidden || used.has(purpose.id));
+  for (const id of used) {
+    if (byId.has(id)) continue;
+    chips.push({
+      id,
+      name: entryPurposeLabel({ purpose: id }, list),
+      business: entryCountsAsBusiness({ purpose: id }, list),
+      hidden: true,
+      createdAt: 0,
+    });
+  }
+  return chips.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.name.localeCompare(b.name));
+}

@@ -17,7 +17,15 @@ import {
   pageZoomFor,
   parseOdometerReading,
   photoMaxAgeMs,
+  cleanPurposeName,
   driveMinutes,
+  entryCountsAsBusiness,
+  entryPurposeLabel,
+  freshPurposes,
+  legacyPurposes,
+  purposeNameError,
+  purposeSlug,
+  purposesForChips,
   driveTimeLabel,
   formatDriveDuration,
   formatLocalStamp,
@@ -220,6 +228,34 @@ test("drive time is the clock difference, and missing times stay blank", () => {
   assert.match(driveTimeLabel(start, start + 72 * 60000), / · 1h 12m$/);
   assert.equal(driveTimeLabel(null, null), "");
   assert.equal(driveTimeLabel(start, null).includes("1h"), false);
+});
+
+test("purpose names are trimmed and a new install has no Amazon default", () => {
+  assert.equal(cleanPurposeName("  DoorDash  "), "DoorDash");
+  assert.equal(purposeNameError("  ", []), "Enter a purpose name.");
+  assert.equal(purposeNameError("DoorDash", [{ id: "a", name: "doordash", hidden: false }]), "You already have a purpose with that name.");
+  assert.equal(purposeNameError("DoorDash", [{ id: "a", name: "doordash", hidden: true }]), "");
+  assert.deepEqual(freshPurposes().map((purpose) => purpose.name), ["Business", "Personal", "Commute"]);
+  assert.equal(freshPurposes().some((purpose) => /amazon/i.test(purpose.name)), false);
+  assert.equal(legacyPurposes()[0].name, "Business – Amazon delivery");
+  assert.equal(purposeSlug("Amazon"), "amazon");
+  assert.equal(purposeSlug("Business – Amazon delivery"), "business-amazon-delivery");
+});
+
+test("old trips keep their saved purpose label when a purpose is renamed", () => {
+  const renamed = [{ id: "amazon", name: "Amazon", business: true, hidden: false, createdAt: 1 }];
+  const oldTrip = { purpose: "amazon" };
+  assert.equal(entryPurposeLabel(oldTrip, renamed), "Business – Amazon delivery");
+  assert.equal(entryCountsAsBusiness(oldTrip, renamed), true);
+  const saved = { purpose: "dash", purposeLabel: "DoorDash", purposeBusiness: true };
+  renamed.push({ id: "dash", name: "Late night", business: false, hidden: false, createdAt: 2 });
+  assert.equal(entryPurposeLabel(saved, renamed), "DoorDash");
+  assert.equal(entryCountsAsBusiness(saved, renamed), true);
+  const chips = purposesForChips(
+    [{ id: "business", name: "Business", business: true, hidden: false, createdAt: 2 }],
+    [oldTrip],
+  );
+  assert.equal(chips.some((purpose) => purpose.id === "amazon" && purpose.name === "Business – Amazon delivery"), true);
 });
 
 test("a short or low reading is flagged against the last odometer", () => {
