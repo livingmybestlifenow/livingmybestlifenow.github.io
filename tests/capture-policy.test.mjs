@@ -25,6 +25,9 @@ import {
   legacyPurposes,
   purposeNameError,
   purposeSlug,
+  backupReminderDue,
+  looksLikeTrip,
+  mergeBackup,
   purposesForChips,
   driveTimeLabel,
   formatDriveDuration,
@@ -256,6 +259,23 @@ test("old trips keep their saved purpose label when a purpose is renamed", () =>
     [oldTrip],
   );
   assert.equal(chips.some((purpose) => purpose.id === "amazon" && purpose.name === "Business – Amazon delivery"), true);
+});
+
+test("a backup merge keeps existing trips and skips duplicates", () => {
+  const trip = { id: "trip-1", startOdometer: 10, vehicleName: "Van", purpose: "amazon" };
+  assert.equal(looksLikeTrip(trip), true);
+  assert.equal(looksLikeTrip({ id: "van", name: "Van" }), false);
+  const merged = mergeBackup(
+    { entries: [trip], vehicles: [], purposes: [] },
+    { kind: "routebook-backup", entries: [trip, { id: "trip-2", startOdometer: 20, vehicleName: "Van" }], vehicles: [], purposes: [] },
+  );
+  assert.equal(merged.ok, true);
+  assert.equal(merged.restored, 1);
+  assert.equal(merged.entries.length, 2);
+  const now = Date.UTC(2026, 10, 30);
+  assert.equal(backupReminderDue({ tripCount: 20, oldestTripAt: now, now, lastBackupAt: null, lastBackupTripCount: 0 }), true);
+  assert.equal(backupReminderDue({ tripCount: 3, oldestTripAt: now, now, lastBackupAt: null, lastBackupTripCount: 0 }), false);
+  assert.equal(backupReminderDue({ tripCount: 3, oldestTripAt: now - 15 * 86400000, now, lastBackupAt: null, lastBackupTripCount: 0 }), true);
 });
 
 test("a short or low reading is flagged against the last odometer", () => {

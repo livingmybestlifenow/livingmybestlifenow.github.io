@@ -778,6 +778,60 @@ export function visiblePurposes(purposes) {
   return [...(purposes || [])].filter((purpose) => purpose && !purpose.hidden).sort((a, b) => a.createdAt - b.createdAt);
 }
 
+export const BACKUP_TRIP_GAP = 20;
+export const BACKUP_MAX_AGE_MS = 14 * 86400000;
+
+export function looksLikeTrip(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (typeof value.id !== "string" || value.id.length === 0) return false;
+  if (typeof value.startOdometer !== "number" || !Number.isFinite(value.startOdometer)) return false;
+  return typeof value.vehicleId === "string" || typeof value.vehicleName === "string" || typeof value.purpose === "string" || typeof value.startTime === "number";
+}
+
+export function backupReminderDue({ tripCount, oldestTripAt, now, lastBackupAt, lastBackupTripCount }) {
+  if (!tripCount) return false;
+  const backedUp = typeof lastBackupAt === "number" && Number.isFinite(lastBackupAt);
+  const counted = typeof lastBackupTripCount === "number" && Number.isFinite(lastBackupTripCount) ? lastBackupTripCount : 0;
+  if (!backedUp) {
+    const oldEnough = typeof oldestTripAt === "number" && Number.isFinite(oldestTripAt) && now - oldestTripAt >= BACKUP_MAX_AGE_MS;
+    return tripCount >= BACKUP_TRIP_GAP || oldEnough;
+  }
+  return tripCount - counted >= BACKUP_TRIP_GAP || now - lastBackupAt >= BACKUP_MAX_AGE_MS;
+}
+
+export function mergeBackup(current, incoming) {
+  const source = incoming && incoming.kind === "routebook-backup" ? incoming : null;
+  if (!source || !Array.isArray(source.entries)) {
+    return { ok: false, error: "That file is not a MilEZJot backup." };
+  }
+  const entries = [...(current.entries || [])];
+  const vehicles = [...(current.vehicles || [])];
+  const purposes = [...(current.purposes || [])];
+  const entryIds = new Set(entries.map((row) => row && row.id));
+  const vehicleIds = new Set(vehicles.map((row) => row && row.id));
+  const purposeIds = new Set(purposes.map((row) => row && row.id));
+  let restored = 0;
+  for (const row of source.entries) {
+    if (!looksLikeTrip(row) || entryIds.has(row.id)) continue;
+    entries.push(row);
+    entryIds.add(row.id);
+    restored += 1;
+  }
+  let room = Math.max(0, 6 - vehicles.filter(Boolean).length);
+  for (const row of source.vehicles || []) {
+    if (!row || typeof row.id !== "string" || vehicleIds.has(row.id) || room <= 0) continue;
+    vehicles.push(row);
+    vehicleIds.add(row.id);
+    room -= 1;
+  }
+  for (const row of source.purposes || []) {
+    if (!row || typeof row.id !== "string" || purposeIds.has(row.id)) continue;
+    purposes.push(row);
+    purposeIds.add(row.id);
+  }
+  return { ok: true, restored, entries, vehicles, purposes };
+}
+
 export function purposesForChips(purposes, entries) {
   const list = [...(purposes || [])];
   const byId = new Map(list.map((purpose) => [purpose.id, purpose]));
