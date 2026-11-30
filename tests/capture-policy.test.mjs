@@ -17,6 +17,7 @@ import {
   pageZoomFor,
   parseOdometerReading,
   photoMaxAgeMs,
+  readingDoubt,
   scaleToLongEdge,
   selectReading,
   stopMediaStream,
@@ -197,6 +198,13 @@ test("a spaced odometer line is one reading", () => {
   assert.equal(parseOdometerReading(""), null);
 });
 
+test("a short or low reading is flagged against the last odometer", () => {
+  assert.equal(readingDoubt(23588, 180000), "short");
+  assert.equal(readingDoubt(100000, 180000), "low");
+  assert.equal(readingDoubt(235181, 180000), null);
+  assert.equal(readingDoubt(235181, null), null);
+});
+
 test("the orange box maps to the center of a cover-cropped camera frame", () => {
   const elementWidth = 412;
   const elementHeight = 915;
@@ -260,6 +268,13 @@ test("ocr keeps a shared reading and the tenth when the passes are close", () =>
       { value: 136126, confidence: 0 },
     ]),
     136126,
+  );
+  assert.equal(
+    selectReading([
+      { value: 235181, confidence: 25 },
+      { value: 23581, confidence: 28 },
+    ]),
+    235181,
   );
   const wide = ocrScale(2000, 400);
   assert.ok(wide < 1);
