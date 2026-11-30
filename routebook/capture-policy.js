@@ -166,8 +166,72 @@ export function terminateOcrHandle(handle) {
 // How far the preview magnifies when the camera cannot zoom on its own.
 // The orange box still maps onto this magnified picture.
 export const TARGET_ZOOM = 2.2;
+export const DEFAULT_ZOOM = 3;
+export const MAX_ZOOM = 8;
 export const SHARP_VARIANCE = 80;
 export const STEADY_DELTA = 10;
+
+export function clampZoom(value) {
+  if (!Number.isFinite(value)) return DEFAULT_ZOOM;
+  const clamped = Math.min(MAX_ZOOM, Math.max(1, value));
+  return Math.round(clamped * 10) / 10;
+}
+
+export function nativeZoomRange(capabilities) {
+  const zoom = capabilities && capabilities.zoom;
+  if (!zoom || typeof zoom.min !== "number" || typeof zoom.max !== "number") return null;
+  if (!(zoom.max > zoom.min) || !(zoom.max > 1.05)) return null;
+  const step = typeof zoom.step === "number" && zoom.step > 0 ? zoom.step : 0;
+  return { min: zoom.min, max: zoom.max, step };
+}
+
+export function snapNativeZoom(value, range) {
+  if (!range) return null;
+  let next = Math.min(range.max, Math.max(range.min, value));
+  if (range.step) {
+    const steps = Math.round((next - range.min) / range.step);
+    next = range.min + steps * range.step;
+    next = Math.min(range.max, Math.max(range.min, next));
+  }
+  if (!(next > 1.01)) return null;
+  return Math.round(next * 1000) / 1000;
+}
+
+// The camera's reported zoom is trusted only after getSettings confirms it.
+// Anything the sensor did not actually apply is magnified by the page instead,
+// so a later torch or focus change cannot leave the preview at 1x.
+export function pageZoomFor(desired, appliedNative) {
+  const want = clampZoom(desired);
+  const applied = typeof appliedNative === "number" && appliedNative > 1.02 ? appliedNative : 1;
+  const page = want / applied;
+  if (page < 1.02) return 1;
+  return Math.round(Math.min(MAX_ZOOM, page) * 100) / 100;
+}
+
+// Joins "136 126" and "136,126" before picking the longest digit run.
+export function parseOdometerReading(text) {
+  if (text == null) return null;
+  let source = String(text).replace(/[Oo]/g, "0").replace(/[Il|]/g, "1");
+  if (!source.trim()) return null;
+  source = source.replace(/\d{1,3}(?:[, \t\u00a0\u202f]\d{3})+(?:\.\d+)?/g, (group) =>
+    group.replace(/[, \t\u00a0\u202f]/g, ""),
+  );
+  source = source.replace(/(?:^|[^\d])((?:\d[ \t]+){3,6}\d)(?=$|[^\d])/g, (all, inner) =>
+    all.replace(inner, inner.replace(/[ \t]+/g, "")),
+  );
+  source = source.replace(/[^0-9.]+/g, " ").trim();
+  if (!source || /\d{8,}/.test(source)) return null;
+  const decimals = source.match(/\d{4,7}\.\d\b/g) ?? [];
+  const ints = source.match(/\d{2,7}/g) ?? [];
+  if (decimals.length === 0 && ints.length === 0) return null;
+  const longest = (list) =>
+    list.reduce((best, item) => (item.replace(".", "").length > best.replace(".", "").length ? item : best));
+  if (decimals.length > 0) {
+    const best = longest(decimals);
+    if (best.replace(".", "").length >= (ints.length > 0 ? longest(ints).length : 0)) return Number(best);
+  }
+  return Number(longest(ints));
+}
 
 export function chooseZoom(capabilities) {
   const zoom = capabilities && capabilities.zoom;
@@ -485,11 +549,23 @@ function paintPadded(gray, width, height, pad) {
   return canvas;
 }
 
+function readScale(width, height) {
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  if (!(short > 0) || !(long > 0)) return 1;
+  let scale = short < 280 ? Math.min(4, 280 / short) : 1;
+  if (long * scale > 1800) scale = 1800 / long;
+  return scale < 1 ? 1 : scale;
+}
+
+// Glowing LCD digits (light on a dark cluster) are already readable. A hard
+// contrast stretch or threshold turns that glow into a blank frame, so the
+// reader gets a plain enlargement and, if needed, the same picture inverted.
 export function prepareOcrVariants(source) {
   if (!source || !(source.width > 0) || !(source.height > 0) || typeof document === "undefined") {
     return source ? [source] : [];
   }
-  const scale = ocrScale(source.width, source.height);
+  const scale = readScale(source.width, source.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(source.width * scale));
   canvas.height = Math.max(1, Math.round(source.height * scale));
@@ -510,8 +586,8 @@ export function prepareOcrVariants(source) {
     gray[i] = Math.round(data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114);
   }
   const painted = [];
-  for (const variant of grayVariantsForOcr(gray, canvas.width, canvas.height)) {
-    const next = paintPadded(variant, canvas.width, canvas.height, 28);
+  for (const variant of [gray, invertGray(gray)]) {
+    const next = paintPadded(variant, canvas.width, canvas.height, 0);
     if (next) painted.push(next);
   }
   return painted.length ? painted : [source];
@@ -546,7 +622,10 @@ export function selectReading(hits) {
       }
     }
   }
-  const ranked = [...groups.values()].sort((a, b) => b.votes - a.votes || b.confidence - a.confidence);
+  const digits = (value) => String(Math.abs(Math.trunc(value))).length;
+  const ranked = [...groups.values()].sort(
+    (a, b) => b.votes - a.votes || b.confidence - a.confidence || digits(b.value) - digits(a.value),
+  );
   const top = ranked[0];
   if (Number.isInteger(top.value)) {
     for (const other of ranked) {

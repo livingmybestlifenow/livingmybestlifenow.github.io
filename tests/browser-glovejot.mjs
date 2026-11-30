@@ -70,13 +70,18 @@ try {
     window.__workers = [];
     window.__shares = [];
     const canvas = document.createElement("canvas");
-    canvas.width = 1280;
-    canvas.height = 720;
+    canvas.width = 1920;
+    canvas.height = 1080;
     const ctx = canvas.getContext("2d");
     function paint(crop) {
       ctx.fillStyle = "#10140c";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const target = crop || { x: 430, y: 300, width: 420, height: 110 };
+      if (window.__photo && crop) {
+        ctx.drawImage(window.__photo, crop.x, crop.y, crop.width, crop.height);
+        return;
+      }
+      if (window.__blank) return;
+      const target = crop || { x: 700, y: 470, width: 520, height: 140 };
       ctx.fillStyle = "#f4f0e6";
       ctx.fillRect(target.x, target.y, target.width, target.height);
       ctx.fillStyle = "#141414";
@@ -87,6 +92,7 @@ try {
       ctx.fillText("148230.5", target.x + target.width / 2, target.y + target.height / 2 + 1);
     }
     paint(null);
+    window.__source = canvas;
     window.__odoCrop = null;
     window.__paintOdo = (crop) => {
       window.__odoCrop = crop;
@@ -365,30 +371,59 @@ try {
 
   await page.getByTestId("take-photo").click();
   await page.getByTestId("odo-frame").waitFor();
-  await page.getByText("Zoomed in. Only the orange box is read, and the photo stays on this phone.").waitFor();
+  await page.getByText("Pinch or slide until only the digits fill the orange box.").waitFor();
+  await page.getByTestId("zoom-slider").waitFor();
   try {
     await page.waitForFunction(() => {
       const video = document.querySelector("video");
       const stage = document.querySelector(".camera-stage");
-      return video && video.videoWidth > 0 && stage && stage.classList.contains("is-digital");
+      if (!video || !video.videoWidth || !stage) return false;
+      return video.getBoundingClientRect().width > stage.getBoundingClientRect().width * 2.4;
     });
   } catch (error) {
     const state = await page.evaluate(() => {
       const video = document.querySelector("video");
       const stage = document.querySelector(".camera-stage");
       return {
-        text: document.body.innerText.slice(0, 500),
+        text: document.body.innerText.slice(0, 400),
         videoWidth: video && video.videoWidth,
-        readyState: video && video.readyState,
-        stage: stage && stage.className,
-        tracks: window.__tracks.map((t) => t.readyState),
+        videoCss: video && video.getBoundingClientRect().width,
+        stage: stage && stage.getBoundingClientRect().width,
       };
     });
-    console.log("camera not ready", state);
+    console.log("camera not zoomed", state);
     throw error;
   }
   const fitted = await page.evaluate(async () => {
+    const guide = document.querySelector("[data-testid=odo-frame]");
+    const r = guide.getBoundingClientRect();
+    const border = getComputedStyle(guide).borderTopColor;
+    const zoom = document.querySelector("[data-testid=zoom-slider]").value;
+    return { border, box: { width: r.width, height: r.height }, zoom };
+  });
+  console.log("frame", fitted);
+  assert(fitted.border === "rgb(240, 180, 41)", `frame color ${fitted.border}`);
+  assert(fitted.box.height < 80 && fitted.box.height > 40, `box height ${fitted.box.height}`);
+  assert(fitted.box.width < 320, `box width ${fitted.box.width}`);
+  assert(Number(fitted.zoom) >= 2.9, `zoom ${fitted.zoom}`);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_zoom_box.png" });
+  await page.getByTestId("zoom-slider").evaluate((el) => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+    setter.call(el, "1");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForFunction(() => {
+    const video = document.querySelector("video");
+    const stage = document.querySelector(".camera-stage");
+    return video && stage && video.getBoundingClientRect().width < stage.getBoundingClientRect().width * 1.35;
+  });
+  const preview = await page.evaluate(async () => {
     const mod = await import("/routebook/capture-policy.js");
+    const img = new Image();
+    img.src = "/tests/fixtures/odo-136126.jpg";
+    await img.decode();
+    window.__photo = img;
     const video = document.querySelector("video");
     const guide = document.querySelector("[data-testid=odo-frame]");
     const n = video.getBoundingClientRect();
@@ -401,27 +436,59 @@ try {
       guide: { x: r.left - n.left, y: r.top - n.top, width: r.width, height: r.height },
     });
     window.__paintOdo(crop);
-    const border = getComputedStyle(guide).borderTopColor;
-    return { crop, border, box: { width: r.width, height: r.height } };
+    window.__lastCrop = crop;
+    return { crop, video: { w: video.videoWidth, h: video.videoHeight, css: n.width } };
   });
-  console.log("frame", fitted);
-  assert(fitted.border === "rgb(240, 180, 41)", `frame color ${fitted.border}`);
-  assert(fitted.box.width > 200 && fitted.box.height > 80, "orange box is too small");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_camera_frame.png" });
+  console.log("lcd crop", preview.crop, preview.video);
+  await page.waitForTimeout(700);
+  const seen = await page.evaluate(() => {
+    const crop = window.__lastCrop;
+    const video = document.querySelector("video");
+    const guide = document.querySelector("[data-testid=odo-frame]");
+    function grab(source) {
+      const shot = document.createElement("canvas");
+      shot.width = Math.max(1, crop.width);
+      shot.height = Math.max(1, crop.height);
+      shot.getContext("2d").drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, shot.width, shot.height);
+      return shot.toDataURL("image/jpeg", 0.85);
+    }
+    return {
+      video: grab(video),
+      source: grab(window.__source),
+      videoRect: video.getBoundingClientRect(),
+      guideRect: guide.getBoundingClientRect(),
+    };
+  });
+  await import("node:fs").then((fs) => {
+    fs.writeFileSync("/tmp/seen-crop.jpg", Buffer.from(seen.video.split(",")[1], "base64"));
+    fs.writeFileSync("/tmp/seen-source.jpg", Buffer.from(seen.source.split(",")[1], "base64"));
+  });
+  console.log("rects", seen.videoRect, seen.guideRect);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_lcd_digits.png" });
   await page.getByRole("button", { name: "Take photo" }).click();
   const reading = page.getByLabel("Odometer reading read from the photo");
   try {
-    await reading.waitFor({ timeout: 90000 });
+    await reading.waitFor({ timeout: 45000 });
   } catch (error) {
     const alert = await page.locator("[role=alert]").allInnerTexts();
     throw new Error(`OCR did not confirm a reading. Alerts: ${alert.join(" | ")}. ${error.message}`);
   }
   const value = await reading.inputValue();
   console.log("ocr value", value);
-  assert(value === "148230.5" || value === "148230", `read ${value}`);
-  await page.getByAltText("Cropped odometer from the camera").waitFor();
+  assert(value === "136126", `read ${value}`);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_reading_136126.png" });
   await page.getByRole("button", { name: "Back" }).click();
+  await page.evaluate(() => {
+    window.__photo = null;
+    window.__blank = true;
+    window.__odoCrop = null;
+  });
+  await page.getByRole("button", { name: "Take photo" }).click();
+  await page.getByText("No digits found in the orange box.").waitFor({ timeout: 90000 });
+  await page.getByTestId("type-it").waitFor();
+  console.log("failed read offers Type it");
+  await page.getByTestId("type-it").click();
+  await page.getByTestId("reading-input").waitFor();
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByTestId("log-odometer").waitFor();
