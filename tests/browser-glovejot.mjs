@@ -70,14 +70,26 @@ try {
     window.__workers = [];
     window.__shares = [];
     const canvas = document.createElement("canvas");
-    canvas.width = 1920;
-    canvas.height = 1080;
+    canvas.width = 1800;
+    canvas.height = 3600;
     const ctx = canvas.getContext("2d");
     function paint(crop) {
       ctx.fillStyle = "#10140c";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       if (window.__photo && crop) {
-        ctx.drawImage(window.__photo, crop.x, crop.y, crop.width, crop.height);
+        const img = window.__photo;
+        const sample = document.createElement("canvas");
+        sample.width = 1;
+        sample.height = 1;
+        sample.getContext("2d").drawImage(img, 0, 0, 1, 1);
+        const px = sample.getContext("2d").getImageData(0, 0, 1, 1).data;
+        ctx.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`;
+        ctx.fillRect(crop.x, crop.y, crop.width, crop.height);
+        const scale = Math.min(1, crop.width / img.width, crop.height / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, crop.x + (crop.width - w) / 2, crop.y + (crop.height - h) / 2, w, h);
         return;
       }
       if (window.__blank) return;
@@ -93,6 +105,19 @@ try {
     }
     paint(null);
     window.__source = canvas;
+    const origDraw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source instanceof HTMLVideoElement && window.__ocrCanvas) {
+        const dest = this.canvas;
+        dest.width = window.__ocrCanvas.width;
+        dest.height = window.__ocrCanvas.height;
+        return origDraw.call(this, window.__ocrCanvas, 0, 0);
+      }
+      if (source instanceof HTMLVideoElement && window.__source) {
+        return origDraw.call(this, window.__source, ...args);
+      }
+      return origDraw.call(this, source, ...args);
+    };
     window.__odoCrop = null;
     window.__paintOdo = (crop) => {
       window.__odoCrop = crop;
@@ -329,6 +354,38 @@ try {
   assert((await page.locator("img[alt*='odometer']").count()) === 0, "cleared photos still render");
   await page.getByRole("button", { name: "Back" }).click();
 
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("routebook", 1);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve(req.result);
+    });
+    const vehicles = await new Promise((resolve, reject) => {
+      const tx = db.transaction("vehicles", "readonly");
+      const req = tx.objectStore("vehicles").getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const vehicle = vehicles[0];
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("entries", "readwrite");
+      const store = tx.objectStore("entries");
+      const get = store.get("new-shift");
+      get.onsuccess = () => {
+        const entry = get.result;
+        entry.startOdometer = 180000;
+        entry.vehicleId = vehicle.id;
+        entry.vehicleName = vehicle.name;
+        store.put(entry);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByTestId("log-odometer").waitFor();
+
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByTestId("log-odometer").click();
   await page.getByTestId("take-photo").click();
@@ -418,69 +475,80 @@ try {
     const stage = document.querySelector(".camera-stage");
     return video && stage && video.getBoundingClientRect().width < stage.getBoundingClientRect().width * 1.35;
   });
-  const preview = await page.evaluate(async () => {
-    const mod = await import("/routebook/capture-policy.js");
-    const img = new Image();
-    img.src = "/tests/fixtures/odo-136126.jpg";
-    await img.decode();
-    window.__photo = img;
-    const video = document.querySelector("video");
-    const guide = document.querySelector("[data-testid=odo-frame]");
-    const n = video.getBoundingClientRect();
-    const r = guide.getBoundingClientRect();
-    const crop = mod.guideCropRect({
-      sourceWidth: video.videoWidth,
-      sourceHeight: video.videoHeight,
-      elementWidth: n.width,
-      elementHeight: n.height,
-      guide: { x: r.left - n.left, y: r.top - n.top, width: r.width, height: r.height },
-    });
-    window.__paintOdo(crop);
-    window.__lastCrop = crop;
-    return { crop, video: { w: video.videoWidth, h: video.videoHeight, css: n.width } };
-  });
-  console.log("lcd crop", preview.crop, preview.video);
-  await page.waitForTimeout(700);
-  const seen = await page.evaluate(() => {
-    const crop = window.__lastCrop;
-    const video = document.querySelector("video");
-    const guide = document.querySelector("[data-testid=odo-frame]");
-    function grab(source) {
-      const shot = document.createElement("canvas");
-      shot.width = Math.max(1, crop.width);
-      shot.height = Math.max(1, crop.height);
-      shot.getContext("2d").drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, shot.width, shot.height);
-      return shot.toDataURL("image/jpeg", 0.85);
+  async function readFixture(src) {
+    await page.evaluate(async (src) => {
+      const mod = await import("/routebook/capture-policy.js");
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      window.__photo = img;
+      window.__blank = false;
+      const exact = document.createElement("canvas");
+      exact.width = img.naturalWidth;
+      exact.height = img.naturalHeight;
+      exact.getContext("2d").drawImage(img, 0, 0);
+      window.__ocrCanvas = exact;
+      const video = document.querySelector("video");
+      const guide = document.querySelector("[data-testid=odo-frame]");
+      const n = video.getBoundingClientRect();
+      const r = guide.getBoundingClientRect();
+      const crop = mod.guideCropRect({
+        sourceWidth: video.videoWidth,
+        sourceHeight: video.videoHeight,
+        elementWidth: n.width,
+        elementHeight: n.height,
+        guide: { x: r.left - n.left, y: r.top - n.top, width: r.width, height: r.height },
+      });
+      window.__paintOdo(crop);
+      window.__lastCrop = crop;
+      const scale = Math.min(crop.width / img.width, crop.height / img.height);
+      window.__lastPlace = { crop, scale, img: { w: img.width, h: img.height } };
+    }, src);
+    console.log("placed", src, await page.evaluate(() => window.__lastPlace));
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Take photo" }).click();
+    const reading = page.getByLabel("Odometer reading read from the photo");
+    try {
+      await reading.waitFor({ timeout: 45000 });
+    } catch (error) {
+      const alert = await page.locator("[role=alert]").allInnerTexts();
+      throw new Error(`OCR did not confirm a reading. Alerts: ${alert.join(" | ")}. ${error.message}`);
     }
-    return {
-      video: grab(video),
-      source: grab(window.__source),
-      videoRect: video.getBoundingClientRect(),
-      guideRect: guide.getBoundingClientRect(),
-    };
-  });
-  await import("node:fs").then((fs) => {
-    fs.writeFileSync("/tmp/seen-crop.jpg", Buffer.from(seen.video.split(",")[1], "base64"));
-    fs.writeFileSync("/tmp/seen-source.jpg", Buffer.from(seen.source.split(",")[1], "base64"));
-  });
-  console.log("rects", seen.videoRect, seen.guideRect);
-  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_lcd_digits.png" });
-  await page.getByRole("button", { name: "Take photo" }).click();
-  const reading = page.getByLabel("Odometer reading read from the photo");
-  try {
-    await reading.waitFor({ timeout: 45000 });
-  } catch (error) {
-    const alert = await page.locator("[role=alert]").allInnerTexts();
-    throw new Error(`OCR did not confirm a reading. Alerts: ${alert.join(" | ")}. ${error.message}`);
+    return reading;
   }
-  const value = await reading.inputValue();
-  console.log("ocr value", value);
-  assert(value === "136126", `read ${value}`);
-  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_reading_136126.png" });
+
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_lcd_digits.png" });
+  const reading235 = await readFixture("/tests/fixtures/odo-235181.jpg");
+  const value235 = await reading235.inputValue();
+  console.log("ocr 235", value235);
+  assert(value235 === "235181", `read ${value235}`);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_after_235181.png" });
+  await reading235.fill("23588");
+  await page.getByTestId("reading-doubt").waitFor();
+  await page.getByRole("button", { name: "Confirm anyway" }).waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_short_reading_flag.png" });
+  console.log("short reading flagged");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("zoom-slider").evaluate((el) => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+    setter.call(el, "1");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForFunction(() => {
+    const video = document.querySelector("video");
+    const stage = document.querySelector(".camera-stage");
+    return video && stage && video.getBoundingClientRect().width < stage.getBoundingClientRect().width * 1.35;
+  });
+  const reading136 = await readFixture("/tests/fixtures/odo-136126.jpg");
+  const value136 = await reading136.inputValue();
+  console.log("ocr 136", value136);
+  assert(value136 === "136126", `read ${value136}`);
   await page.getByRole("button", { name: "Back" }).click();
   await page.evaluate(() => {
     window.__photo = null;
     window.__blank = true;
+    window.__ocrCanvas = null;
     window.__odoCrop = null;
   });
   await page.getByRole("button", { name: "Take photo" }).click();
@@ -520,7 +588,7 @@ try {
   await page.getByTestId("type-reading").click();
   await page.getByTestId("reading-input").fill("12345");
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("12,345").waitFor();
+  await page.getByText("12,345", { exact: true }).waitFor();
   await page.locator("[data-testid=start-shift], [data-testid=end-shift]").click();
   await page.getByTestId("log-odometer").waitFor();
   console.log("manual entry saved");

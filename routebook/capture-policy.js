@@ -233,6 +233,16 @@ export function parseOdometerReading(text) {
   return Number(longest(ints));
 }
 
+// "short" means a thin digit was probably dropped. "low" means the number
+// fell more than 3% under the last reading for this vehicle.
+export function readingDoubt(value, lastValue) {
+  if (!Number.isFinite(value) || !Number.isFinite(lastValue)) return null;
+  const digits = (n) => String(Math.trunc(Math.abs(n))).length;
+  if (digits(value) < digits(lastValue)) return "short";
+  if (value < lastValue * 0.97) return "low";
+  return null;
+}
+
 export function chooseZoom(capabilities) {
   const zoom = capabilities && capabilities.zoom;
   if (!zoom || typeof zoom.min !== "number" || typeof zoom.max !== "number") return null;
@@ -529,13 +539,23 @@ export function grayVariantsForOcr(gray, width, height) {
   return variants;
 }
 
-function paintPadded(gray, width, height, pad) {
+function readScale(width, height) {
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  if (!(short > 0) || !(long > 0)) return 1;
+  // Thin 1s disappear unless the line is enlarged before it is read.
+  let scale = short < 500 ? 3 : 1;
+  if (long * scale > 3000) scale = 3000 / long;
+  return scale < 1 ? 1 : scale;
+}
+
+function paintPaddedColor(gray, width, height, pad, color) {
   const canvas = document.createElement("canvas");
   canvas.width = width + pad * 2;
   canvas.height = height + pad * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = color >= 128 ? "#ffffff" : "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const image = ctx.createImageData(width, height);
   for (let i = 0, p = 0; i < gray.length; i += 1, p += 4) {
@@ -549,18 +569,8 @@ function paintPadded(gray, width, height, pad) {
   return canvas;
 }
 
-function readScale(width, height) {
-  const short = Math.min(width, height);
-  const long = Math.max(width, height);
-  if (!(short > 0) || !(long > 0)) return 1;
-  let scale = short < 280 ? Math.min(4, 280 / short) : 1;
-  if (long * scale > 1800) scale = 1800 / long;
-  return scale < 1 ? 1 : scale;
-}
-
-// Glowing LCD digits (light on a dark cluster) are already readable. A hard
-// contrast stretch or threshold turns that glow into a blank frame, so the
-// reader gets a plain enlargement and, if needed, the same picture inverted.
+// A light LCD needs a white margin so a thin 1 at the edge is not clipped.
+// A dark cluster needs a dark margin. The inverted copy covers the other case.
 export function prepareOcrVariants(source) {
   if (!source || !(source.width > 0) || !(source.height > 0) || typeof document === "undefined") {
     return source ? [source] : [];
@@ -585,11 +595,12 @@ export function prepareOcrVariants(source) {
   for (let i = 0, p = 0; i < gray.length; i += 1, p += 4) {
     gray[i] = Math.round(data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114);
   }
-  const painted = [];
-  for (const variant of [gray, invertGray(gray)]) {
-    const next = paintPadded(variant, canvas.width, canvas.height, 0);
-    if (next) painted.push(next);
-  }
+  const light = average(gray) >= 128;
+  const pad = 40;
+  const painted = [
+    paintPaddedColor(gray, canvas.width, canvas.height, pad, light ? 255 : 0),
+    paintPaddedColor(invertGray(gray), canvas.width, canvas.height, pad, light ? 0 : 255),
+  ].filter(Boolean);
   return painted.length ? painted : [source];
 }
 
@@ -623,9 +634,14 @@ export function selectReading(hits) {
     }
   }
   const digits = (value) => String(Math.abs(Math.trunc(value))).length;
-  const ranked = [...groups.values()].sort(
-    (a, b) => b.votes - a.votes || b.confidence - a.confidence || digits(b.value) - digits(a.value),
-  );
+  const ranked = [...groups.values()].sort((a, b) => {
+    if (a.votes !== b.votes) return b.votes - a.votes;
+    const lengthGap = digits(b.value) - digits(a.value);
+    // A thin 1 often survives in only one pass, at nearly the same confidence.
+    if (lengthGap !== 0 && Math.abs(a.confidence - b.confidence) <= 20) return lengthGap;
+    if (a.confidence !== b.confidence) return b.confidence - a.confidence;
+    return lengthGap;
+  });
   const top = ranked[0];
   if (Number.isInteger(top.value)) {
     for (const other of ranked) {
