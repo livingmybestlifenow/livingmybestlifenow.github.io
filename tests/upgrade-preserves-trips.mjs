@@ -95,13 +95,56 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
+      const vehicles = await new Promise((resolve, reject) => {
+        const req = tx.objectStore("vehicles").getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const lastVehicleId = await new Promise((resolve, reject) => {
+        const req = tx.objectStore("prefs").get("lastVehicleId");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
       const version = db.version;
       db.close();
-      return { version, names, note: entries[0] && entries[0].note, count: entries.length };
+      return {
+        version,
+        names,
+        note: entries[0] && entries[0].note,
+        count: entries.length,
+        vehicles: vehicles.map((row) => ({ id: row.id, name: row.name })),
+        lastVehicleId,
+      };
     });
     assert.equal(stored.version, 2);
     assert.equal(stored.count, 1);
     assert.equal(stored.note, "kept through the upgrade");
+    assert.deepEqual(stored.vehicles, [{ id: "van", name: "Chrysler Van" }]);
+    assert.equal(stored.lastVehicleId, "van");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByText("kept through the upgrade").waitFor();
+    const afterReload = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open("routebook");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => resolve(req.result);
+      });
+      const tx = db.transaction(["vehicles", "prefs", "entries"], "readonly");
+      const vehicles = await new Promise((resolve, reject) => {
+        const req = tx.objectStore("vehicles").getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const lastVehicleId = await new Promise((resolve, reject) => {
+        const req = tx.objectStore("prefs").get("lastVehicleId");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return { vehicles: vehicles.map((row) => ({ id: row.id, name: row.name, createdAt: row.createdAt })), lastVehicleId };
+    });
+    assert.deepEqual(afterReload.vehicles, [{ id: "van", name: "Chrysler Van", createdAt: 1 }]);
+    assert.equal(afterReload.lastVehicleId, "van");
     assert.deepEqual(stored.names.sort(), ["entries", "prefs", "purposes", "vehicles"]);
     const safety = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
