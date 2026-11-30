@@ -27,6 +27,12 @@ import {
   purposeSlug,
   backupReminderDue,
   looksLikeTrip,
+  looksLikeVehicle,
+  looksLikePurpose,
+  isOpenTrip,
+  shouldSeedDefaults,
+  missingRows,
+  activeTripPlan,
   mergeBackup,
   purposesForChips,
   driveTimeLabel,
@@ -276,6 +282,30 @@ test("a backup merge keeps existing trips and skips duplicates", () => {
   assert.equal(backupReminderDue({ tripCount: 20, oldestTripAt: now, now, lastBackupAt: null, lastBackupTripCount: 0 }), true);
   assert.equal(backupReminderDue({ tripCount: 3, oldestTripAt: now, now, lastBackupAt: null, lastBackupTripCount: 0 }), false);
   assert.equal(backupReminderDue({ tripCount: 3, oldestTripAt: now - 15 * 86400000, now, lastBackupAt: null, lastBackupTripCount: 0 }), true);
+});
+
+test("defaults are seeded only for a genuinely empty install", () => {
+  const vehicle = { id: "van", name: "Joe Van", createdAt: 5 };
+  const purpose = { id: "dash", name: "DoorDash", business: true, hidden: false, createdAt: 6 };
+  const trip = { id: "t1", startOdometer: 10, vehicleName: "Joe Van", endOdometer: null, endTime: null };
+  assert.equal(looksLikeVehicle(vehicle), true);
+  assert.equal(looksLikeVehicle(purpose), false);
+  assert.equal(looksLikePurpose(purpose), true);
+  assert.equal(isOpenTrip(trip), true);
+  assert.equal(shouldSeedDefaults({ vehicles: [], entries: [], purposes: [], prefs: [], journal: null }), true);
+  assert.equal(shouldSeedDefaults({ vehicles: [vehicle], entries: [], purposes: [], prefs: [], journal: null }), false);
+  assert.equal(shouldSeedDefaults({ vehicles: [], entries: [], purposes: [], prefs: [], journal: { vehicles: [vehicle], purposes: [], prefs: [], entries: [], activeTrip: null } }), false);
+  const added = missingRows([], [vehicle, vehicle], looksLikeVehicle);
+  assert.equal(added.length, 1);
+  assert.equal(missingRows([vehicle], [vehicle], looksLikeVehicle).length, 0);
+  const open = activeTripPlan([trip], null);
+  assert.equal(open.insert, null);
+  assert.equal(open.active.id, "t1");
+  const recovered = activeTripPlan([], trip);
+  assert.equal(recovered.insert.id, "t1");
+  const finished = activeTripPlan([{ ...trip, endOdometer: 12, endTime: 9 }], trip);
+  assert.equal(finished.insert, null);
+  assert.equal(finished.clear, true);
 });
 
 test("a short or low reading is flagged against the last odometer", () => {

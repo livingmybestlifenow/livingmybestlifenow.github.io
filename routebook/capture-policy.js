@@ -852,3 +852,72 @@ export function purposesForChips(purposes, entries) {
   }
   return chips.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.name.localeCompare(b.name));
 }
+
+export function looksLikeVehicle(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (typeof value.id !== "string" || value.id.length === 0) return false;
+  if (typeof value.name !== "string") return false;
+  const name = value.name.trim();
+  if (!name || name.length > 32) return false;
+  if (typeof value.business === "boolean") return false;
+  if (typeof value.startOdometer === "number") return false;
+  return typeof value.createdAt === "number";
+}
+
+export function looksLikePurpose(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (typeof value.id !== "string" || value.id.length === 0) return false;
+  if (typeof value.name !== "string" || value.name.trim().length === 0) return false;
+  return typeof value.business === "boolean";
+}
+
+export function isOpenTrip(entry) {
+  return looksLikeTrip(entry) && entry.endOdometer == null && entry.endTime == null;
+}
+
+// Defaults are for a phone that has never stored a log. Any saved row, including
+// the on-phone journal, means this is not a first install.
+export function shouldSeedDefaults(state) {
+  const vehicles = (state && state.vehicles) || [];
+  const entries = (state && state.entries) || [];
+  const purposes = (state && state.purposes) || [];
+  const prefs = (state && state.prefs) || [];
+  const journal = state && state.journal;
+  const journalRows = journal
+    ? (journal.vehicles || []).length +
+      (journal.purposes || []).length +
+      (journal.prefs || []).length +
+      (Array.isArray(journal.entries) ? journal.entries.length : 0) +
+      (journal.activeTrip ? 1 : 0)
+    : 0;
+  return (
+    vehicles.length === 0 &&
+    entries.length === 0 &&
+    purposes.length === 0 &&
+    prefs.length === 0 &&
+    journalRows === 0
+  );
+}
+
+export function missingRows(existing, incoming, accept) {
+  const have = new Set(
+    (existing || []).map((row) => row && row.id).filter((id) => typeof id === "string" && id),
+  );
+  const add = [];
+  for (const row of incoming || []) {
+    if (!accept(row) || have.has(row.id)) continue;
+    add.push(row);
+    have.add(row.id);
+  }
+  return add;
+}
+
+export function activeTripPlan(entries, stored) {
+  const list = entries || [];
+  const open = list.find((row) => isOpenTrip(row)) || null;
+  if (open) return { active: open, insert: null, clear: false };
+  if (!stored || !isOpenTrip(stored)) return { active: null, insert: null, clear: stored != null };
+  const existing = list.find((row) => row && row.id === stored.id);
+  if (existing) return { active: null, insert: null, clear: true };
+  return { active: stored, insert: stored, clear: false };
+}
