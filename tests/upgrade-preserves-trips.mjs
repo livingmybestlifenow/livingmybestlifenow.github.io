@@ -71,6 +71,7 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
     await page.getByText("kept through the upgrade").waitFor();
     await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
     await page.getByRole("heading", { name: "Backup & restore" }).waitFor();
+    assert.match(await page.getByTestId("persist-status").innerText(), /Chrome/);
     const [backup] = await Promise.all([
       page.waitForEvent("download"),
       page.getByTestId("save-backup").click(),
@@ -102,6 +103,27 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
     assert.equal(stored.count, 1);
     assert.equal(stored.note, "kept through the upgrade");
     assert.deepEqual(stored.names.sort(), ["entries", "prefs", "purposes", "vehicles"]);
+    const safety = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open("routebook-safety");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => resolve(req.result);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction("snapshots", "readonly");
+        const req = tx.objectStore("snapshots").getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return rows.map((row) => ({
+        version: row.version,
+        notes: (row.stores.find((store) => store.name === "entries")?.records || []).map((record) => record.value.note),
+      }));
+    });
+    assert.equal(safety.length > 0, true);
+    assert.equal(safety[0].version, 1);
+    assert.deepEqual(safety[0].notes, ["kept through the upgrade"]);
   } finally {
     await browser.close();
     server.kill("SIGTERM");
