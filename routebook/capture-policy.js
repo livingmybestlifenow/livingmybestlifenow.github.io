@@ -235,6 +235,40 @@ export function parseOdometerReading(text) {
 
 // "short" means a thin digit was probably dropped. "low" means the number
 // fell more than 3% under the last reading for this vehicle.
+export function driveMinutes(start, end) {
+  if (typeof start !== "number" || typeof end !== "number") return null;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return Math.round((end - start) / 60000);
+}
+
+export function formatDriveDuration(start, end) {
+  const minutes = driveMinutes(start, end);
+  if (minutes == null) return "";
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours <= 0) return `${mins}m`;
+  return `${hours}h ${mins}m`;
+}
+
+export function formatLocalStamp(ms) {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export function driveTimeLabel(start, end) {
+  const started = formatLocalStamp(start);
+  const ended = formatLocalStamp(end);
+  const duration = formatDriveDuration(start, end);
+  const span = started && ended ? `${started} – ${ended}` : started || ended;
+  if (duration && span) return `${span} · ${duration}`;
+  return duration || span;
+}
+
 export function readingDoubt(value, lastValue) {
   if (!Number.isFinite(value) || !Number.isFinite(lastValue)) return null;
   const digits = (n) => String(Math.trunc(Math.abs(n))).length;

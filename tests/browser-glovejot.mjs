@@ -256,6 +256,25 @@ try {
         updatedAt: now - 200 * day,
       });
       store.put({
+        id: "timeless-shift",
+        vehicleId: "van",
+        vehicleName: "Delivery van",
+        purpose: "business",
+        note: "no clock",
+        startOdometer: 50,
+        endOdometer: 62,
+        startTime: null,
+        endTime: null,
+        startVerified: true,
+        endVerified: true,
+        startSource: "manual",
+        endSource: "manual",
+        startPhoto: null,
+        endPhoto: null,
+        createdAt: now - 300 * day,
+        updatedAt: now - 300 * day,
+      });
+      store.put({
         id: "new-shift",
         vehicleId: "van",
         vehicleName: "Delivery van",
@@ -345,6 +364,13 @@ try {
   console.log("cleared photos, mileage kept");
 
   await page.getByRole("button", { name: "Shifts", exact: true }).click();
+  await page.getByText("1h 0m").waitFor();
+  assert((await page.getByText("1970").count()) === 0, "a trip with no time was dated 1970");
+  await page.getByRole("button", { name: /no clock/ }).waitFor();
+  const tripLines = await page.getByTestId("trip-time").allInnerTexts();
+  assert(tripLines.some((line) => line.includes("1h 0m")), `finished trip missing duration: ${tripLines.join(" | ")}`);
+  assert(tripLines.every((line) => !line.includes("Invalid")), `bad time text: ${tripLines.join(" | ")}`);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_trip_list_duration.png" });
   await page.getByRole("button", { name: /2,000/ }).click();
   const recentImg = page.getByAltText("Cropped odometer from the start of this shift");
   await recentImg.waitFor();
@@ -352,6 +378,13 @@ try {
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /1,000/ }).click();
   assert((await page.locator("img[alt*='odometer']").count()) === 0, "cleared photos still render");
+  const driveTime = await page.getByTestId("drive-time").innerText();
+  assert(driveTime.includes("1h 0m"), driveTime);
+  assert(!driveTime.includes("Invalid"), driveTime);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_trip_duration.png" });
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: /no clock/ }).click();
+  assert((await page.getByTestId("drive-time").count()) === 0, "a trip with no times showed a duration");
   await page.getByRole("button", { name: "Back" }).click();
 
   await page.evaluate(async () => {
@@ -582,6 +615,27 @@ try {
   assert(shared.name.startsWith("glovejot-") && shared.name.endsWith(".csv"), shared.name);
   assert(shared.text.includes("start odometer"), "csv header missing");
   assert(shared.text.includes("Delivery van"), "csv missing the saved vehicle");
+  const csv = shared.text.replace(/^\uFEFF/, "");
+  const header = csv.split(/\r?\n/)[0];
+  assert(
+    header === "date,start time,end time,vehicle,start odometer,end odometer,miles,purpose,note,verified,Start time,End time,Duration (minutes)",
+    header,
+  );
+  const oldLine = csv.split(/\r?\n/).find((line) => line.includes("old route"));
+  assert(oldLine && /,"[^"]*","[^"]*",60$/.test(oldLine.trim()), oldLine);
+  const timeless = csv.split(/\r?\n/).find((line) => line.includes("no clock"));
+  assert(timeless && timeless.trim().endsWith(`,"","",`), timeless);
+  assert(!csv.includes("Invalid Date") && !csv.includes("NaN"), "csv showed a bad time");
+  assert(filename.startsWith("glovejot-"), filename);
+  await page.evaluate((sample) => {
+    const pre = document.createElement("pre");
+    pre.id = "csv-sample";
+    pre.textContent = sample;
+    pre.style.cssText = "position:fixed;inset:0;z-index:9999;margin:0;background:#fff;color:#111;padding:16px;overflow:auto;font:14px/1.45 ui-monospace,monospace;white-space:pre-wrap";
+    document.body.append(pre);
+  }, csv);
+  await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_csv_sample.png" });
+  await page.evaluate(() => document.getElementById("csv-sample")?.remove());
 
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByTestId("log-odometer").click();

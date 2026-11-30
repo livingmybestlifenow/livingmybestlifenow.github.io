@@ -17,6 +17,10 @@ import {
   pageZoomFor,
   parseOdometerReading,
   photoMaxAgeMs,
+  driveMinutes,
+  driveTimeLabel,
+  formatDriveDuration,
+  formatLocalStamp,
   readingDoubt,
   scaleToLongEdge,
   selectReading,
@@ -196,6 +200,26 @@ test("a spaced odometer line is one reading", () => {
   assert.equal(parseOdometerReading("048231"), 48231);
   assert.equal(parseOdometerReading("MPH"), null);
   assert.equal(parseOdometerReading(""), null);
+});
+
+test("drive time is the clock difference, and missing times stay blank", () => {
+  const start = Date.UTC(2026, 10, 30, 14, 0, 0);
+  assert.equal(driveMinutes(start, start + 72 * 60000), 72);
+  assert.equal(formatDriveDuration(start, start + 72 * 60000), "1h 12m");
+  assert.equal(formatDriveDuration(start, start + 60 * 60000), "1h 0m");
+  assert.equal(formatDriveDuration(start, start + 45 * 60000), "45m");
+  assert.equal(formatDriveDuration(start, null), "");
+  assert.equal(formatDriveDuration(undefined, undefined), "");
+  assert.equal(formatDriveDuration(start, start - 1000), "");
+  assert.equal(driveMinutes(start, null), null);
+  assert.equal(formatLocalStamp(null), "");
+  assert.equal(formatLocalStamp(undefined), "");
+  assert.equal(formatLocalStamp("2026-11-30"), "");
+  const stamp = formatLocalStamp(start);
+  assert.ok(stamp.length > 0, "a saved start time formats in the local clock");
+  assert.match(driveTimeLabel(start, start + 72 * 60000), / · 1h 12m$/);
+  assert.equal(driveTimeLabel(null, null), "");
+  assert.equal(driveTimeLabel(start, null).includes("1h"), false);
 });
 
 test("a short or low reading is flagged against the last odometer", () => {
