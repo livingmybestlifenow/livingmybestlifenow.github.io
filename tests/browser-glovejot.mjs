@@ -196,6 +196,19 @@ try {
 
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "networkidle" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 15000 });
+  assert((await page.title()) === "MilEZJot", await page.title());
+  const wordmark = page.getByTestId("wordmark");
+  assert((await wordmark.innerText()).replace(/\s+/g, "") === "MilEZJot", await wordmark.innerText());
+  const brand = await wordmark.locator("xpath=..").innerText();
+  assert(brand.includes("Mileage made easy."), brand);
+  const ezColor = await wordmark.locator("span").nth(1).evaluate((el) => getComputedStyle(el).color);
+  assert(ezColor === "rgb(246, 196, 83)", `EZ color ${ezColor}`);
+  assert((await page.getByText("GloveJot").count()) === 0, "old name still visible");
+  await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_header.png" });
+  const installCard = page.locator("#install-routebook");
+  await installCard.waitFor();
+  await installCard.screenshot({ path: "/opt/cursor/artifacts/milezjot_install.png" });
+  assert((await installCard.innerText()).includes("Install MilEZJot"), await installCard.innerText());
 
   const compressed = await page.evaluate(async () => {
     const mod = await import("/routebook/capture-policy.js");
@@ -556,6 +569,7 @@ try {
   console.log("ocr 235", value235);
   assert(value235 === "235181", `read ${value235}`);
   await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_after_235181.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_confirm.png" });
   await reading235.fill("23588");
   await page.getByTestId("reading-doubt").waitFor();
   await page.getByRole("button", { name: "Confirm anyway" }).waitFor();
@@ -605,14 +619,14 @@ try {
   ]);
   const filename = download.suggestedFilename();
   console.log("download", filename);
-  assert(filename.startsWith("glovejot-") && filename.endsWith(".csv"), filename);
+  assert(filename.startsWith("milezjot-") && filename.endsWith(".csv"), filename);
   assert((await page.evaluate(() => window.__shares.length)) === 0, "Save CSV opened the share sheet");
   await page.getByText("CSV saved to this phone.").waitFor();
   await page.getByTestId("share-csv").click();
   await page.waitForFunction(() => window.__shares.length === 1);
   const shared = await page.evaluate(() => window.__shares[0]);
   console.log("share", shared.name, shared.text.slice(0, 80));
-  assert(shared.name.startsWith("glovejot-") && shared.name.endsWith(".csv"), shared.name);
+  assert(shared.name.startsWith("milezjot-") && shared.name.endsWith(".csv"), shared.name);
   assert(shared.text.includes("start odometer"), "csv header missing");
   assert(shared.text.includes("Delivery van"), "csv missing the saved vehicle");
   const csv = shared.text.replace(/^\uFEFF/, "");
@@ -626,7 +640,7 @@ try {
   const timeless = csv.split(/\r?\n/).find((line) => line.includes("no clock"));
   assert(timeless && timeless.trim().endsWith(`,"","",`), timeless);
   assert(!csv.includes("Invalid Date") && !csv.includes("NaN"), "csv showed a bad time");
-  assert(filename.startsWith("glovejot-"), filename);
+  assert(filename.startsWith("milezjot-"), filename);
   await page.evaluate((sample) => {
     const pre = document.createElement("pre");
     pre.id = "csv-sample";
