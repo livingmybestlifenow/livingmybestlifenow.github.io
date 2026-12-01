@@ -123,7 +123,7 @@ test("reload and a new tab keep vehicles, purposes, settings, and the open trip"
     await page.getByTestId("trip-restored").waitFor();
     await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
     await page.getByLabel("Name for Joe Van").waitFor();
-    assert.match(await page.getByTestId("persist-status").innerText(), /Chrome/);
+    assert.match(await page.getByTestId("persist-status").innerText(), /This phone/);
     const beforeClose = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
         const req = indexedDB.open("routebook");

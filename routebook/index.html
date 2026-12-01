@@ -4,6 +4,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#12140f" />
     <meta
       name="description"
@@ -23,6 +24,21 @@
     <script src="/routebook/install-prompt.js"></script>
     <script type="module" crossorigin src="/routebook/assets/index-wkPW9_Pu.js"></script>
     <link rel="stylesheet" crossorigin href="/routebook/assets/index-CtvCWb0-.css">
+    <style>
+      /* iOS 15.0–15.3 has no dvh, and no dialog element. Later Safari and Chrome ignore the fallback. */
+      @supports not (height: 100dvh) {
+        .min-h-dvh { min-height: 100vh; }
+        .h-dvh { height: 100vh; }
+      }
+      dialog:not([open]) { display: none; }
+      dialog[open] {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        margin: auto;
+        max-height: calc(100% - 2rem);
+      }
+    </style>
   <link rel="manifest" href="/routebook/manifest.webmanifest"></head>
   <body>
     <div id="root"></div>

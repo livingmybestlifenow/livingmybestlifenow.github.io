@@ -71,7 +71,7 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
     await page.getByText("kept through the upgrade").waitFor();
     await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
     await page.getByRole("heading", { name: "Backup & restore" }).waitFor();
-    assert.match(await page.getByTestId("persist-status").innerText(), /Chrome/);
+    assert.match(await page.getByTestId("persist-status").innerText(), /This phone/);
     const [backup] = await Promise.all([
       page.waitForEvent("download"),
       page.getByTestId("save-backup").click(),
