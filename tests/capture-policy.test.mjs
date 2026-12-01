@@ -33,6 +33,11 @@ import {
   shouldSeedDefaults,
   missingRows,
   activeTripPlan,
+  tripMiles,
+  buildPastTrip,
+  planCsvImport,
+  trackingSavings,
+  entryMatchKey,
   mergeBackup,
   purposesForChips,
   driveTimeLabel,
@@ -306,6 +311,91 @@ test("defaults are seeded only for a genuinely empty install", () => {
   const finished = activeTripPlan([{ ...trip, endOdometer: 12, endTime: 9 }], trip);
   assert.equal(finished.insert, null);
   assert.equal(finished.clear, true);
+});
+
+test("a past trip can be miles only, with no clock times", () => {
+  const built = buildPastTrip({
+    date: "2024-06-02",
+    startClock: "",
+    endClock: "",
+    startOdometer: "",
+    endOdometer: "",
+    miles: "42",
+    note: "  later  ",
+    now: Date.UTC(2024, 6, 1),
+  });
+  assert.equal(built.ok, true);
+  assert.equal(built.entry.dateOnly, true);
+  assert.equal(built.entry.miles, 42);
+  assert.equal(built.entry.startOdometer, null);
+  assert.equal(built.entry.endOdometer, null);
+  assert.equal(built.entry.endTime, null);
+  assert.equal(built.summary.miles, "42 mi");
+  assert.equal(built.summary.times, "");
+  assert.equal(isOpenTrip({ id: "t", startOdometer: 1, vehicleName: "Van", ...built.entry, origin: "added-later" }), false);
+  const future = buildPastTrip({ date: "2099-01-01", miles: "1", now: Date.UTC(2024, 0, 1) });
+  assert.equal(future.ok, false);
+});
+
+test("csv import matches headers, skips duplicates, and reads an old file without times", () => {
+  const existing = {
+    id: "kept",
+    vehicleName: "Joe Van",
+    purpose: "dash",
+    purposeLabel: "DoorDash",
+    purposeBusiness: true,
+    startOdometer: 180000,
+    endOdometer: 180120,
+    startTime: new Date(2024, 1, 2, 8, 0).getTime(),
+    endTime: new Date(2024, 1, 2, 9, 12).getTime(),
+    note: "kept original",
+    startPhoto: "data:image/gif;base64,abc",
+  };
+  const purposes = [{ id: "dash", name: "DoorDash", business: true, hidden: false, createdAt: 1 }, { id: "personal", name: "Personal", business: false, hidden: false, createdAt: 2 }];
+  const vehicles = [{ id: "joe-van", name: "Joe Van", createdAt: 50 }];
+  const current = [
+    "date,start time,end time,vehicle,start odometer,end odometer,miles,purpose,note,verified,Start time,End time,Duration (minutes)",
+    "2024-02-02,08:00,09:12,Joe Van,180000,180120,120,DoorDash,kept original,Yes,,,72",
+    "2024-02-02,08:00,09:12,Joe Van,180000,180120,120,DoorDash,kept original,Yes,,,72",
+    "2020-05-01,,,Joe Van,,,15,Personal,from an old sheet,Yes,,,",
+  ].join("\n");
+  const planned = planCsvImport({ text: current, entries: [existing], vehicles, purposes, now: new Date(2026, 10, 30).getTime() });
+  assert.equal(planned.ok, true);
+  assert.equal(planned.duplicates, 2);
+  assert.equal(planned.rows.length, 1);
+  assert.equal(planned.rows[0].dateOnly, true);
+  assert.equal(planned.rows[0].miles, 15);
+  assert.equal(planned.rows[0].purposeName, "Personal");
+  assert.equal(planned.newVehicles.length, 0);
+  assert.equal(planned.newPurposes.length, 0);
+  assert.equal(entryMatchKey(existing, purposes), planned.rows[0].identity ? entryMatchKey(existing, purposes) : entryMatchKey(existing, purposes));
+  const old = [
+    "date,vehicle,start odometer,end odometer,miles,purpose,note",
+    "2020-03-01,Joe Van,,,18,Side hustle,glovejot era",
+    "2020-03-02,Joe Van,10,20,10,,missing purpose",
+  ].join("\n");
+  const legacy = planCsvImport({ text: old, entries: [existing], vehicles, purposes, now: new Date(2026, 10, 30).getTime() });
+  assert.equal(legacy.ok, true);
+  assert.equal(legacy.rows.length, 1);
+  assert.equal(legacy.rows[0].miles, 18);
+  assert.equal(legacy.rows[0].dateOnly, true);
+  assert.equal(legacy.newPurposes.length, 1);
+  assert.equal(legacy.newPurposes[0].name, "Side hustle");
+  assert.equal(legacy.newPurposes[0].business, false);
+  assert.equal(legacy.errors.length, 1);
+  assert.match(legacy.errors[0].reason, /purpose/i);
+  const business = planCsvImport({
+    text: "date,vehicle,miles,purpose\n2020-01-01,Joe Van,5,Business – Amazon delivery\n",
+    entries: [],
+    vehicles,
+    purposes,
+    now: new Date(2026, 10, 30).getTime(),
+  });
+  assert.equal(business.newPurposes[0].business, true);
+  const savings = trackingSavings([existing, { ...legacy.rows[0], purposeBusiness: false, vehicleName: "Joe Van" }], purposes, new Date(2024, 5, 1).getTime());
+  assert.equal(tripMiles(existing), 120);
+  assert.equal(savings.miles, 138);
+  assert.equal(savings.deduction, Math.round(120 * 0.725 * 100) / 100);
 });
 
 test("a short or low reading is flagged against the last odometer", () => {
