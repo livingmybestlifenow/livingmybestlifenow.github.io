@@ -872,7 +872,11 @@ export function looksLikePurpose(value) {
 }
 
 export function isOpenTrip(entry) {
-  return looksLikeTrip(entry) && entry.endOdometer == null && entry.endTime == null;
+  if (!looksLikeTrip(entry)) return false;
+  if (entry.origin === "added-later" || entry.origin === "imported") return false;
+  if (entry.startSource === "added-later" || entry.startSource === "imported") return false;
+  if (typeof entry.miles === "number" && Number.isFinite(entry.miles)) return false;
+  return entry.endOdometer == null && entry.endTime == null;
 }
 
 // Defaults are for a phone that has never stored a log. Any saved row, including
@@ -910,6 +914,447 @@ export function missingRows(existing, incoming, accept) {
     have.add(row.id);
   }
   return add;
+}
+
+export const MILE_DEDUCTION = 0.725;
+
+export function tripMiles(entry) {
+  if (!entry || typeof entry !== "object") return null;
+  const start = entry.startOdometer;
+  const end = entry.endOdometer;
+  if (typeof start === "number" && typeof end === "number" && Number.isFinite(start) && Number.isFinite(end)) {
+    const miles = Math.round((end - start) * 10) / 10;
+    return miles < 0 ? null : miles;
+  }
+  if (start == null && end == null && typeof entry.miles === "number" && Number.isFinite(entry.miles) && entry.miles >= 0) {
+    return Math.round(entry.miles * 10) / 10;
+  }
+  return null;
+}
+
+export function cleanVehicleName(name) {
+  const trimmed = String(name ?? "").trim().replace(/\s+/g, " ");
+  if (trimmed.length < 1 || trimmed.length > 32) return "";
+  return trimmed;
+}
+
+export function purposeLooksBusiness(name) {
+  const clean = cleanPurposeName(name).toLocaleLowerCase();
+  if (!clean || clean === "personal" || clean === "commute") return false;
+  return clean.startsWith("business") || clean.includes("amazon delivery");
+}
+
+export function tripMatchKey({ date, vehicleName, purposeName, startOdometer, endOdometer, miles }) {
+  const vehicle = cleanVehicleName(vehicleName).toLocaleLowerCase();
+  const purpose = cleanPurposeName(purposeName).toLocaleLowerCase();
+  const both = startOdometer != null && endOdometer != null;
+  const mileage = both ? `${startOdometer}|${endOdometer}|` : `||${miles == null ? "" : miles}`;
+  return `${date || ""}|${vehicle}|${mileage}|${purpose}`;
+}
+
+export function entryMatchKey(entry, purposes = []) {
+  const date = formatYmd(entry && entry.startTime);
+  const start = typeof entry?.startOdometer === "number" ? roundTenth(entry.startOdometer) : null;
+  const end = typeof entry?.endOdometer === "number" ? roundTenth(entry.endOdometer) : null;
+  const miles = start == null && end == null ? tripMiles(entry) : null;
+  return tripMatchKey({
+    date,
+    vehicleName: entry && entry.vehicleName,
+    purposeName: entryPurposeLabel(entry, purposes),
+    startOdometer: start,
+    endOdometer: end,
+    miles,
+  });
+}
+
+function roundTenth(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function formatYmd(ms) {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function checkDate(year, month, day) {
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1990 || year > 2100) return null;
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return { y: year, mo: month, d: day };
+}
+
+function parseYmd(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match) return checkDate(+match[1], +match[2], +match[3]);
+  match = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(text);
+  if (match) {
+    let year = +match[3];
+    if (year < 100) year += 2000;
+    return checkDate(year, +match[1], +match[2]);
+  }
+  if (!text.includes(":")) {
+    const parsed = Date.parse(text);
+    if (!Number.isNaN(parsed)) {
+      const date = new Date(parsed);
+      return checkDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+    }
+  }
+  return null;
+}
+
+function parseClock(value) {
+  const text = String(value ?? "").trim();
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?$/i.exec(text);
+  if (!match) return null;
+  let hour = +match[1];
+  const minute = +match[2];
+  const suffix = (match[3] || "").toLowerCase();
+  if (minute > 59) return null;
+  if (suffix) {
+    if (hour < 1 || hour > 12) return null;
+    if (suffix === "pm" && hour < 12) hour += 12;
+    if (suffix === "am" && hour === 12) hour = 0;
+  } else if (hour > 23) return null;
+  return { h: hour, min: minute };
+}
+
+function parseStamp(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(text);
+  if (iso) {
+    const date = checkDate(+iso[1], +iso[2], +iso[3]);
+    const clock = parseClock(`${iso[4]}:${iso[5]}`);
+    if (!date || !clock) return null;
+    return { ...date, ...clock };
+  }
+  if (!text.includes(":")) return null;
+  const parsed = Date.parse(text);
+  if (Number.isNaN(parsed)) return null;
+  const date = new Date(parsed);
+  if (Number.isNaN(date.getTime())) return null;
+  return { y: date.getFullYear(), mo: date.getMonth() + 1, d: date.getDate(), h: date.getHours(), min: date.getMinutes() };
+}
+
+function localMs(date, clock) {
+  return new Date(date.y, date.mo - 1, date.d, clock ? clock.h : 0, clock ? clock.min : 0, 0, 0).getTime();
+}
+
+function ymdString(date) {
+  return `${date.y}-${String(date.mo).padStart(2, "0")}-${String(date.d).padStart(2, "0")}`;
+}
+
+function parseMileageNumber(value) {
+  const text = String(value ?? "").trim().replace(/[$,]/g, "");
+  if (!text) return { blank: true };
+  if (!/^\d+(\.\d+)?$/.test(text)) return { error: "Use a number for the odometer or miles." };
+  const number = roundTenth(Number(text));
+  if (!Number.isFinite(number) || number < 0 || number > 9999999) return { error: "That reading is out of range." };
+  return { value: number };
+}
+
+function parseCsvTable(text) {
+  const source = String(text ?? "").replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  let line = 1;
+  const pushRow = () => {
+    row.push(cell);
+    if (row.some((part) => String(part).trim() !== "")) rows.push({ line, cells: row });
+    row = [];
+    cell = "";
+    line += 1;
+  };
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (source[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else quoted = false;
+      } else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n") pushRow();
+    else if (ch !== "\r") cell += ch;
+  }
+  if (cell.length || row.length) pushRow();
+  if (!rows.length) return { headers: [], records: [] };
+  return {
+    headers: rows[0].cells.map((header) => String(header).trim()),
+    records: rows.slice(1),
+  };
+}
+
+function headerSlots(headers) {
+  const slots = {};
+  headers.forEach((header, index) => {
+    const key = header.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!slots[key]) slots[key] = [];
+    slots[key].push(index);
+  });
+  return slots;
+}
+
+function cellAt(cells, index) {
+  if (index == null || index < 0 || index >= cells.length) return "";
+  return String(cells[index] ?? "").trim();
+}
+
+export function buildPastTrip(input) {
+  const now = input && typeof input.now === "number" ? input.now : Date.now();
+  const date = parseYmd(input && input.date);
+  if (!date) return { ok: false, error: "Enter the date of the trip." };
+  const today = parseYmd(formatYmd(now));
+  if (today && ymdString(date) > ymdString(today)) return { ok: false, error: "The date can’t be in the future." };
+  const startClock = String(input.startClock ?? "").trim();
+  const endClock = String(input.endClock ?? "").trim();
+  const startParsed = startClock ? parseClock(startClock) : null;
+  const endParsed = endClock ? parseClock(endClock) : null;
+  if (startClock && !startParsed) return { ok: false, error: "Enter the start time as hours and minutes." };
+  if (endClock && !endParsed) return { ok: false, error: "Enter the end time as hours and minutes." };
+  const startOdo = parseMileageNumber(input.startOdometer);
+  const endOdo = parseMileageNumber(input.endOdometer);
+  const miles = parseMileageNumber(input.miles);
+  if (startOdo.error || endOdo.error || miles.error) return { ok: false, error: "Use a number for the odometer or miles." };
+  const hasStart = !startOdo.blank;
+  const hasEnd = !endOdo.blank;
+  const hasMiles = !miles.blank;
+  if (hasStart !== hasEnd) return { ok: false, error: "Enter both odometer readings, or leave them blank and enter the miles." };
+  if (!hasStart && !hasMiles) return { ok: false, error: "Enter a start and end odometer, or the total miles." };
+  if (hasStart && hasEnd && endOdo.value < startOdo.value) return { ok: false, error: "The end reading is lower than the start." };
+  if (hasMiles && miles.value < 0) return { ok: false, error: "Miles can’t be negative." };
+  const startTime = localMs(date, startParsed);
+  const endTime = endParsed ? localMs(date, endParsed) : null;
+  if (startParsed && endParsed && endTime <= startTime) return { ok: false, error: "The end time has to be after the start time." };
+  const dateOnly = !startParsed && !endParsed;
+  const storedMiles = hasStart ? null : miles.value;
+  const shownMiles = hasStart ? roundTenth(endOdo.value - startOdo.value) : storedMiles;
+  const times = startParsed && endParsed
+    ? `${String(startParsed.h).padStart(2, "0")}:${String(startParsed.min).padStart(2, "0")}–${String(endParsed.h).padStart(2, "0")}:${String(endParsed.min).padStart(2, "0")}`
+    : startParsed
+      ? `${String(startParsed.h).padStart(2, "0")}:${String(startParsed.min).padStart(2, "0")}`
+      : "";
+  return {
+    ok: true,
+    entry: {
+      startOdometer: hasStart ? startOdo.value : null,
+      endOdometer: hasEnd ? endOdo.value : null,
+      miles: storedMiles,
+      startTime,
+      endTime,
+      dateOnly,
+      note: cleanPurposeName(input.note || "").slice(0, 400),
+    },
+    summary: {
+      date: ymdString(date),
+      times,
+      miles: `${shownMiles} mi`,
+    },
+  };
+}
+
+export function planCsvImport({ text, entries, vehicles, purposes, now }) {
+  const table = parseCsvTable(text);
+  const slots = headerSlots(table.headers);
+  if (!slots.date || !slots.vehicle || !slots.purpose || (!slots.miles && !slots["start odometer"])) {
+    return { ok: false, error: "That file is not a MilEZJot mileage CSV." };
+  }
+  const clockStart = slots["start time"] ? slots["start time"][0] : null;
+  const stampStart = slots["start time"] && slots["start time"].length > 1 ? slots["start time"][1] : null;
+  const clockEnd = slots["end time"] ? slots["end time"][0] : null;
+  const stampEnd = slots["end time"] && slots["end time"].length > 1 ? slots["end time"][1] : null;
+  const taken = new Set((entries || []).map((entry) => entryMatchKey(entry, purposes)));
+  const knownVehicles = new Map();
+  for (const vehicle of vehicles || []) {
+    const name = cleanVehicleName(vehicle && vehicle.name);
+    if (name) knownVehicles.set(name.toLocaleLowerCase(), vehicle);
+  }
+  const knownPurposes = new Map();
+  for (const purpose of purposes || []) {
+    const name = cleanPurposeName(purpose && purpose.name);
+    if (name) knownPurposes.set(name.toLocaleLowerCase(), purpose);
+  }
+  let room = Math.max(0, 6 - (vehicles || []).filter((vehicle) => vehicle && cleanVehicleName(vehicle.name)).length);
+  const newVehicles = [];
+  const newPurposes = [];
+  const rows = [];
+  const errors = [];
+  let duplicates = 0;
+  let found = 0;
+  const today = formatYmd(typeof now === "number" ? now : Date.now());
+  for (const record of table.records) {
+    const cells = record.cells;
+    if (cells.every((part) => String(part ?? "").trim() === "")) continue;
+    found += 1;
+    const dateText = cellAt(cells, slots.date[0]);
+    const vehicleText = cellAt(cells, slots.vehicle[0]);
+    const purposeText = cellAt(cells, slots.purpose[0]);
+    const note = cellAt(cells, slots.note ? slots.note[0] : -1);
+    let date = parseYmd(dateText);
+    let startClock = null;
+    let endClock = null;
+    const startRaw = clockStart == null ? "" : cellAt(cells, clockStart);
+    const endRaw = clockEnd == null ? "" : cellAt(cells, clockEnd);
+    const startKind = startRaw ? (parseClock(startRaw) && !startRaw.includes(",") && !/[a-z]{3,}/i.test(startRaw) ? "clock" : "other") : "blank";
+    if (startKind === "clock") startClock = parseClock(startRaw);
+    else if (startRaw) {
+      const stamp = parseStamp(startRaw);
+      if (!stamp) {
+        errors.push({ line: record.line, reason: "The start time could not be read." });
+        continue;
+      }
+      if (!date) date = { y: stamp.y, mo: stamp.mo, d: stamp.d };
+      startClock = { h: stamp.h, min: stamp.min };
+    } else if (stampStart != null && cellAt(cells, stampStart)) {
+      const stamp = parseStamp(cellAt(cells, stampStart));
+      if (stamp) startClock = { h: stamp.h, min: stamp.min };
+    }
+    if (endRaw && parseClock(endRaw) && !endRaw.includes(",")) endClock = parseClock(endRaw);
+    else if (endRaw) {
+      const stamp = parseStamp(endRaw);
+      if (!stamp) {
+        errors.push({ line: record.line, reason: "The end time could not be read." });
+        continue;
+      }
+      endClock = { h: stamp.h, min: stamp.min };
+    } else if (stampEnd != null && cellAt(cells, stampEnd)) {
+      const stamp = parseStamp(cellAt(cells, stampEnd));
+      if (stamp) endClock = { h: stamp.h, min: stamp.min };
+    }
+    if (!date) {
+      errors.push({ line: record.line, reason: "The date could not be read." });
+      continue;
+    }
+    if (today && ymdString(date) > today) {
+      errors.push({ line: record.line, reason: "The date is in the future." });
+      continue;
+    }
+    const vehicleName = cleanVehicleName(vehicleText);
+    if (!vehicleName) {
+      errors.push({ line: record.line, reason: "Enter a vehicle name up to 32 characters." });
+      continue;
+    }
+    const purposeName = cleanPurposeName(purposeText);
+    if (!purposeName) {
+      errors.push({ line: record.line, reason: "The purpose is missing." });
+      continue;
+    }
+    if (purposeName.length > PURPOSE_NAME_MAX) {
+      errors.push({ line: record.line, reason: `Use a purpose name up to ${PURPOSE_NAME_MAX} characters.` });
+      continue;
+    }
+    const startOdo = parseMileageNumber(cellAt(cells, slots["start odometer"] ? slots["start odometer"][0] : -1));
+    const endOdo = parseMileageNumber(cellAt(cells, slots["end odometer"] ? slots["end odometer"][0] : -1));
+    const miles = parseMileageNumber(cellAt(cells, slots.miles ? slots.miles[0] : -1));
+    if (startOdo.error || endOdo.error || miles.error) {
+      errors.push({ line: record.line, reason: "A mileage number could not be read." });
+      continue;
+    }
+    const hasStart = !startOdo.blank;
+    const hasEnd = !endOdo.blank;
+    const hasMiles = !miles.blank;
+    if (hasStart !== hasEnd) {
+      errors.push({ line: record.line, reason: "Enter both odometer readings, or just the miles." });
+      continue;
+    }
+    if (!hasStart && !hasMiles) {
+      errors.push({ line: record.line, reason: "The miles are missing." });
+      continue;
+    }
+    if (hasStart && endOdo.value < startOdo.value) {
+      errors.push({ line: record.line, reason: "The end reading is lower than the start." });
+      continue;
+    }
+    if (startClock && endClock) {
+      const startTime = localMs(date, startClock);
+      const endTime = localMs(date, endClock);
+      if (endTime <= startTime) {
+        errors.push({ line: record.line, reason: "The end time has to be after the start time." });
+        continue;
+      }
+    }
+    const vehicleKey = vehicleName.toLocaleLowerCase();
+    if (!knownVehicles.has(vehicleKey)) {
+      if (room <= 0) {
+        errors.push({ line: record.line, reason: "MilEZJot keeps up to 6 vehicles." });
+        continue;
+      }
+      room -= 1;
+      knownVehicles.set(vehicleKey, { name: vehicleName });
+      newVehicles.push({ name: vehicleName });
+    }
+    const purposeKey = purposeName.toLocaleLowerCase();
+    if (!knownPurposes.has(purposeKey)) {
+      const business = purposeLooksBusiness(purposeName);
+      knownPurposes.set(purposeKey, { name: purposeName, business });
+      newPurposes.push({ name: purposeName, business });
+    }
+    const startTime = localMs(date, startClock);
+    const endTime = endClock ? localMs(date, endClock) : null;
+    const identity = tripMatchKey({
+      date: ymdString(date),
+      vehicleName,
+      purposeName,
+      startOdometer: hasStart ? startOdo.value : null,
+      endOdometer: hasEnd ? endOdo.value : null,
+      miles: hasStart ? null : miles.value,
+    });
+    if (taken.has(identity)) {
+      duplicates += 1;
+      continue;
+    }
+    taken.add(identity);
+    rows.push({
+      identity,
+      vehicleName,
+      purposeName,
+      note: note.slice(0, 400),
+      startOdometer: hasStart ? startOdo.value : null,
+      endOdometer: hasEnd ? endOdo.value : null,
+      miles: hasStart ? null : miles.value,
+      startTime,
+      endTime,
+      dateOnly: !startClock && !endClock,
+    });
+  }
+  return { ok: true, found, rows, duplicates, errors, newVehicles, newPurposes };
+}
+
+export function trackingSavings(entries, purposes, now = Date.now()) {
+  const year = new Date(now).getFullYear();
+  let miles = 0;
+  let business = 0;
+  let yearMiles = 0;
+  let yearBusiness = 0;
+  for (const entry of entries || []) {
+    const amount = tripMiles(entry);
+    if (amount == null) continue;
+    miles += amount;
+    const counts = entryCountsAsBusiness(entry, purposes);
+    if (counts) business += amount;
+    if (typeof entry.startTime === "number" && new Date(entry.startTime).getFullYear() === year) {
+      yearMiles += amount;
+      if (counts) yearBusiness += amount;
+    }
+  }
+  const money = (value) => Math.round(value * MILE_DEDUCTION * 100) / 100;
+  return {
+    miles: roundTenth(miles),
+    deduction: money(business),
+    yearMiles: roundTenth(yearMiles),
+    yearDeduction: money(yearBusiness),
+    year,
+  };
 }
 
 export function activeTripPlan(entries, stored) {
