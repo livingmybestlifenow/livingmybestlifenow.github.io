@@ -76,7 +76,7 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
       page.waitForEvent("download"),
       page.getByTestId("save-backup").click(),
     ]);
-    assert.equal(backup.suggestedFilename().startsWith("milezjot-backup-"), true, backup.suggestedFilename());
+    assert.equal(backup.suggestedFilename().startsWith("triplog-backup-"), true, backup.suggestedFilename());
     assert.equal(backup.suggestedFilename().endsWith(".json"), true);
     await page.getByRole("button", { name: "Shifts", exact: true }).evaluate((button) => button.click());
     assert.ok((await page.getByText("Business – Amazon delivery").count()) >= 1);
