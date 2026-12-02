@@ -1,4 +1,4 @@
-// On-device photo and capture policy for MilEZJot.
+// On-device photo and capture policy.
 // Mileage records stay in IndexedDB "routebook". Only photo fields are cleared.
 
 export const PHOTO_LONG_EDGE = 640;
@@ -802,7 +802,7 @@ export function backupReminderDue({ tripCount, oldestTripAt, now, lastBackupAt, 
 export function mergeBackup(current, incoming) {
   const source = incoming && incoming.kind === "routebook-backup" ? incoming : null;
   if (!source || !Array.isArray(source.entries)) {
-    return { ok: false, error: "That file is not a MilEZJot backup." };
+    return { ok: false, error: "That file is not a TripLog Beta backup." };
   }
   const entries = [...(current.entries || [])];
   const vehicles = [...(current.vehicles || [])];
@@ -1167,7 +1167,7 @@ export function planCsvImport({ text, entries, vehicles, purposes, now }) {
   const table = parseCsvTable(text);
   const slots = headerSlots(table.headers);
   if (!slots.date || !slots.vehicle || !slots.purpose || (!slots.miles && !slots["start odometer"])) {
-    return { ok: false, error: "That file is not a MilEZJot mileage CSV." };
+    return { ok: false, error: "That file is not a TripLog Beta mileage CSV." };
   }
   const clockStart = slots["start time"] ? slots["start time"][0] : null;
   const stampStart = slots["start time"] && slots["start time"].length > 1 ? slots["start time"][1] : null;
@@ -1286,7 +1286,7 @@ export function planCsvImport({ text, entries, vehicles, purposes, now }) {
     const vehicleKey = vehicleName.toLocaleLowerCase();
     if (!knownVehicles.has(vehicleKey)) {
       if (room <= 0) {
-        errors.push({ line: record.line, reason: "MilEZJot keeps up to 6 vehicles." });
+        errors.push({ line: record.line, reason: "TripLog Beta keeps up to 6 vehicles." });
         continue;
       }
       room -= 1;
