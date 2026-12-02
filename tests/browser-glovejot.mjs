@@ -578,6 +578,7 @@ try {
   assert(fitted.box.width < 320, `box width ${fitted.box.width}`);
   assert(Number(fitted.zoom) >= 2.9, `zoom ${fitted.zoom}`);
   await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_zoom_box.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_camera_aim.png" });
   await page.getByTestId("zoom-slider").evaluate((el) => {
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
     setter.call(el, "1");
@@ -620,8 +621,17 @@ try {
     }, src);
     console.log("placed", src, await page.evaluate(() => window.__lastPlace));
     await page.waitForTimeout(700);
-    await page.getByRole("button", { name: "Take photo" }).click();
     const reading = page.getByLabel("Odometer reading read from the photo");
+    if (await page.getByTestId("keypad").count()) {
+      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("button", { name: "Take photo" }).waitFor();
+    }
+    if (!(await reading.count()) && (await page.getByRole("button", { name: "Take photo" }).count())) {
+      const started = Date.now();
+      await page.getByRole("button", { name: "Take photo" }).click();
+      await reading.waitFor({ timeout: 45000 });
+      console.log("shutter to confirm ms", Date.now() - started);
+    }
     try {
       await reading.waitFor({ timeout: 45000 });
     } catch (error) {
@@ -638,6 +648,7 @@ try {
   assert(value235 === "235181", `read ${value235}`);
   await page.screenshot({ path: "/opt/cursor/artifacts/glovejot_after_235181.png" });
   await page.screenshot({ path: "/opt/cursor/artifacts/milezjot_confirm.png" });
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_confirm.png" });
   await reading235.fill("23588");
   await page.getByTestId("reading-doubt").waitFor();
   await page.getByRole("button", { name: "Confirm anyway" }).waitFor();
@@ -671,7 +682,9 @@ try {
   await page.getByTestId("type-it").waitFor();
   console.log("failed read offers Type it");
   await page.getByTestId("type-it").click();
-  await page.getByTestId("reading-input").waitFor();
+  await page.getByTestId("keypad").waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_keypad.png" });
+  await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByTestId("log-odometer").waitFor();
@@ -738,6 +751,27 @@ try {
   await page.locator("[data-testid=start-shift], [data-testid=end-shift]").click();
   await page.getByTestId("log-odometer").waitFor();
   console.log("manual entry saved");
+
+  await page.getByTestId("log-odometer").click();
+  await page.getByTestId("take-photo").click();
+  await page.getByTestId("odo-frame").waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_camera_aim_end.png" });
+  await page.getByTestId("open-keypad").click();
+  await page.getByTestId("keypad-display").waitFor();
+  const prefilled = await page.getByTestId("keypad-display").innerText();
+  console.log("keypad prefilled", prefilled);
+  assert(prefilled.replace(/,/g, "") === "12345", `keypad showed ${prefilled}`);
+  await page.getByTestId("keypad-del").click();
+  await page.getByTestId("keypad-6").click();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_keypad_prefilled.png" });
+  await page.getByTestId("keypad-done").click();
+  await page.getByRole("button", { name: "Looks right" }).waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_confirm_looks_right.png" });
+  for (let step = 0; step < 5; step += 1) {
+    if ((await page.getByTestId("log-odometer").count()) > 0) break;
+    await page.getByRole("button", { name: "Back" }).first().click();
+  }
+  await page.getByTestId("log-odometer").waitFor();
 
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;

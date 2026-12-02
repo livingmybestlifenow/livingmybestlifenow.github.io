@@ -44,6 +44,9 @@ import {
   formatDriveDuration,
   formatLocalStamp,
   readingDoubt,
+  suggestOdometer,
+  isPlausibleOdometer,
+  sameOdometer,
   scaleToLongEdge,
   selectReading,
   stopMediaStream,
@@ -222,6 +225,20 @@ test("a spaced odometer line is one reading", () => {
   assert.equal(parseOdometerReading("048231"), 48231);
   assert.equal(parseOdometerReading("MPH"), null);
   assert.equal(parseOdometerReading(""), null);
+});
+
+test("the last reading repairs a dropped leading digit and ranks a close read", () => {
+  assert.equal(suggestOdometer(80128, 180120), 180128);
+  assert.equal(suggestOdometer(180125, 180120), 180125);
+  assert.equal(suggestOdometer(235181, null), 235181);
+  assert.equal(suggestOdometer(99, 180120), 99);
+  assert.equal(suggestOdometer(2358, 180000), 2358);
+  assert.equal(isPlausibleOdometer(2358, 180000), false);
+  assert.equal(isPlausibleOdometer(235181, null), true);
+  assert.equal(isPlausibleOdometer(12, null), false);
+  assert.equal(isPlausibleOdometer(180128, 180120), true);
+  assert.equal(sameOdometer(180128, 180128), true);
+  assert.equal(sameOdometer(180128, 180129), false);
 });
 
 test("drive time is the clock difference, and missing times stay blank", () => {

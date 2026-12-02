@@ -233,6 +233,45 @@ export function parseOdometerReading(text) {
   return Number(longest(ints));
 }
 
+// A short OCR result often dropped the leading digits. If putting the last
+// reading's missing prefix back makes a number near that last reading, use it.
+export function suggestOdometer(value, last) {
+  if (!Number.isFinite(value) || value < 0) return null;
+  if (!Number.isFinite(last)) return value;
+  const lastInt = Math.trunc(Math.abs(last));
+  const gotInt = Math.trunc(Math.abs(value));
+  const lastStr = String(lastInt);
+  const gotStr = String(gotInt);
+  const near = (candidate) => candidate >= lastInt * 0.97 && candidate <= lastInt + 1500;
+  if (near(gotInt)) return value;
+  // One dropped leading digit, usually a thin 1. Two missing digits is a partial read.
+  if (gotStr.length === lastStr.length - 1 && gotStr.length >= 4) {
+    const repaired = Number(lastStr[0] + gotStr);
+    if (Number.isFinite(repaired) && near(repaired)) {
+      const fraction = Math.round((value - gotInt) * 10) / 10;
+      return repaired + (fraction > 0 ? fraction : 0);
+    }
+  }
+  return value;
+}
+
+export function isPlausibleOdometer(value, last) {
+  const suggested = suggestOdometer(value, last);
+  if (!Number.isFinite(suggested) || suggested < 0 || suggested > 9999999) return false;
+  const digits = String(Math.trunc(Math.abs(suggested))).length;
+  if (digits < 2 || digits > 7) return false;
+  if (Number.isFinite(last)) {
+    const lastDigits = String(Math.trunc(Math.abs(last))).length;
+    if (digits < lastDigits - 1) return false;
+  } else if (digits < 4) return false;
+  return true;
+}
+
+export function sameOdometer(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  return Math.round(a * 10) === Math.round(b * 10);
+}
+
 // "short" means a thin digit was probably dropped. "low" means the number
 // fell more than 3% under the last reading for this vehicle.
 export function driveMinutes(start, end) {
