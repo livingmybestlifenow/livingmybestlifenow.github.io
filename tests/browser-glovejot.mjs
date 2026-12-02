@@ -591,6 +591,10 @@ try {
     return video && stage && video.getBoundingClientRect().width < stage.getBoundingClientRect().width * 1.35;
   });
   async function readFixture(src) {
+    if (await page.getByTestId("keypad").count()) {
+      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByTestId("odo-frame").waitFor();
+    }
     await page.evaluate(async (src) => {
       const mod = await import("/routebook/capture-policy.js");
       const img = new Image();
@@ -751,6 +755,7 @@ try {
   await page.locator("[data-testid=start-shift], [data-testid=end-shift]").click();
   await page.getByTestId("log-odometer").waitFor();
   console.log("manual entry saved");
+  assert((await page.getByTestId("quick-check").count()) === 0, "a typed reading asked about the camera");
 
   await page.getByTestId("log-odometer").click();
   await page.getByTestId("take-photo").click();
@@ -767,10 +772,78 @@ try {
   await page.getByTestId("keypad-done").click();
   await page.getByRole("button", { name: "Looks right" }).waitFor();
   await page.screenshot({ path: "/opt/cursor/artifacts/triplog_confirm_looks_right.png" });
-  for (let step = 0; step < 5; step += 1) {
-    if ((await page.getByTestId("log-odometer").count()) > 0) break;
-    await page.getByRole("button", { name: "Back" }).first().click();
+  await page.getByRole("button", { name: "Looks right" }).click();
+  await page.locator("[data-testid=end-shift], [data-testid=start-shift]").waitFor();
+  if (await page.getByTestId("start-shift").count()) {
+    await page.getByRole("radio", { name: /^Business\s+Counted/ }).check();
   }
+  await page.locator("[data-testid=end-shift], [data-testid=start-shift]").click();
+  try {
+    await page.getByTestId("quick-check").waitFor({ timeout: 8000 });
+  } catch (error) {
+    console.log("after save", (await page.locator("body").innerText()).slice(0, 500));
+    throw error;
+  }
+  await page.getByTestId("log-odometer").waitFor();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_quick_check.png" });
+  const beforeFeedback = requests.filter((url) => {
+    try { return new URL(url).hostname !== "127.0.0.1"; } catch { return true; }
+  });
+  assert(beforeFeedback.length === 0, `data left before a tap: ${beforeFeedback.join(", ")}`);
+  await page.getByTestId("thumb-up").click();
+  const popup = page.locator("iframe[src*='tally.so']");
+  await popup.waitFor({ timeout: 15000 });
+  const popupSrc = await popup.getAttribute("src");
+  const built = await page.evaluate(() => window.__feedbackUrl);
+  console.log("feedback url", built);
+  console.log("popup src", popupSrc);
+  const builtUrl = new URL(built);
+  assert(builtUrl.searchParams.get("result") === "manual", built);
+  assert(builtUrl.searchParams.get("final_value") === "12346", built);
+  assert(builtUrl.searchParams.get("version") === "triplog-beta", built);
+  assert(builtUrl.searchParams.get("device") === "Android Chrome", built);
+  assert(builtUrl.searchParams.get("ocr_value") == null, built);
+  assert(Number(builtUrl.searchParams.get("seconds")) >= 0, built);
+  assert(builtUrl.searchParams.get("how_did_it_go") === "Camera read it right", built);
+  const popupUrl = new URL(popupSrc);
+  assert(popupUrl.searchParams.get("result") === "manual", popupSrc);
+  assert(popupUrl.searchParams.get("final_value") === "12346", popupSrc);
+  await page.waitForFunction(() => {
+    const frame = document.querySelector("iframe[src*='tally.so']");
+    return frame && frame.getBoundingClientRect().height > 240;
+  });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_feedback_form.png" });
+  await page.evaluate(() => window.Tally.closePopup("gbM7oO"));
+  await popup.waitFor({ state: "detached" });
+
+  await page.getByTestId("log-odometer").click();
+  await page.getByTestId("take-photo").click();
+  await page.getByTestId("open-keypad").click();
+  await page.getByTestId("keypad-done").click();
+  await page.getByTestId("confirm-reading").click();
+  await page.locator("[data-testid=end-shift], [data-testid=start-shift]").waitFor();
+  if (await page.getByTestId("start-shift").count()) {
+    await page.getByRole("radio", { name: /^Business\s+Counted/ }).check();
+  }
+  await page.locator("[data-testid=end-shift], [data-testid=start-shift]").click();
+  await page.getByTestId("quick-check").waitFor();
+  await page.waitForTimeout(8500);
+  assert((await page.getByTestId("quick-check").count()) === 0, "the check stayed up");
+  console.log("quick check hid itself");
+
+  await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
+  await page.getByTestId("ask-camera").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/opt/cursor/artifacts/triplog_ask_setting.png" });
+  assert((await page.getByTestId("ask-camera").innerText()).includes("On"), await page.getByTestId("ask-camera").innerText());
+  await page.getByTestId("ask-camera").click();
+  await page.getByTestId("ask-camera").filter({ hasText: "Off" }).waitFor();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
+  await page.getByTestId("ask-camera").waitFor();
+  assert((await page.getByTestId("ask-camera").innerText()).includes("Off"), "the setting was reset");
+  await page.getByTestId("ask-camera").click();
+  await page.getByRole("button", { name: "Home", exact: true }).evaluate((button) => button.click());
   await page.getByTestId("log-odometer").waitFor();
 
   await page.evaluate(async () => {
@@ -784,11 +857,21 @@ try {
   await page.getByTestId("log-odometer").waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "More", exact: true }).evaluate((button) => button.click());
   await page.getByText("They are not uploaded.").waitFor();
+  await page.getByText("Feedback is sent only when you tap to send it.").waitFor();
+  const offlineRequests = requests.length;
+  await page.getByTestId("send-feedback").click();
+  await page.waitForTimeout(400);
+  assert((await page.locator("iframe[src*='tally.so']").count()) === 0, "offline still opened feedback");
+  assert(requests.length === offlineRequests, "offline still requested the form");
   console.log("offline reload ok");
 
   const outside = [...new Set(requests.filter((url) => {
     try {
-      return new URL(url).hostname !== "127.0.0.1";
+      const host = new URL(url).hostname;
+      if (host === "127.0.0.1" || host === "tally.so" || host.endsWith(".tally.so")) return false;
+      // The Tally form's own page loads its telemetry after a tap. Nothing is sent before that.
+      if (host.endsWith(".sentry.io")) return false;
+      return true;
     } catch {
       return true;
     }

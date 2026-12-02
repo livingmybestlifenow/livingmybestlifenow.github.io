@@ -44,6 +44,11 @@ import {
   formatDriveDuration,
   formatLocalStamp,
   readingDoubt,
+  APP_BUILD,
+  TALLY_FORM_ID,
+  coarseDevice,
+  feedbackHiddenFields,
+  feedbackFormUrl,
   suggestOdometer,
   isPlausibleOdometer,
   sameOdometer,
@@ -225,6 +230,44 @@ test("a spaced odometer line is one reading", () => {
   assert.equal(parseOdometerReading("048231"), 48231);
   assert.equal(parseOdometerReading("MPH"), null);
   assert.equal(parseOdometerReading(""), null);
+});
+
+test("feedback URL carries only the rating fields", () => {
+  assert.equal(coarseDevice("Mozilla/5.0 (Linux; Android 14; SM-S911U) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"), "Android Chrome");
+  assert.equal(coarseDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1"), "iPhone Safari");
+  const worked = feedbackHiddenFields({
+    result: "worked",
+    version: APP_BUILD,
+    device: "Android Chrome",
+    ocr_value: "235181",
+    final_value: "235181",
+    seconds: "2.8",
+    choice: "Camera read it right",
+  });
+  assert.equal(worked.result, "worked");
+  assert.equal(worked.how_did_it_go, "Camera read it right");
+  assert.equal(worked.ocr_value, "235181");
+  const url = new URL(feedbackFormUrl({
+    result: "manual",
+    version: APP_BUILD,
+    device: "Android Chrome",
+    final_value: "12346",
+    seconds: "4.2",
+    choice: "Camera got it wrong",
+  }));
+  assert.equal(url.origin + url.pathname, `https://tally.so/r/${TALLY_FORM_ID}`);
+  assert.equal(url.searchParams.get("result"), "manual");
+  assert.equal(url.searchParams.get("version"), APP_BUILD);
+  assert.equal(url.searchParams.get("device"), "Android Chrome");
+  assert.equal(url.searchParams.get("final_value"), "12346");
+  assert.equal(url.searchParams.get("seconds"), "4.2");
+  assert.equal(url.searchParams.get("ocr_value"), null);
+  assert.equal(url.searchParams.get("how_did_it_go"), "Camera got it wrong");
+  const general = new URL(feedbackFormUrl({ result: "general", version: APP_BUILD, device: "iPhone Safari", choice: "Idea or suggestion" }));
+  assert.equal(general.searchParams.get("result"), "general");
+  assert.equal(general.searchParams.get("ocr_value"), null);
+  assert.equal(general.searchParams.get("final_value"), null);
+  assert.equal(general.searchParams.get("seconds"), null);
 });
 
 test("the last reading repairs a dropped leading digit and ranks a close read", () => {
