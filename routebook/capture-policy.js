@@ -1396,6 +1396,45 @@ export function trackingSavings(entries, purposes, now = Date.now()) {
   };
 }
 
+export const APP_BUILD = "triplog-beta";
+export const TALLY_FORM_ID = "gbM7oO";
+export const TALLY_EMBED_SRC = "https://tally.so/widgets/embed.js";
+
+// A coarse label only. No model number, no location.
+export function coarseDevice(ua) {
+  const s = String(ua || "");
+  let phone = "Desktop";
+  if (/iPhone|iPad|iPod/.test(s)) phone = "iPhone";
+  else if (/Android/.test(s)) phone = "Android";
+  let browser = "Browser";
+  if (/Edg\/|EdgiOS/.test(s)) browser = "Edge";
+  else if (/CriOS/.test(s) || (/Chrome\//.test(s) && !/Edg\//.test(s))) browser = "Chrome";
+  else if (/FxiOS/.test(s) || /Firefox\//.test(s)) browser = "Firefox";
+  else if (/Safari\//.test(s)) browser = "Safari";
+  return `${phone} ${browser}`;
+}
+
+// Tally can preselect a multiple-choice question only when that question's
+// default answer is a hidden field. This form does not have that default
+// today, so how_did_it_go is sent for the day it does. The value is the
+// option text, exactly.
+export function feedbackHiddenFields(input) {
+  const source = input || {};
+  const fields = {};
+  for (const key of ["result", "version", "device", "ocr_value", "final_value", "seconds"]) {
+    if (source[key] == null || source[key] === "") continue;
+    fields[key] = String(source[key]);
+  }
+  if (source.choice) fields.how_did_it_go = String(source.choice);
+  return fields;
+}
+
+export function feedbackFormUrl(input) {
+  const params = new URLSearchParams(feedbackHiddenFields(input));
+  const query = params.toString();
+  return query ? `https://tally.so/r/${TALLY_FORM_ID}?${query}` : `https://tally.so/r/${TALLY_FORM_ID}`;
+}
+
 export function activeTripPlan(entries, stored) {
   const list = entries || [];
   const open = list.find((row) => isOpenTrip(row)) || null;
