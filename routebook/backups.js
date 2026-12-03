@@ -9,7 +9,7 @@ export const PBKDF2_ITERATIONS = 310000;
 export const PREF_WHITELIST = [
   "lastVehicleId", "lastPurpose", "lastBackupAt", "lastBackupTripCount", "activeTrip",
   "askCamera", "themeId", "customAccent", "customMode", "customAccent2", "customAngle",
-  "guideSeen", "autoSnapshots", "backupSnoozeUntil", "driveAfterTrip",
+  "guideSeen", "guideBox", "autoSnapshots", "backupSnoozeUntil", "driveAfterTrip",
 ];
 
 const MAGIC = [0x54, 0x4c, 0x47, 0x31];

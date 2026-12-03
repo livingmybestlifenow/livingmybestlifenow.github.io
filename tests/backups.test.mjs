@@ -19,6 +19,7 @@ test("snapshots drop photos and keep only whitelisted prefs", () => {
   assert.equal(payload.entries[0].endPhoto, null);
   assert.deepEqual(payload.prefs, [{ key: "themeId", value: "orange" }]);
   assert.ok(PREF_WHITELIST.includes("guideSeen"));
+  assert.ok(PREF_WHITELIST.includes("guideBox"));
   assert.ok(PREF_WHITELIST.includes("autoSnapshots"));
 });
 
