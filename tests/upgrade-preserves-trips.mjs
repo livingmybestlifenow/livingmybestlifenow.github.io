@@ -116,7 +116,9 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
         lastVehicleId,
       };
     });
-    assert.equal(stored.version, 2);
+    assert.equal(stored.version, 3);
+    assert.ok(stored.names.includes("autoSnapshots"));
+    assert.ok(stored.names.includes("entries"));
     assert.equal(stored.count, 1);
     assert.equal(stored.note, "kept through the upgrade");
     assert.deepEqual(stored.vehicles, [{ id: "van", name: "Chrysler Van" }]);
@@ -145,7 +147,7 @@ test("a version 1 routebook keeps its trips when the app upgrades", async () => 
     });
     assert.deepEqual(afterReload.vehicles, [{ id: "van", name: "Chrysler Van", createdAt: 1 }]);
     assert.equal(afterReload.lastVehicleId, "van");
-    assert.deepEqual(stored.names.sort(), ["entries", "prefs", "purposes", "vehicles"]);
+    assert.deepEqual(stored.names.sort(), ["autoSnapshots", "entries", "prefs", "purposes", "vehicles"]);
     const safety = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
         const req = indexedDB.open("routebook-safety");
