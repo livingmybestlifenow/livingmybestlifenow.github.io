@@ -26,6 +26,8 @@ import {
   purposeNameError,
   purposeSlug,
   backupReminderDue,
+  BACKUP_PREFIX,
+  backupFilename,
   looksLikeTrip,
   looksLikeVehicle,
   looksLikePurpose,
@@ -330,6 +332,17 @@ test("old trips keep their saved purpose label when a purpose is renamed", () =>
     [oldTrip],
   );
   assert.equal(chips.some((purpose) => purpose.id === "amazon" && purpose.name === "Business – Amazon delivery"), true);
+});
+
+test("backup filenames are dated and a second one the same day adds the time", () => {
+  const morning = Date.parse("2026-12-02T15:00:00Z");
+  const later = Date.parse("2026-12-02T22:30:00Z");
+  const next = Date.parse("2026-12-03T15:00:00Z");
+  assert.equal(backupFilename(morning, null), `${BACKUP_PREFIX}-2026-12-02.json`);
+  const second = backupFilename(later, morning);
+  assert.equal(second.startsWith(`${BACKUP_PREFIX}-2026-12-02-`), true);
+  assert.equal(second.endsWith(".json"), true);
+  assert.equal(backupFilename(next, later), `${BACKUP_PREFIX}-2026-12-03.json`);
 });
 
 test("a backup merge keeps existing trips and skips duplicates", () => {

@@ -819,6 +819,22 @@ export function visiblePurposes(purposes) {
 
 export const BACKUP_TRIP_GAP = 20;
 export const BACKUP_MAX_AGE_MS = 14 * 86400000;
+export const BACKUP_PREFIX = "triplog-backup";
+
+// The first backup of a day is the date. Another one the same day adds the time
+// so Android does not have to overwrite the earlier download.
+export function backupFilename(now, lastBackupAt) {
+  const date = new Date(now);
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  let sameDay = false;
+  if (typeof lastBackupAt === "number" && Number.isFinite(lastBackupAt)) {
+    const prev = new Date(lastBackupAt);
+    sameDay = prev.getFullYear() === date.getFullYear() && prev.getMonth() === date.getMonth() && prev.getDate() === date.getDate();
+  }
+  if (!sameDay) return `${BACKUP_PREFIX}-${day}.json`;
+  const clock = `${String(date.getHours()).padStart(2, "0")}${String(date.getMinutes()).padStart(2, "0")}`;
+  return `${BACKUP_PREFIX}-${day}-${clock}.json`;
+}
 
 export function looksLikeTrip(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
