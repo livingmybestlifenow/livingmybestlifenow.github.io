@@ -60,6 +60,10 @@ try {
   await page.evaluate(() => localStorage.clear());
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 15000 });
+  if (await page.getByTestId("guide-skip").count()) {
+    await page.getByTestId("guide-skip").click();
+    await page.getByTestId("guide-sheet").waitFor({ state: "detached" });
+  }
   assert.equal(await page.evaluate(() => document.documentElement.dataset.prepaint), "dark");
   assert.equal(await canvas(), "#12140f");
   assert.equal(await pill().innerText(), "Light mode");
