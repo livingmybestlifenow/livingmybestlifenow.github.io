@@ -46,6 +46,13 @@ import {
   formatDriveDuration,
   formatLocalStamp,
   readingDoubt,
+  scoreDigitGroups,
+  sourceRectToElement,
+  frameContains,
+  normalizeGuideBox,
+  rankReadings,
+  ODOMETER_SNAP_SCORE,
+  JUMP_MILES,
   APP_BUILD,
   TALLY_FORM_ID,
   coarseDevice,
@@ -471,11 +478,86 @@ test("csv import matches headers, skips duplicates, and reads an old file withou
   assert.equal(savings.deduction, Math.round(120 * 0.725 * 100) / 100);
 });
 
-test("a short or low reading is flagged against the last odometer", () => {
+test("a short, low, or huge jump is flagged against the last odometer", () => {
+  assert.equal(JUMP_MILES, 1000);
   assert.equal(readingDoubt(23588, 180000), "short");
   assert.equal(readingDoubt(100000, 180000), "low");
-  assert.equal(readingDoubt(235181, 180000), null);
+  assert.equal(readingDoubt(180400, 180000), null);
+  assert.equal(readingDoubt(181000, 180000), null);
+  assert.equal(readingDoubt(181001, 180000), "high");
+  assert.equal(readingDoubt(235181, 180000), "high");
   assert.equal(readingDoubt(235181, null), null);
+});
+
+test("wide-frame scoring picks the odometer and ignores the rest of the cluster", () => {
+  const groups = [
+    { text: "12:41", x: 10, y: 10, w: 40, h: 16 },
+    { text: "TRIP", x: 10, y: 40, w: 36, h: 16 },
+    { text: "123.4", x: 52, y: 40, w: 48, h: 16 },
+    { text: "A", x: 108, y: 40, w: 12, h: 16 },
+    { text: "72F", x: 10, y: 70, w: 28, h: 16 },
+    { text: "65", x: 10, y: 100, w: 20, h: 16 },
+    { text: "MPH", x: 34, y: 100, w: 32, h: 16 },
+    { text: "243", x: 10, y: 130, w: 28, h: 16 },
+    { text: "MI", x: 42, y: 130, w: 18, h: 16 },
+    { text: "048271", x: 20, y: 180, w: 120, h: 28, confidence: 80 },
+    { text: "180234", x: 20, y: 230, w: 140, h: 32, confidence: 90 },
+  ];
+  const fresh = scoreDigitGroups(groups, null);
+  assert.equal(fresh.value, 180234);
+  assert.ok(fresh.score >= ODOMETER_SNAP_SCORE);
+  assert.equal(fresh.box.y, 230);
+  assert.ok(fresh.candidates.every((item) => item.value !== 123.4));
+  assert.ok(!fresh.candidates.some((item) => item.value === 65 || item.value === 72 || item.value === 243));
+  const next = scoreDigitGroups(groups, 180000);
+  assert.equal(next.value, 180234);
+  assert.ok(next.score > scoreDigitGroups([{ text: "048271", x: 0, y: 0, w: 10, h: 10 }], 180000).score);
+  const far = scoreDigitGroups(
+    [
+      { text: "190500", x: 0, y: 0, w: 80, h: 20 },
+      { text: "180120", x: 0, y: 40, w: 80, h: 20 },
+    ],
+    180000,
+  );
+  assert.equal(far.value, 180120);
+  const below = scoreDigitGroups([{ text: "179400", x: 0, y: 0, w: 80, h: 20 }], 180000);
+  assert.ok(below.score < ODOMETER_SNAP_SCORE);
+});
+
+test("a detected word maps back onto the preview", () => {
+  const element = { x: 40, y: 80, width: 120, height: 36 };
+  const spec = {
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+    elementWidth: 400,
+    elementHeight: 800,
+    guide: element,
+  };
+  const crop = guideCropRect(spec);
+  const back = sourceRectToElement({ ...spec, rect: crop });
+  assert.ok(Math.abs(back.x - element.x) < 2);
+  assert.ok(Math.abs(back.y - element.y) < 2);
+  assert.ok(frameContains(element, { x: element.x + 4, y: element.y + 4, width: 40, height: 16 }));
+  assert.equal(frameContains(element, { x: 0, y: 0, width: 20, height: 10 }), false);
+});
+
+test("the guide box is remembered only as fractions for a vehicle", () => {
+  assert.equal(normalizeGuideBox(null), null);
+  assert.equal(normalizeGuideBox({ van: { x: 0, y: 0, w: 0.01, h: 0.5 } }), null);
+  const saved = normalizeGuideBox({ van: { x: 0.2, y: 0.4, w: 0.6, h: 0.08 } });
+  assert.deepEqual(saved.van, { x: 0.2, y: 0.4, w: 0.6, h: 0.08 });
+});
+
+test("alternate readings stay available when the passes disagree", () => {
+  assert.deepEqual(
+    rankReadings([
+      { value: 180234, confidence: 80 },
+      { value: 180234, confidence: 70 },
+      { value: 180235, confidence: 40 },
+      { value: 80234, confidence: 60 },
+    ]),
+    [180234, 180235, 80234],
+  );
 });
 
 test("the orange box maps to the center of a cover-cropped camera frame", () => {
