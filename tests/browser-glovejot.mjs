@@ -196,6 +196,10 @@ try {
 
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "networkidle" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 15000 });
+  if (await page.getByTestId("guide-skip").count()) {
+    await page.getByTestId("guide-skip").click();
+    await page.getByTestId("guide-sheet").waitFor({ state: "detached" });
+  }
   assert((await page.title()) === "TripLog Beta", await page.title());
   const wordmark = page.getByTestId("wordmark");
   assert((await wordmark.innerText()).replace(/\s+/g, " ").trim() === "TripLog Beta", await wordmark.innerText());

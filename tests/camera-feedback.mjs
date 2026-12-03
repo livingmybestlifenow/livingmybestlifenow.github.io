@@ -97,6 +97,10 @@ try {
 
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 15000 });
+  if (await page.getByTestId("guide-skip").count()) {
+    await page.getByTestId("guide-skip").click();
+    await page.getByTestId("guide-sheet").waitFor({ state: "detached" });
+  }
 
   async function paint(src) {
     if (await page.getByTestId("keypad").count()) {

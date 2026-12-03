@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import { APP_NAME, STEPS } from "../routebook/guide.js";
+import { PRESETS, contrast, themeTokens } from "../routebook/themes.js";
+
+test("guide copy keeps the approved titles and buttons", () => {
+  assert.equal(APP_NAME, "TripLog Beta");
+  assert.equal(STEPS.length, 5);
+  assert.deepEqual(STEPS.map((step) => step.title), [
+    "Welcome to TripLog Beta",
+    "Add your vehicles",
+    "Purposes and look",
+    "Log a trip in seconds",
+    "Back up your log",
+  ]);
+  assert.equal(STEPS[0].primary, "Let's set up");
+  assert.equal(STEPS[1].primary, "Set up my vehicles");
+  assert.equal(STEPS[1].next, "Next");
+  assert.equal(STEPS[2].primary, "Open Purposes");
+  assert.equal(STEPS[3].primary, "Next");
+  assert.equal(STEPS[4].primary, "Finish");
+  assert.equal(STEPS[4].next, "Open Backup & restore");
+});
+
+test("guide colors stay readable in every theme", () => {
+  for (const preset of PRESETS) {
+    for (const mode of ["dark", "light"]) {
+      const tokens = themeTokens(preset.id, mode);
+      assert.ok(contrast(tokens.cream, tokens.panel) >= 4.5, `${preset.id} ${mode} cream`);
+      assert.ok(contrast(tokens.mist, tokens.panel) >= 4.5, `${preset.id} ${mode} mist`);
+      assert.ok(contrast(tokens.ink, tokens.amber) >= 4.5, `${preset.id} ${mode} ink`);
+      const custom = themeTokens("custom", mode, { mode: "gradient", accent: "#3366ff", accent2: "#355e3b", angle: 135 });
+      assert.ok(contrast(custom.ink, custom.amber) >= 4.5);
+    }
+  }
+});
+
+test("guideSeen is whitelisted and the manifest is unchanged", () => {
+  const bundle = fs.readFileSync(new URL("../routebook/assets/index-wkPW9_Pu.js", import.meta.url), "utf8");
+  assert.match(bundle, /`guideSeen`/);
+  const manifest = JSON.parse(fs.readFileSync(new URL("../routebook/manifest.webmanifest", import.meta.url), "utf8"));
+  assert.equal(manifest.id, "/routebook/");
+  assert.equal(manifest.start_url, "/routebook/");
+  assert.equal(manifest.scope, "/routebook/");
+});
