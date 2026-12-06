@@ -31,6 +31,6 @@ A room accepts two WebSocket connections and lives for four minutes. Nothing is 
 
    Leave it as `""` until that host exists. An empty value hides Link a desktop.
 
-4. The app's content security policy already allows `https://*.workers.dev`, `wss://*.workers.dev`, and `stun:stun.l.google.com:19302`. A custom hostname has to be added to `connect-src` in both `routebook/index.html` and `routebook/200.html`.
+4. The app's content security policy already allows `https://*.workers.dev`, `wss://*.workers.dev`, and `stun:`. A custom hostname has to be added to `connect-src` in both `routebook/index.html` and `routebook/200.html`.
 
 5. Ship the site with the new `RELAY_URL`. Open TripLog on desktop Chrome and on the phone, then use More → Link a desktop.

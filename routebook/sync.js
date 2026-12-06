@@ -585,7 +585,11 @@ function maybeOfferDesktop() {
 function boot() {
   paint();
   watchVisibility();
-  window.addEventListener("routebook-screen", () => paint());
+  window.addEventListener("routebook-screen", () => {
+    paint();
+    // The tab render lands after this event, so paint again once the mount exists.
+    requestAnimationFrame(() => paint());
+  });
   window.setTimeout(maybeOfferDesktop, 400);
 }
 
