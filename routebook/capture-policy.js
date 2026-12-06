@@ -1502,6 +1502,7 @@ export function planCsvImport({ text, entries, vehicles, purposes, now }) {
   const today = formatYmd(typeof now === "number" ? now : Date.now());
   for (const record of table.records) {
     const cells = record.cells;
+    // A spreadsheet's trailing ",,,,,,," rows are not trips and are not errors.
     if (cells.every((part) => String(part ?? "").trim() === "")) continue;
     found += 1;
     const dateText = cellAt(cells, slots.date[0]);

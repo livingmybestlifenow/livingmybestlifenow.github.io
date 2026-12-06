@@ -3,7 +3,7 @@
 // The computer keeps a separate copy and talks over an encrypted data channel.
 import { RELAY_URL } from "/routebook/sync-config.js";
 import { PREF_WHITELIST } from "/routebook/backups.js";
-import { stopMediaStream } from "/routebook/capture-policy.js";
+import { stopMediaStream, entryMatchKey, cleanVehicleName, cleanPurposeName } from "/routebook/capture-policy.js";
 import {
   DESKTOP_DB, WIFI_TEXT, STUN_URL, STORES, ROOM_TTL_MS,
   PAIRING_KEEP_MS, STATUS_DESK_AWAY, STATUS_PHONE_AWAY, STATUS_RECONNECT, STATUS_SYNC, STATUS_UNLINKED,
@@ -16,6 +16,8 @@ import { beginSpake } from "/routebook/sync-pake.js";
 
 const PHONE_STEPS = "On your phone, open TripLog → More → Link a computer → scan this code.";
 const REACH_TEXT = "Couldn't reach the computer. Make sure both are on the same Wi-Fi and try again.";
+const STATUS_SAVED = "Saved on your phone.";
+const OUTBOX_KEY = "routebook-link-outbox";
 const OLD_CODE_TEXT = "That code is from an older TripLog. Ask the computer for a new code.";
 const EXPIRED_CODE_TEXT = "That code expired. Look at the computer for a new one.";
 const MISMATCH_TEXT = "That code didn't match. Look at the computer for a new one.";
@@ -58,6 +60,8 @@ const session = {
   hideTimer: 0,
   reload: 0,
   status: "",
+  hold: false,
+  pushing: false,
 };
 
 function enabled() {
@@ -181,16 +185,17 @@ function dismissQr() {
 }
 
 function scheduleReconnect(delay) {
-  if (session.unlinked || !session.pairing || session.connecting) return;
+  if (session.hold || session.unlinked || !session.pairing || session.connecting) return;
   if (document.visibilityState === "hidden") return;
   window.clearTimeout(session.reconnectTimer);
   session.reconnectTimer = window.setTimeout(() => { void reconnectNow(); }, delay);
 }
 
 function wakeLink() {
-  if (session.unlinked || !session.pairing) return;
+  if (session.hold || session.unlinked || !session.pairing) return;
   if (session.channel && session.channel.readyState === "open") {
-    setStatus(STATUS_SYNC);
+    if (!deliveryStatus(session.status)) setStatus(STATUS_SYNC);
+    void pushOutbox();
     return;
   }
   setStatus(STATUS_RECONNECT);
@@ -198,7 +203,7 @@ function wakeLink() {
 }
 
 async function reconnectNow() {
-  if (session.unlinked || !session.pairing || session.connecting) return;
+  if (session.hold || session.unlinked || !session.pairing || session.connecting) return;
   if (session.channel && session.channel.readyState === "open") return;
   if (document.visibilityState === "hidden") return;
   session.connecting = true;
@@ -364,6 +369,232 @@ function remember(snapshot) {
   for (const pref of snapshot.prefs || []) session.seen.set(`prefs:${pref.key}`, pref.updatedAt || snapshot.at);
 }
 
+function deliveryStatus(text) {
+  return text === STATUS_SAVED || /^Sending \d+ trips to your phone…$/.test(text || "");
+}
+
+function emptyOutbox() {
+  return {
+    known: { entries: {}, vehicles: {}, purposes: {}, vehicleNames: {}, purposeNames: {}, tripKeys: {} },
+    pending: { entries: {}, vehicles: {}, purposes: {} },
+  };
+}
+
+function loadOutbox() {
+  try {
+    const raw = localStorage.getItem(OUTBOX_KEY);
+    const box = raw ? JSON.parse(raw) : null;
+    const empty = emptyOutbox();
+    if (!box || typeof box !== "object") return empty;
+    for (const key of Object.keys(empty.known)) {
+      if (box.known && box.known[key] && typeof box.known[key] === "object") empty.known[key] = box.known[key];
+    }
+    for (const key of Object.keys(empty.pending)) {
+      if (box.pending && box.pending[key] && typeof box.pending[key] === "object") empty.pending[key] = box.pending[key];
+    }
+    return empty;
+  } catch {
+    return emptyOutbox();
+  }
+}
+
+function saveOutbox(box) {
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(box)); } catch { /* private mode */ }
+}
+
+function outboxHas(box) {
+  return ["entries", "vehicles", "purposes"].some((name) => Object.keys(box.pending[name] || {}).length > 0);
+}
+
+function sendingStatus(box) {
+  const count = Object.keys(box.pending.entries || {}).length;
+  return `Sending ${count} ${count === 1 ? "trip" : "trips"} to your phone…`;
+}
+
+function queueRow(box, store, row) {
+  if (!row || row.id == null) return;
+  const id = String(row.id);
+  if (box.known[store] && box.known[store][id]) return;
+  if (store === "entries") {
+    const key = entryMatchKey(row, []);
+    if (key && box.known.tripKeys[key]) return;
+  } else if (store === "vehicles") {
+    const name = cleanVehicleName(row.name).toLocaleLowerCase();
+    if (name && box.known.vehicleNames[name]) return;
+  } else if (store === "purposes") {
+    const name = cleanPurposeName(row.name).toLocaleLowerCase();
+    if (name && box.known.purposeNames[name]) return;
+  }
+  box.pending[store][id] = stripPhotos(row);
+}
+
+function noteDesktopChanges(change) {
+  if (!change || typeof change !== "object" || !desktopNow()) return;
+  const box = loadOutbox();
+  if (change.upsertEntry) queueRow(box, "entries", change.upsertEntry);
+  if (Array.isArray(change.entries)) change.entries.forEach((row) => queueRow(box, "entries", row));
+  if (Array.isArray(change.vehicles)) change.vehicles.forEach((row) => queueRow(box, "vehicles", row));
+  if (Array.isArray(change.purposes)) change.purposes.forEach((row) => queueRow(box, "purposes", row));
+  saveOutbox(box);
+  if (outboxHas(box)) setStatus(sendingStatus(box));
+  void pushOutbox();
+}
+
+function rememberPhone(box, snapshot) {
+  const prior = {
+    entries: { ...box.pending.entries },
+    vehicles: { ...box.pending.vehicles },
+    purposes: { ...box.pending.purposes },
+  };
+  box.known = emptyOutbox().known;
+  box.pending = emptyOutbox().pending;
+  for (const row of snapshot.entries || []) {
+    if (!row || row.id == null) continue;
+    box.known.entries[String(row.id)] = 1;
+    const key = entryMatchKey(row, snapshot.purposes || []);
+    if (key) box.known.tripKeys[key] = 1;
+  }
+  for (const row of snapshot.vehicles || []) {
+    if (!row || row.id == null) continue;
+    box.known.vehicles[String(row.id)] = 1;
+    const name = cleanVehicleName(row.name).toLocaleLowerCase();
+    if (name) box.known.vehicleNames[name] = 1;
+  }
+  for (const row of snapshot.purposes || []) {
+    if (!row || row.id == null) continue;
+    box.known.purposes[String(row.id)] = 1;
+    const name = cleanPurposeName(row.name).toLocaleLowerCase();
+    if (name) box.known.purposeNames[name] = 1;
+  }
+  for (const store of ["entries", "vehicles", "purposes"]) {
+    for (const row of Object.values(prior[store])) queueRow(box, store, row);
+  }
+}
+
+function keepLocalRows(box, entries, vehicles, purposes) {
+  for (const row of entries || []) queueRow(box, "entries", row);
+  for (const row of vehicles || []) queueRow(box, "vehicles", row);
+  for (const row of purposes || []) queueRow(box, "purposes", row);
+}
+
+function idbAll(db, store) {
+  return new Promise((resolve, reject) => {
+    if (!db.objectStoreNames.contains(store)) { resolve([]); return; }
+    const request = db.transaction(store, "readonly").objectStore(store).getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function acknowledgeSaved(payload) {
+  if (session.role !== "desktop" || !payload || payload.id == null) return;
+  const store = payload.store;
+  if (store !== "entries" && store !== "vehicles" && store !== "purposes") return;
+  const box = loadOutbox();
+  const id = String(payload.id);
+  const row = box.pending[store][id];
+  if (row) {
+    box.known[store][id] = 1;
+    if (store === "entries") {
+      const key = entryMatchKey(row, []);
+      if (key) box.known.tripKeys[key] = 1;
+    } else if (store === "vehicles") {
+      const name = cleanVehicleName(row.name).toLocaleLowerCase();
+      if (name) box.known.vehicleNames[name] = 1;
+    } else {
+      const name = cleanPurposeName(row.name).toLocaleLowerCase();
+      if (name) box.known.purposeNames[name] = 1;
+    }
+    delete box.pending[store][id];
+  }
+  saveOutbox(box);
+  if (!outboxHas(box)) setStatus(STATUS_SAVED);
+  else setStatus(sendingStatus(box));
+}
+
+async function pushOutbox() {
+  if (session.pushing || session.role !== "desktop") return;
+  if (!session.channel || session.channel.readyState !== "open" || !session.key) return;
+  const box = loadOutbox();
+  const vehicles = Object.values(box.pending.vehicles);
+  const purposes = Object.values(box.pending.purposes);
+  const entries = Object.values(box.pending.entries);
+  if (!vehicles.length && !purposes.length && !entries.length) return;
+  session.pushing = true;
+  setStatus(sendingStatus(box));
+  try {
+    for (const row of vehicles) await send({ kind: "put", store: "vehicles", record: row });
+    for (const row of purposes) await send({ kind: "put", store: "purposes", record: row });
+    for (const row of entries) await send({ kind: "put", store: "entries", record: stripPhotos(row) });
+  } finally {
+    session.pushing = false;
+  }
+}
+
+async function adoptPhoneRecord(db, store, record) {
+  if (!record || record.id == null) return null;
+  if (store === "vehicles") {
+    const all = await db.getAll("vehicles");
+    const name = cleanVehicleName(record.name).toLocaleLowerCase();
+    if (all.some((row) => cleanVehicleName(row.name).toLocaleLowerCase() === name)) return record.id;
+    if (all.length >= 6) return record.id;
+    await db.put("vehicles", record);
+    return record.id;
+  }
+  if (store === "purposes") {
+    const all = await db.getAll("purposes");
+    const name = cleanPurposeName(record.name).toLocaleLowerCase();
+    if (all.some((row) => cleanPurposeName(row.name).toLocaleLowerCase() === name)) return record.id;
+    await db.put("purposes", record);
+    return record.id;
+  }
+  if (store !== "entries") return null;
+  const vehicles = await db.getAll("vehicles");
+  const purposes = await db.getAll("purposes");
+  const vehicleName = cleanVehicleName(record.vehicleName);
+  let vehicle = vehicles.find((row) => cleanVehicleName(row.name).toLocaleLowerCase() === vehicleName.toLocaleLowerCase());
+  if (!vehicle && vehicleName && vehicles.length < 6) {
+    vehicle = { id: record.vehicleId || crypto.randomUUID(), name: vehicleName, createdAt: record.createdAt || Date.now() };
+    await db.put("vehicles", vehicle);
+    vehicles.push(vehicle);
+  }
+  const label = cleanPurposeName(record.purposeLabel || "");
+  let purpose = purposes.find((row) => cleanPurposeName(row.name).toLocaleLowerCase() === label.toLocaleLowerCase());
+  if (!purpose && label) {
+    purpose = {
+      id: typeof record.purpose === "string" ? record.purpose : crypto.randomUUID(),
+      name: label,
+      business: !!record.purposeBusiness,
+      hidden: false,
+      createdAt: record.createdAt || Date.now(),
+    };
+    await db.put("purposes", purpose);
+    purposes.push(purpose);
+  }
+  const next = { ...stripPhotos(record) };
+  if (vehicle) {
+    next.vehicleId = vehicle.id;
+    next.vehicleName = vehicle.name;
+  }
+  if (purpose) {
+    next.purpose = purpose.id;
+    next.purposeLabel = purpose.name;
+    next.purposeBusiness = !!purpose.business;
+  }
+  const entries = await db.getAll("entries");
+  const key = entryMatchKey(next, purposes);
+  const twin = entries.find((row) => row.id !== next.id && entryMatchKey(row, purposes) === key);
+  if (twin) {
+    const choice = chooseRecord(twin, { ...next, id: twin.id }, "phone");
+    if (choice.take) await db.put("entries", choice.record);
+    return record.id;
+  }
+  const current = await db.get("entries", next.id);
+  const choice = chooseRecord(current, next, "phone");
+  if (choice.take) await db.put("entries", choice.record);
+  return record.id;
+}
+
 async function openDesktopDb() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DESKTOP_DB, 3);
@@ -381,7 +612,14 @@ async function openDesktopDb() {
 }
 
 async function replaceDesktop(snapshot) {
+  const box = loadOutbox();
   const db = await openDesktopDb();
+  const [localEntries, localVehicles, localPurposes] = await Promise.all([
+    idbAll(db, "entries"), idbAll(db, "vehicles"), idbAll(db, "purposes"),
+  ]);
+  rememberPhone(box, snapshot);
+  keepLocalRows(box, localEntries, localVehicles, localPurposes);
+  saveOutbox(box);
   await new Promise((resolve, reject) => {
     const tx = db.transaction(["entries", "vehicles", "purposes", "prefs"], "readwrite");
     tx.oncomplete = () => resolve();
@@ -393,9 +631,19 @@ async function replaceDesktop(snapshot) {
     for (const pref of snapshot.prefs || []) {
       if (pref && PREF_WHITELIST.includes(pref.key)) tx.objectStore("prefs").put(pref.value, pref.key);
     }
+    for (const row of Object.values(box.pending.vehicles)) if (row && row.id) tx.objectStore("vehicles").put(row);
+    for (const row of Object.values(box.pending.purposes)) if (row && row.id) tx.objectStore("purposes").put(row);
+    for (const row of Object.values(box.pending.entries)) if (row && row.id) tx.objectStore("entries").put(stripPhotos(row));
   });
   db.close();
-  if (typeof window.routebookUseLink === "function") window.routebookUseLink(true);
+  await showDesktopCopy();
+  if (outboxHas(box)) setStatus(sendingStatus(box));
+  void pushOutbox();
+}
+
+async function showDesktopCopy() {
+  const switched = window.routebookDbName !== DESKTOP_DB;
+  if (switched && typeof window.routebookUseLink === "function") window.routebookUseLink(true);
   if (typeof window.routebookReload === "function") await window.routebookReload();
 }
 
@@ -410,7 +658,11 @@ async function applyPayload(payload) {
   if (!payload || typeof payload !== "object") return;
   if (payload.kind === "ping") {
     session.lastPeer = Date.now();
-    if (session.status !== STATUS_SYNC) setStatus(STATUS_SYNC);
+    if (!deliveryStatus(session.status)) setStatus(STATUS_SYNC);
+    return;
+  }
+  if (payload.kind === "saved") {
+    acknowledgeSaved(payload);
     return;
   }
   if (payload.kind === "pair" && pairingUsable({ id: payload.id, secret: payload.secret, until: payload.until || Date.now() + PAIRING_KEEP_MS })) {
@@ -470,6 +722,12 @@ async function applyPayload(payload) {
   }
   let incoming = payload.record;
   if (payload.store === "entries") incoming = session.role === "phone" ? keepPhonePhotos(local, incoming) : stripPhotos(incoming);
+  if (session.role === "phone") {
+    const ackId = await adoptPhoneRecord(db, payload.store, incoming);
+    if (ackId != null) await send({ kind: "saved", store: payload.store, id: String(ackId) });
+    scheduleReload();
+    return;
+  }
   const choice = chooseRecord(local, incoming, session.role);
   if (!choice.take) return;
   await db.put(payload.store, choice.record);
@@ -554,6 +812,7 @@ async function poll() {
     session.seen.set(`prefs:${key}`, at);
     await send({ kind: "put", store: "prefs", record: { key, value, updatedAt: at } });
   }
+  if (session.role === "desktop") await pushOutbox();
 }
 
 async function heartbeat() {
@@ -593,7 +852,10 @@ function bindChannel(channel, role, key) {
   session.channel = channel;
   session.role = role;
   session.key = key;
-  channel.onmessage = (event) => { void onChannelData(event.data).catch(() => setStatus("A sync message could not be read.")); };
+  let inbound = Promise.resolve();
+  channel.onmessage = (event) => {
+    inbound = inbound.then(() => onChannelData(event.data)).catch(() => setStatus("A sync message could not be read."));
+  };
   channel.onclose = () => {
     if (session.channel !== channel) return;
     stopTimers();
@@ -1527,6 +1789,16 @@ function boot() {
     window.__triplogDropLink = () => {
       try { session.channel?.close(); } catch { /* already closed */ }
       try { session.pc?.close(); } catch { /* already closed */ }
+      try { session.ws?.close(); } catch { /* already closed */ }
+    };
+    window.__triplogHoldLink = (hold) => {
+      session.hold = !!hold;
+      if (!hold) {
+        session.backoff = 1000;
+        session.connectGen += 1;
+        session.connecting = false;
+        wakeLink();
+      }
     };
   }
   void loadPairing().then((record) => {
@@ -1541,6 +1813,7 @@ function boot() {
 }
 
 if (typeof window !== "undefined") {
+  window.routebookNoteDesktopChanges = noteDesktopChanges;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 }
