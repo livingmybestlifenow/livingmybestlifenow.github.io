@@ -1657,6 +1657,157 @@ export function trackingSavings(entries, purposes, now = Date.now()) {
   };
 }
 
+function startOfLocalDay(ms) {
+  const date = new Date(ms);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+// Sunday 00:00 local through the following Sunday 00:00.
+export function startOfWeek(ms) {
+  const day = new Date(startOfLocalDay(ms));
+  day.setDate(day.getDate() - day.getDay());
+  return day.getTime();
+}
+
+export function weekId(ms) {
+  const start = new Date(startOfWeek(ms));
+  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
+}
+
+function addLocalDays(ms, days) {
+  const date = new Date(ms);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+}
+
+export function formatMiles(value) {
+  const rounded = roundTenth(value);
+  if (Math.abs(rounded - Math.round(rounded)) < 0.001) return String(Math.round(rounded));
+  return rounded.toFixed(1);
+}
+
+export function formatUsd(value) {
+  return Number(value || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
+
+// Same month: "Nov 22 – 28". Across months: "Nov 29 – Dec 5".
+// Across years the later year is on the end date: "Dec 27 – Jan 2, 2027".
+export function formatWeekRange(startMs, endMs) {
+  const start = new Date(startMs);
+  const end = new Date(endMs);
+  const startMonth = start.toLocaleDateString("en-US", { month: "short" });
+  const endMonth = end.toLocaleDateString("en-US", { month: "short" });
+  if (start.getFullYear() !== end.getFullYear()) {
+    return `${startMonth} ${start.getDate()} – ${endMonth} ${end.getDate()}, ${end.getFullYear()}`;
+  }
+  if (start.getMonth() !== end.getMonth()) return `${startMonth} ${start.getDate()} – ${endMonth} ${end.getDate()}`;
+  return `${startMonth} ${start.getDate()} – ${end.getDate()}`;
+}
+
+export function weekHeading(startMs, now = Date.now()) {
+  const range = formatWeekRange(startMs, addLocalDays(startMs, 6));
+  const current = startOfWeek(now);
+  if (startMs === current) return `This week · ${range}`;
+  if (startMs === addLocalDays(current, -7)) return `Last week · ${range}`;
+  return range;
+}
+
+function deductionFor(miles) {
+  return Math.round(miles * MILE_DEDUCTION * 100) / 100;
+}
+
+function summarizeRows(rows, purposes) {
+  const categories = new Map();
+  let miles = 0;
+  let businessMiles = 0;
+  for (const entry of rows) {
+    const amount = tripMiles(entry);
+    const label = entryPurposeLabel(entry, purposes) || "Purpose";
+    const business = entryCountsAsBusiness(entry, purposes);
+    const category = categories.get(label) || { name: label, miles: 0, businessMiles: 0 };
+    if (amount != null) {
+      category.miles += amount;
+      miles += amount;
+      if (business) {
+        category.businessMiles += amount;
+        businessMiles += amount;
+      }
+    }
+    categories.set(label, category);
+  }
+  const order = [];
+  for (const purpose of purposes || []) {
+    const name = purpose && purpose.name;
+    if (name && categories.has(name) && !order.includes(name)) order.push(name);
+  }
+  for (const name of categories.keys()) if (!order.includes(name)) order.push(name);
+  const listed = order.map((name) => {
+    const category = categories.get(name);
+    return {
+      name,
+      miles: roundTenth(category.miles),
+      businessMiles: roundTenth(category.businessMiles),
+      deduction: deductionFor(category.businessMiles),
+    };
+  }).filter((category) => category.miles > 0);
+  return {
+    shifts: rows.length,
+    miles: roundTenth(miles),
+    businessMiles: roundTenth(businessMiles),
+    deduction: deductionFor(businessMiles),
+    categories: listed,
+  };
+}
+
+export function categoryLine(categories) {
+  return (categories || []).map((category) => {
+    const miles = `${formatMiles(category.miles)} mi`;
+    if (category.businessMiles > 0) return `${category.name} ${miles} · ${formatUsd(category.deduction)}`;
+    return `${category.name} ${miles}`;
+  }).join(" · ");
+}
+
+export function weekHeaderLine(summary) {
+  const count = summary.shifts;
+  return `${count} ${count === 1 ? "shift" : "shifts"} · ${formatMiles(summary.miles)} mi · ${formatUsd(summary.deduction)}`;
+}
+
+// Newest Sunday–Saturday week first. Weeks with no rows are omitted.
+export function groupEntriesByWeek(entries, purposes, now = Date.now()) {
+  const buckets = new Map();
+  const undated = [];
+  for (const entry of entries || []) {
+    if (!entry || typeof entry.startTime !== "number" || !Number.isFinite(entry.startTime)) {
+      if (entry) undated.push(entry);
+      continue;
+    }
+    const start = startOfWeek(entry.startTime);
+    const rows = buckets.get(start) || [];
+    rows.push(entry);
+    buckets.set(start, rows);
+  }
+  const groups = [...buckets.entries()].sort((a, b) => b[0] - a[0]).map(([start, rows]) => {
+    rows.sort((a, b) => b.startTime - a.startTime);
+    return {
+      key: weekId(start),
+      start,
+      title: weekHeading(start, now),
+      entries: rows,
+      ...summarizeRows(rows, purposes),
+    };
+  });
+  if (undated.length) {
+    groups.push({
+      key: "undated",
+      start: 0,
+      title: "No date",
+      entries: undated,
+      ...summarizeRows(undated, purposes),
+    });
+  }
+  return groups;
+}
+
 export const APP_BUILD = "triplog-beta";
 export const TALLY_FORM_ID = "gbM7oO";
 export const TALLY_EMBED_SRC = "https://tally.so/widgets/embed.js";

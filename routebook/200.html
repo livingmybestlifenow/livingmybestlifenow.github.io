@@ -51,6 +51,18 @@
       .zoom-presets button[aria-pressed="true"] { background: var(--amber); color: var(--ink); }
       .backup-toast { position: fixed; z-index: 80; left: 1rem; right: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom)); background: var(--panel); color: var(--cream); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1rem; box-shadow: 0 8px 24px #0008; }
       .backup-toast button { margin-top: 0.75rem; width: 100%; }
+      .week-card { border-radius: 1.5rem; }
+      .week-card.is-open { box-shadow: inset 4px 0 0 var(--amber); }
+      .week-head { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 1.5rem; background: var(--panel); color: var(--cream); padding: 0.85rem 1rem; text-align: left; }
+      .week-chevron { width: 20px; height: 20px; flex: none; transition: transform 180ms ease; }
+      .week-chevron.is-open { transform: rotate(180deg); }
+      .week-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 180ms ease; }
+      .week-body.is-open { grid-template-rows: 1fr; margin-top: 0.75rem; }
+      .week-body-inner { overflow: hidden; min-height: 0; }
+      .week-body:not(.is-open) .week-body-inner { visibility: hidden; }
+      @media (prefers-reduced-motion: reduce) {
+        .week-chevron, .week-body { transition: none; }
+      }
     </style>
   <link rel="manifest" href="/routebook/manifest.webmanifest"></head>
   <body>
