@@ -9,7 +9,7 @@ export const PBKDF2_ITERATIONS = 310000;
 export const PREF_WHITELIST = [
   "lastVehicleId", "lastPurpose", "lastBackupAt", "lastBackupTripCount", "activeTrip",
   "askCamera", "themeId", "customAccent", "customMode", "customAccent2", "customAngle",
-  "guideSeen", "autoSnapshots", "backupSnoozeUntil", "driveAfterTrip",
+  "guideSeen", "guideBox", "autoSnapshots", "backupSnoozeUntil", "driveAfterTrip",
 ];
 
 const MAGIC = [0x54, 0x4c, 0x47, 0x31];
@@ -285,6 +285,106 @@ async function db() {
   return window.routebookDb();
 }
 
+export function canShareFile(file) {
+  if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || !file) return false;
+  try { return navigator.canShare({ files: [file] }) === true; } catch { return false; }
+}
+
+// Android Chrome will not share application/json. text/plain with a .json
+// name still restores. If the browser also rejects that name, use .txt.
+export function chooseJsonShareFile(name, text, allow = canShareFile) {
+  const jsonName = /\.json$/i.test(name) ? name : `${name}.json`;
+  const jsonFile = new File([text], jsonName, { type: "text/plain" });
+  if (allow(jsonFile)) return jsonFile;
+  const txtFile = new File([text], jsonName.replace(/\.json$/i, ".txt"), { type: "text/plain" });
+  if (allow(txtFile)) return txtFile;
+  return jsonFile;
+}
+
+// Prefer the binary type. Fall back to text/plain with the same .enc name
+// when this Chrome build will not share octet-stream.
+export function chooseEncShareFile(name, bytes, allow = canShareFile) {
+  const binary = new File([bytes], name, { type: "application/octet-stream" });
+  if (allow(binary)) return binary;
+  const plain = new File([bytes], name, { type: "text/plain" });
+  if (allow(plain)) return plain;
+  return binary;
+}
+
+export function downloadFile(file) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function shareResultMessage(result) {
+  if (!result || result.mode === "canceled" || result.mode === "ready") return "";
+  if (result.message) return result.message;
+  if (result.mode === "shared") return "Backup shared.";
+  if (result.mode === "downloaded") return `Saved to your Downloads folder as ${result.name}.`;
+  return "Could not share the backup.";
+}
+
+export function showBackupNotice(message, action) {
+  if (typeof document === "undefined") return;
+  let el = document.querySelector("[data-backup-toast]");
+  if (!message) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("div");
+    el.dataset.backupToast = "";
+    el.dataset.testid = "backup-toast";
+    el.setAttribute("role", "status");
+    el.className = "backup-toast";
+    document.body.appendChild(el);
+  }
+  el.replaceChildren();
+  const text = document.createElement("p");
+  text.textContent = message;
+  el.appendChild(text);
+  if (action && action.label && action.onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.testid = "share-now";
+    button.className = "min-h-12 rounded-2xl bg-amber font-semibold text-ink";
+    button.textContent = action.label;
+    button.addEventListener("click", () => action.onClick());
+    el.appendChild(button);
+  }
+}
+
+// Call this from the tap itself. Do not await IndexedDB or encryption first.
+export async function sharePreparedFile(file, deps = {}) {
+  const allow = deps.canShare || canShareFile;
+  const share = deps.share || ((data) => navigator.share(data));
+  const save = deps.download || downloadFile;
+  let target = file;
+  if (!allow(file)) {
+    const plain = new File([file], file.name, { type: "text/plain" });
+    if (file.type !== "text/plain" && allow(plain)) target = plain;
+  }
+  if (allow(target)) {
+    try {
+      await share({ files: [target], title: target.name });
+      return { mode: "shared", name: target.name };
+    } catch (err) {
+      if (err && err.name === "AbortError") return { mode: "canceled", name: target.name };
+      save(target);
+      return { mode: "downloaded", name: target.name, message: `Could not open the share sheet. Saved to your Downloads folder as ${target.name}.` };
+    }
+  }
+  save(target);
+  return { mode: "downloaded", name: target.name };
+}
+
 export async function saveEncryptedFile() {
   const pass = await askPassphrase("Save encrypted backup");
   if (!pass) return null;
@@ -292,30 +392,31 @@ export async function saveEncryptedFile() {
   const payload = await readDb(database);
   const bytes = await encryptBackup(new TextEncoder().encode(JSON.stringify(payload)), pass);
   const name = encFilename(payload.exportedAt);
-  const file = new File([bytes], name, { type: "application/octet-stream" });
-  let mode = "downloaded";
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: name });
-      mode = "shared";
-    } catch (err) {
-      if (err && err.name === "AbortError") return null;
-      mode = "downloaded";
-    }
-  }
-  if (mode === "downloaded") {
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-  if (window.routebookMarkExternal) await window.routebookMarkExternal();
-  return mode;
+  const file = chooseEncShareFile(name, bytes);
+  // Encryption used up the tap. The next tap opens the sheet.
+  return new Promise((resolve) => {
+    showBackupNotice("Encrypted backup is ready. Tap Share now.", {
+      label: "Share now",
+      onClick: () => {
+        sharePreparedFile(file).then(async (result) => {
+          if (result.mode === "canceled") {
+            showBackupNotice("");
+            resolve(null);
+            return;
+          }
+          if (result.mode === "shared" || result.mode === "downloaded") {
+            if (window.routebookMarkExternal) await window.routebookMarkExternal();
+          }
+          showBackupNotice(shareResultMessage(result));
+          resolve(result.mode);
+        }).catch((err) => {
+          const message = err instanceof Error ? err.message : "Could not share the backup.";
+          showBackupNotice(message);
+          resolve(null);
+        });
+      },
+    });
+  });
 }
 
 export async function restoreUploadedFile(file) {
@@ -376,7 +477,7 @@ export async function paintBackups() {
     else await database.delete("prefs", "autoSnapshots");
     paintBackups();
   };
-  mount.querySelector("[data-enc]").onclick = () => saveEncryptedFile().catch((err) => alert(err.message));
+  mount.querySelector("[data-enc]").onclick = () => saveEncryptedFile().catch((err) => showBackupNotice(err instanceof Error ? err.message : "Could not share the backup."));
   mount.querySelectorAll("[data-restore]").forEach((button) => {
     button.onclick = async () => {
       const yes = await askConfirm("Restore this automatic backup?", "Your current log is saved as a new automatic backup first.");
@@ -395,8 +496,21 @@ if (typeof window !== "undefined") {
   };
   window.routebookRestoreFile = (file) => restoreUploadedFile(file);
   window.routebookPaintBackups = () => { paintBackups(); };
+  window.routebookChooseJsonFile = chooseJsonShareFile;
+  window.routebookShareFile = sharePreparedFile;
+  window.routebookShowBackupNotice = showBackupNotice;
+  window.routebookShareMessage = shareResultMessage;
   whenDom(() => {
-    window.addEventListener("routebook-screen", () => paintBackups());
+    const onScreen = () => {
+      paintBackups();
+      if (window.routebookPrimeBackup) window.routebookPrimeBackup();
+      requestAnimationFrame(() => {
+        paintBackups();
+        if (window.routebookPrimeBackup) window.routebookPrimeBackup();
+      });
+    };
+    window.addEventListener("routebook-screen", onScreen);
     paintBackups();
+    if (window.routebookPrimeBackup) window.routebookPrimeBackup();
   });
 }

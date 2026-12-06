@@ -272,8 +272,6 @@ export function sameOdometer(a, b) {
   return Math.round(a * 10) === Math.round(b * 10);
 }
 
-// "short" means a thin digit was probably dropped. "low" means the number
-// fell more than 3% under the last reading for this vehicle.
 export function driveMinutes(start, end) {
   if (typeof start !== "number" || typeof end !== "number") return null;
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
@@ -308,12 +306,224 @@ export function driveTimeLabel(start, end) {
   return duration || span;
 }
 
+// A jump past this is shown on the confirm screen instead of being saved quietly.
+export const JUMP_MILES = 1000;
+// Wide-frame guesses below this stay off the preview so a clock cannot move the box.
+export const ODOMETER_SNAP_SCORE = 70;
+
+// "short" means a thin digit was probably dropped. "low" means the number
+// fell more than 3% under the last reading. "high" means it jumped more
+// than 1,000 miles.
 export function readingDoubt(value, lastValue) {
   if (!Number.isFinite(value) || !Number.isFinite(lastValue)) return null;
   const digits = (n) => String(Math.trunc(Math.abs(n))).length;
   if (digits(value) < digits(lastValue)) return "short";
   if (value < lastValue * 0.97) return "low";
+  if (value > lastValue + JUMP_MILES) return "high";
   return null;
+}
+
+function clusterLines(groups) {
+  const items = [];
+  for (const group of groups || []) {
+    if (!group || typeof group.text !== "string" || !group.text.trim()) continue;
+    items.push({
+      text: group.text.trim(),
+      x: Number(group.x) || 0,
+      y: Number(group.y) || 0,
+      w: Math.max(0, Number(group.w) || 0),
+      h: Math.max(1, Number(group.h) || 1),
+      confidence: Number(group.confidence) || 0,
+    });
+  }
+  const used = new Set();
+  const lines = [];
+  const order = items.map((item, index) => ({ item, index })).sort((a, b) => a.item.y - b.item.y);
+  for (const entry of order) {
+    if (used.has(entry.index)) continue;
+    const line = [entry.item];
+    used.add(entry.index);
+    const mid = entry.item.y + entry.item.h / 2;
+    for (const other of order) {
+      if (used.has(other.index)) continue;
+      const otherMid = other.item.y + other.item.h / 2;
+      const tolerance = Math.max(entry.item.h, other.item.h) * 0.65;
+      if (Math.abs(otherMid - mid) <= tolerance) {
+        used.add(other.index);
+        line.push(other.item);
+      }
+    }
+    line.sort((a, b) => a.x - b.x);
+    lines.push(line);
+  }
+  return lines;
+}
+
+function nearbyWords(line, index) {
+  return [line[index - 1]?.text, line[index + 1]?.text].filter(Boolean).join(" ");
+}
+
+function clockText(text) {
+  return /\d{1,2}:\d{2}/.test(String(text).replace(/\s/g, ""));
+}
+
+function tripText(text) {
+  return /\bTRIP\b/i.test(text);
+}
+
+function tempText(text) {
+  return /°|℉|℃|\bTEMP\b|\bTEMPERATURE\b|\d\s*°?\s*[FC]\b/i.test(text);
+}
+
+function speedText(text) {
+  return /\bMPH\b|\bKPH\b|\bKM\/?H\b|\bSPEED\b/i.test(text);
+}
+
+function fuelText(text) {
+  return /\bRANGE\b|\bFUEL\b|\bMPG\b|\bGAL\b|\bGALLONS?\b/i.test(text);
+}
+
+function numberTokens(text) {
+  const source = String(text).replace(/[Oo]/g, "0").replace(/[Il|]/g, "1");
+      if (clockText(source)) return [];
+  const found = [];
+  const pattern = /\d{1,7}(?:\.\d)?/g;
+  let match;
+  while ((match = pattern.exec(source))) {
+    const raw = match[0];
+    const whole = raw.split(".")[0];
+    found.push({
+      value: Number(raw),
+      digits: whole.length,
+      decimal: raw.includes("."),
+    });
+  }
+  return found.filter((token) => Number.isFinite(token.value));
+}
+
+// Pick the odometer out of every digit group on a wide frame.
+// Clocks, trip meters, temperatures, speeds, and fuel range lose.
+// With a last reading, the closest value at or above it (within a plausible
+// jump) wins. With none, the largest 5–7 digit integer wins.
+export function scoreDigitGroups(groups, last) {
+  const found = [];
+  for (const line of clusterLines(groups)) {
+    for (let index = 0; index < line.length; index += 1) {
+      const word = line[index];
+      const near = nearbyWords(line, index);
+      const side = `${word.text} ${near}`;
+      const tripSide = /^[ABab]$/.test(line[index - 1]?.text || "") || /^[ABab]$/.test(line[index + 1]?.text || "");
+      for (const token of numberTokens(word.text)) {
+        if (tripText(side) && (token.decimal || token.digits < 5)) continue;
+        if (tripSide && (token.decimal || token.digits < 5)) continue;
+        if (token.decimal && token.digits <= 4) continue;
+        if (tempText(side) && token.digits <= 3) continue;
+        if (speedText(side) && token.digits <= 3) continue;
+        if (fuelText(side) && token.digits < 5) continue;
+        if (/\b(MI|MILES)\b/i.test(near) && token.digits <= 3) continue;
+        const band = token.digits >= 5 && token.digits <= 7;
+        let score = 0;
+        if (band && !token.decimal) score += 80;
+        else if (band && token.decimal) score += 35;
+        else if (token.digits === 4 && !token.decimal) score += 8;
+        else score -= 40;
+        if (Number.isFinite(last)) {
+          if (token.value >= last && token.value <= last + JUMP_MILES) {
+            score += 55 - Math.min(45, (token.value - last) / 40);
+          } else if (token.value < last) score -= 35;
+          else score -= 25;
+        } else if (band && !token.decimal) {
+          score += 20 + token.value / 10000;
+        }
+        score += Math.max(0, Math.min(100, word.confidence)) / 25;
+        found.push({
+          value: token.value,
+          score,
+          box: { x: word.x, y: word.y, w: word.w, h: word.h },
+        });
+      }
+    }
+  }
+  found.sort((a, b) => b.score - a.score || b.value - a.value);
+  if (!found.length) return null;
+  const candidates = [];
+  for (const item of found) {
+    if (item.score < 10) continue;
+    if (candidates.some((other) => Math.round(other.value * 10) === Math.round(item.value * 10))) continue;
+    candidates.push({ value: item.value, score: item.score, box: item.box });
+    if (candidates.length >= 3) break;
+  }
+  return { value: found[0].value, score: found[0].score, box: found[0].box, candidates };
+}
+
+// Inverse of the cover-crop used by the orange box, so a word's pixels
+// can be drawn back onto the preview.
+export function sourceRectToElement(spec) {
+  if (!spec || !spec.rect) return null;
+  const sourceWidth = spec.sourceWidth;
+  const sourceHeight = spec.sourceHeight;
+  const elementWidth = spec.elementWidth;
+  const elementHeight = spec.elementHeight;
+  const rect = spec.rect;
+  if (!(sourceWidth > 0) || !(sourceHeight > 0) || !(elementWidth > 0) || !(elementHeight > 0)) return null;
+  const sourceAspect = sourceWidth / sourceHeight;
+  const elementAspect = elementWidth / elementHeight;
+  let displayWidth;
+  let displayHeight;
+  let offsetX;
+  let offsetY;
+  if (sourceAspect > elementAspect) {
+    displayHeight = elementHeight;
+    displayWidth = elementHeight * sourceAspect;
+    offsetX = (displayWidth - elementWidth) / 2;
+    offsetY = 0;
+  } else {
+    displayWidth = elementWidth;
+    displayHeight = elementWidth / sourceAspect;
+    offsetX = 0;
+    offsetY = (displayHeight - elementHeight) / 2;
+  }
+  const scaleX = sourceWidth / displayWidth;
+  const scaleY = sourceHeight / displayHeight;
+  return {
+    x: rect.x / scaleX - offsetX,
+    y: rect.y / scaleY - offsetY,
+    width: rect.width / scaleX,
+    height: rect.height / scaleY,
+  };
+}
+
+export function frameContains(frame, inner) {
+  if (!frame || !inner || !(inner.width > 0) || !(inner.height > 0)) return false;
+  const x1 = Math.max(frame.x, inner.x);
+  const y1 = Math.max(frame.y, inner.y);
+  const x2 = Math.min(frame.x + frame.width, inner.x + inner.width);
+  const y2 = Math.min(frame.y + frame.height, inner.y + inner.height);
+  if (x2 <= x1 || y2 <= y1) return false;
+  return ((x2 - x1) * (y2 - y1)) / (inner.width * inner.height) >= 0.7;
+}
+
+// Fractions of the camera preview, saved only after the box actually moves.
+export function normalizeGuideBox(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out = {};
+  for (const [id, box] of Object.entries(value)) {
+    if (!id || !box || typeof box !== "object") continue;
+    const x = Number(box.x);
+    const y = Number(box.y);
+    const w = Number(box.w);
+    const h = Number(box.h);
+    if (![x, y, w, h].every(Number.isFinite)) continue;
+    if (w < 0.08 || w > 0.98 || h < 0.025 || h > 0.55) continue;
+    if (x < -0.02 || y < -0.02 || x > 1 || y > 1) continue;
+    out[id] = {
+      x: Math.min(0.92, Math.max(0, x)),
+      y: Math.min(0.92, Math.max(0, y)),
+      w: Math.min(0.98, w),
+      h: Math.min(0.55, h),
+    };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 export function chooseZoom(capabilities) {
@@ -732,6 +942,41 @@ export function selectReading(hits) {
     }
   }
   return top.value;
+}
+
+// Other readings from the same photo, so a doubtful result can be tapped instead of retyped.
+export function rankReadings(hits, limit = 3) {
+  const usable = [];
+  for (const hit of hits || []) {
+    if (!hit || !Number.isFinite(hit.value) || hit.value < 0 || hit.value > 9999999.9) continue;
+    usable.push({ value: hit.value, confidence: Number.isFinite(hit.confidence) ? hit.confidence : 0 });
+  }
+  if (!usable.length) return [];
+  const groups = new Map();
+  for (const hit of usable) {
+    const key = readingKey(hit.value);
+    const group = groups.get(key);
+    if (!group) {
+      groups.set(key, { value: hit.value, confidence: hit.confidence, votes: 1 });
+    } else {
+      group.votes += 1;
+      if (hit.confidence >= group.confidence) {
+        group.confidence = hit.confidence;
+        group.value = hit.value;
+      }
+    }
+  }
+  const digits = (value) => String(Math.abs(Math.trunc(value))).length;
+  return [...groups.values()]
+    .sort((a, b) => {
+      if (a.votes !== b.votes) return b.votes - a.votes;
+      const lengthGap = digits(b.value) - digits(a.value);
+      if (lengthGap !== 0 && Math.abs(a.confidence - b.confidence) <= 20) return lengthGap;
+      if (a.confidence !== b.confidence) return b.confidence - a.confidence;
+      return lengthGap;
+    })
+    .slice(0, limit)
+    .map((group) => group.value);
 }
 
 export const PURPOSE_NAME_MAX = 40;

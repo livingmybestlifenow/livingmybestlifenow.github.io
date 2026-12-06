@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://www.googleapis.com; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://tally.so https://accounts.google.com; frame-src https://tally.so https://accounts.google.com; style-src 'self' 'unsafe-inline'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://www.googleapis.com https://*.workers.dev wss://*.workers.dev stun:; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://tally.so https://accounts.google.com; frame-src https://tally.so https://accounts.google.com; style-src 'self' 'unsafe-inline'" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="format-detection" content="telephone=no" />
@@ -20,12 +20,16 @@
     <link rel="icon" href="/routebook/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/routebook/icons/apple-touch-icon.png" sizes="180x180" />
     <title>TripLog Beta</title>
+    <script src="/routebook/sync-boot.js"></script>
     <script src="/routebook/theme-init.js"></script>
     <script src="/routebook/install-prompt.js"></script>
     <script type="module" crossorigin src="/routebook/assets/index-wkPW9_Pu.js"></script>
     <script type="module" src="/routebook/guide.js"></script>
     <script type="module" src="/routebook/backups.js"></script>
     <script type="module" src="/routebook/drive.js"></script>
+    <script src="/routebook/vendor/qrcode.js"></script>
+    <script src="/routebook/vendor/jsQR.js"></script>
+    <script type="module" src="/routebook/sync.js"></script>
     <link rel="stylesheet" crossorigin href="/routebook/assets/index-CtvCWb0-.css">
     <link rel="stylesheet" href="/routebook/guide.css">
     <style>
@@ -51,6 +55,16 @@
       .theme-color { width: 100%; height: 44px; border: 0; padding: 0; background: transparent; border-radius: 999px; }
       .theme-color::-webkit-color-swatch-wrapper { padding: 0; }
       .theme-color::-webkit-color-swatch, .theme-color::-moz-color-swatch { border: 0; border-radius: 999px; }
+      .camera-top, .camera-controls { position: absolute; z-index: 3; }
+      .odo-frame { touch-action: none; z-index: 2; }
+      .odo-frame.is-placed { top: auto; left: auto; transform: none; }
+      .odo-frame span { touch-action: none; }
+      .odo-detect { position: absolute; z-index: 1; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 3px var(--amber); pointer-events: none; }
+      .link-banner { position: fixed; z-index: 70; left: 0; right: 0; top: 0; background: var(--amber); color: var(--ink); padding-top: env(safe-area-inset-top); }
+      .zoom-presets button { min-width: 44px; min-height: 44px; }
+      .zoom-presets button[aria-pressed="true"] { background: var(--amber); color: var(--ink); }
+      .backup-toast { position: fixed; z-index: 80; left: 1rem; right: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom)); background: var(--panel); color: var(--cream); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1rem; box-shadow: 0 8px 24px #0008; }
+      .backup-toast button { margin-top: 0.75rem; width: 100%; }
     </style>
   <link rel="manifest" href="/routebook/manifest.webmanifest"></head>
   <body>

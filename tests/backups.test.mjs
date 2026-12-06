@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   PBKDF2_ITERATIONS, PREF_WHITELIST, snapshotPayload, externalBackupReminder,
   encryptedSaveLabel, rowsToPurge, packPayload, unpackPayload, encryptBackup,
+  chooseJsonShareFile, chooseEncShareFile, sharePreparedFile, shareResultMessage,
   decryptBackup, isEncryptedBackup, encFilename, SNAPSHOT_KEEP_MS,
 } from "../routebook/backups.js";
 
@@ -19,6 +20,7 @@ test("snapshots drop photos and keep only whitelisted prefs", () => {
   assert.equal(payload.entries[0].endPhoto, null);
   assert.deepEqual(payload.prefs, [{ key: "themeId", value: "orange" }]);
   assert.ok(PREF_WHITELIST.includes("guideSeen"));
+  assert.ok(PREF_WHITELIST.includes("guideBox"));
   assert.ok(PREF_WHITELIST.includes("autoSnapshots"));
 });
 
@@ -63,4 +65,47 @@ test("gzip round trip and encryption keep the passphrase off the file", async ()
   assert.equal(plain.entries[0].id, "t");
   await assert.rejects(() => decryptBackup(file, "wrong passphrase"), /did not unlock/);
   assert.match(encFilename(Date.parse("2026-12-03T15:00:00")), /^triplog-backup-\d{4}-\d{2}-\d{2}\.enc$/);
+});
+
+test("a json backup is shared as plain text, and an encrypted file prefers octet-stream", () => {
+  const allow = (file) => file.type === "text/plain" && file.name.endsWith(".json");
+  const json = chooseJsonShareFile("triplog-backup-2026-12-06.json", "{}", allow);
+  assert.equal(json.type, "text/plain");
+  assert.equal(json.name, "triplog-backup-2026-12-06.json");
+  const txt = chooseJsonShareFile("triplog-backup-2026-12-06.json", "{}", (file) => file.name.endsWith(".txt"));
+  assert.equal(txt.type, "text/plain");
+  assert.equal(txt.name, "triplog-backup-2026-12-06.txt");
+  const binary = chooseEncShareFile("triplog-backup-2026-12-06.enc", new Uint8Array([1, 2]), () => true);
+  assert.equal(binary.type, "application/octet-stream");
+  const plain = chooseEncShareFile("triplog-backup-2026-12-06.enc", new Uint8Array([1, 2]), (file) => file.type === "text/plain");
+  assert.equal(plain.type, "text/plain");
+  assert.equal(plain.name, "triplog-backup-2026-12-06.enc");
+});
+
+test("a cancelled share stays quiet, and a rejected share downloads the file", async () => {
+  const file = new File(["{}"], "triplog-backup-2026-12-06.json", { type: "text/plain" });
+  const saved = [];
+  const canceled = await sharePreparedFile(file, {
+    canShare: () => true,
+    share: async () => { const err = new Error("cancel"); err.name = "AbortError"; throw err; },
+    download: (item) => saved.push(item.name),
+  });
+  assert.equal(canceled.mode, "canceled");
+  assert.equal(saved.length, 0);
+  assert.equal(shareResultMessage(canceled), "");
+  const rejected = await sharePreparedFile(file, {
+    canShare: () => true,
+    share: async () => { const err = new Error("gesture"); err.name = "NotAllowedError"; throw err; },
+    download: (item) => saved.push(item.name),
+  });
+  assert.equal(rejected.mode, "downloaded");
+  assert.match(shareResultMessage(rejected), /Downloads folder/);
+  assert.deepEqual(saved, ["triplog-backup-2026-12-06.json"]);
+  const unsupported = await sharePreparedFile(file, {
+    canShare: () => false,
+    share: async () => { throw new Error("should not be called"); },
+    download: (item) => saved.push(item.name),
+  });
+  assert.equal(unsupported.mode, "downloaded");
+  assert.match(shareResultMessage(unsupported), /triplog-backup-2026-12-06\.json/);
 });
