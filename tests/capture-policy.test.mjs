@@ -809,3 +809,29 @@ test("weeks run Sunday through Saturday and label this week, last week, and a ye
   assert.equal(weekId(new Date(2026, 10, 30).getTime()), weekId(new Date(2026, 10, 29).getTime()));
   assert.equal(groupEntriesByWeek([], purposes, now).length, 0);
 });
+
+test("fully blank csv rows are ignored and are not errors", () => {
+  const text = [
+    "date,start time,end time,vehicle,start odometer,end odometer,miles,purpose,note",
+    "6/15/2025,,,Chrysler Van,134752,134754,,Amazon Deliveries,",
+    ",,,,,,,",
+    ",,,,,,,",
+    "",
+  ].join("\n");
+  const plan = planCsvImport({
+    text,
+    entries: [],
+    vehicles: [],
+    purposes: [],
+    now: new Date(2026, 11, 6).getTime(),
+  });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.found, 1);
+  assert.equal(plan.rows.length, 1);
+  assert.equal(plan.errors.length, 0);
+  assert.equal(plan.rows[0].vehicleName, "Chrysler Van");
+  assert.equal(plan.rows[0].note, "");
+  assert.equal(plan.newVehicles.length, 1);
+  assert.equal(plan.newPurposes.length, 1);
+  assert.equal(plan.newPurposes[0].name, "Amazon Deliveries");
+});
