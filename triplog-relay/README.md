@@ -2,15 +2,13 @@
 
 This Worker only introduces a phone and a desktop browser. It forwards session descriptions, ICE candidates, and the SPAKE2 pairing messages (`pake` and `mac`) for one room, then forgets them. It does not log message bodies. Trip records never go through it. The sync key is derived in the browsers and is not in the QR code.
 
-**Redeploy required for short pairing codes.** The running worker closes the socket on a `pake` or `mac` message. From this folder, after `npx wrangler login`:
+**Redeploy required.** A paired phone and computer reconnect with `?persist=1`. Those rooms stay up while a socket is open, and when one side leaves the worker closes the other socket so it can rejoin. A first-time code room still ends after four minutes. The worker answers `{t:"ping"}` with `{t:"pong"}` and still stores only the room start time and whether the room is persistent. Changed files: `src/index.js` and `src/protocol.js`. From this folder, after `npx wrangler login`:
 
 ```bash
 npx wrangler deploy
 ```
 
-The file that changed is `triplog-relay/src/protocol.js`. `src/index.js` already forwards whatever `signalAllowed` accepts, and it still stores only the room start time.
-
-A room accepts two WebSocket connections and lives for four minutes. Nothing is written to a log.
+Nothing is written to a log.
 
 ## What you deploy
 
@@ -29,7 +27,7 @@ A room accepts two WebSocket connections and lives for four minutes. Nothing is 
 
    The free Workers plan covers this. A room is one Durable Object. It stores only the time the room started, and an alarm deletes that after four minutes. There is no TURN server. If the phone and the computer cannot connect directly, TripLog asks them to use the same Wi-Fi.
 
-   The free plan rejects `new_classes` with error 10097. `wrangler.toml` uses `new_sqlite_classes` instead, so the room is a SQLite-backed Durable Object. That store still holds only the time the room started.
+   The free plan rejects `new_classes` with error 10097. `wrangler.toml` uses `new_sqlite_classes` instead, so the room is a SQLite-backed Durable Object. That store still holds only the time the room started and whether the room is a persistent pairing. A first-time code room still expires after four minutes. A persistent room stays while someone is connected.
 
 3. Wrangler prints a host such as `triplog-relay.<account>.workers.dev`. Put the WebSocket form in `routebook/sync-config.js`:
 

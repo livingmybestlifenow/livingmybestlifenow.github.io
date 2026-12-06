@@ -51,7 +51,7 @@ function startRelay(port) {
   const rooms = new Map();
   const server = http.createServer((_req, res) => { res.writeHead(426); res.end("websocket required"); });
   server.on("upgrade", (req, socket) => {
-    const match = String(req.url || "").match(/^\/room\/([a-f0-9]{32})$/);
+    const match = String(req.url || "").match(/^\/room\/([a-f0-9]{32})(?:\?persist=1)?$/);
     const key = req.headers["sec-websocket-key"];
     if (!match || !key) { socket.end("HTTP/1.1 404 Not Found\r\n\r\n"); return; }
     const accept = crypto.createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
@@ -70,6 +70,7 @@ function startRelay(port) {
         if (frame.opcode !== 1) continue;
         const text = frame.payload.toString("utf8");
         if (!signalAllowed(text)) { socket.end(); return; }
+        if (JSON.parse(text).t === "ping") { writeText(socket, JSON.stringify({ t: "pong" })); continue; }
         for (const other of peers) if (other !== peer) writeText(other.socket, text);
       }
     });
@@ -317,7 +318,7 @@ async function phonePage(width, height) {
       console.log("PHONE ERR", phone.errors);
       throw err;
     }
-    await phone.page.waitForFunction(() => (document.querySelector("[data-link-toast]")?.textContent || "") === "Linked to desktop", { timeout: 20000 });
+    await phone.page.waitForFunction(() => /Linked · syncing/.test(document.querySelector("[data-link-toast], [data-link-banner] [data-status]")?.textContent || ""), { timeout: 20000 });
     assert.deepEqual(phone.errors, []);
     const nativeSaw = mode === "present" ? await phone.page.evaluate(() => window.__nativeSaw || "") : "";
     await phone.page.screenshot({ path: `/opt/cursor/artifacts/phone_linked_${width}.png` });
@@ -354,7 +355,7 @@ async function phonePage(width, height) {
   await manual.page.getByTestId("link-found").waitFor();
   assert.match(await manual.page.getByTestId("link-found").innerText(), new RegExp(`Found computer code ending …${manualCode.replace("-", "").slice(-4)}`));
   await manual.page.getByTestId("link-confirm").click();
-  await manual.page.waitForFunction(() => (document.querySelector("[data-link-toast]")?.textContent || "") === "Linked to desktop", { timeout: 20000 });
+  await manual.page.waitForFunction(() => /Linked · syncing/.test(document.querySelector("[data-link-toast], [data-link-banner] [data-status]")?.textContent || ""), { timeout: 20000 });
   await manualDesk.waitForFunction(() => /Linked/.test(document.querySelector("[data-link-banner] [data-status]")?.textContent || ""), { timeout: 20000 });
   console.log("SYNC_BROWSER_OK", { nativeSaw, nativeResult });
 } finally {

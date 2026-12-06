@@ -3,12 +3,13 @@ import test from "node:test";
 import {
   chooseRecord, chooseRelay, chunkText, collectChunk, decodeLink, encodeLink,
   encodePairingQr, formatPairCode, formatRefreshCountdown, importLinkKey, isDesktopClient,
-  keepPhonePhotos, normalizePairCode, openMessage, parsePairing, randomKey, randomPairCode,
-  randomRoom, recordTime, refreshDelay, relayWebSocket, roomFromCode, sealMessage,
-  shouldDelete, stripPhotos, tripsToCsv, ROOM_TTL_MS as CLIENT_ROOM_TTL_MS,
+  keepPhonePhotos, normalizePairCode, openMessage, pairingUsable, parsePairing, persistentRoom,
+  randomKey, randomPairCode, randomRoom, recordTime, refreshDelay, relayWebSocket, roomFromCode,
+  sealMessage, shouldDelete, stripPhotos, tripsToCsv, ROOM_TTL_MS as CLIENT_ROOM_TTL_MS,
+  createPairing, PAIRING_KEEP_MS,
 } from "../routebook/sync-protocol.js";
 import { beginSpake, bytesToHex, spake2Fixture } from "../routebook/sync-pake.js";
-import { roomFresh, signalAllowed, ROOM_TTL_MS } from "../triplog-relay/src/protocol.js";
+import { roomAlarmAction, roomFresh, signalAllowed, ROOM_TTL_MS } from "../triplog-relay/src/protocol.js";
 
 test("the relay only forwards session descriptions and ice candidates", () => {
   assert.equal(ROOM_TTL_MS < 10 * 60 * 1000, true);
@@ -20,11 +21,29 @@ test("the relay only forwards session descriptions and ice candidates", () => {
   assert.equal(signalAllowed(JSON.stringify({ t: "ice", candidate: null })), true);
   assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "A".repeat(88) })), true);
   assert.equal(signalAllowed(JSON.stringify({ t: "mac", m: "B".repeat(43) })), true);
+  assert.equal(signalAllowed(JSON.stringify({ t: "ping" })), true);
+  assert.equal(signalAllowed(JSON.stringify({ t: "ping", extra: 1 })), false);
   assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "short" })), false);
   assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "A".repeat(88), extra: 1 })), false);
   assert.equal(signalAllowed(JSON.stringify({ kind: "snapshot", entries: [{ id: "trip" }] })), false);
   assert.equal(signalAllowed("not json"), false);
   assert.equal(signalAllowed(JSON.stringify({ t: "offer", sdp: "v=0", extra: 1 })), false);
+});
+
+test("a persistent room stays up only while someone is connected", async () => {
+  assert.equal(roomAlarmAction({ mode: "persist", sockets: 2 }), "hold");
+  assert.equal(roomAlarmAction({ mode: "persist", sockets: 0 }), "expire");
+  assert.equal(roomAlarmAction({ mode: "pair", sockets: 2 }), "expire");
+  const pairing = createPairing(1_000);
+  assert.equal(pairing.until - pairing.createdAt, PAIRING_KEEP_MS);
+  assert.equal(pairingUsable(pairing, pairing.until - 1, true), true);
+  assert.equal(pairingUsable(pairing, pairing.until + 1, true), false);
+  assert.equal(pairingUsable(pairing, pairing.until + 1, false), true);
+  const room = await persistentRoom(pairing.secret, Date.UTC(2026, 5, 2));
+  assert.equal(room, await persistentRoom(pairing.secret, Date.UTC(2026, 5, 2, 18)));
+  assert.notEqual(room, await persistentRoom(pairing.secret, Date.UTC(2026, 5, 3)));
+  const other = createPairing(1_000);
+  assert.notEqual(room, await persistentRoom(other.secret, Date.UTC(2026, 5, 2)));
 });
 
 test("a link code carries the room, the relay, and the encryption key", () => {

@@ -5,11 +5,12 @@ import { RELAY_URL } from "/routebook/sync-config.js";
 import { PREF_WHITELIST } from "/routebook/backups.js";
 import { stopMediaStream } from "/routebook/capture-policy.js";
 import {
-  DESKTOP_DB, DISCONNECT_TEXT, WIFI_TEXT, STUN_URL, STORES, ROOM_TTL_MS,
-  chunkText, collectChunk, chooseRecord, formatPairCode, formatRefreshCountdown,
+  DESKTOP_DB, WIFI_TEXT, STUN_URL, STORES, ROOM_TTL_MS,
+  PAIRING_KEEP_MS, STATUS_DESK_AWAY, STATUS_PHONE_AWAY, STATUS_RECONNECT, STATUS_SYNC, STATUS_UNLINKED,
+  chunkText, collectChunk, chooseRecord, createPairing, formatPairCode, formatRefreshCountdown,
   encodePairingQr, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
-  parsePairing, randomPairCode, recordTime, refreshDelay, relayWebSocket,
-  roomFromCode, sealMessage, shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
+  pairingUsable, parsePairing, persistentRoom, randomPairCode, recordTime, refreshDelay,
+  relayWebSocket, roomFromCode, sealMessage, shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
 } from "/routebook/sync-protocol.js";
 import { beginSpake } from "/routebook/sync-pake.js";
 
@@ -18,6 +19,7 @@ const REACH_TEXT = "Couldn't reach the computer. Make sure both are on the same 
 const OLD_CODE_TEXT = "That code is from an older TripLog. Ask the computer for a new code.";
 const EXPIRED_CODE_TEXT = "That code expired. Look at the computer for a new one.";
 const MISMATCH_TEXT = "That code didn't match. Look at the computer for a new one.";
+const PAIR_KEY = "routebook-pairing";
 
 const ICE = { iceServers: [{ urls: STUN_URL }] };
 const session = {
@@ -42,6 +44,14 @@ const session = {
   macTimer: 0,
   linkTimer: 0,
   pointTimer: 0,
+  wsPing: 0,
+  reconnectTimer: 0,
+  backoff: 1000,
+  connecting: false,
+  connectGen: 0,
+  iceRestarting: false,
+  unlinked: false,
+  pairing: null,
   wantToast: false,
   pairCode: "",
   lastPeer: 0,
@@ -114,6 +124,106 @@ function linkWaitMs() {
   return 20000;
 }
 
+function awayStatus() {
+  return desktopNow() ? STATUS_PHONE_AWAY : STATUS_DESK_AWAY;
+}
+
+async function loadPairing() {
+  try {
+    if (desktopNow()) {
+      const raw = localStorage.getItem(PAIR_KEY);
+      if (!raw) return null;
+      const record = JSON.parse(raw);
+      if (!pairingUsable(record, Date.now(), true)) {
+        localStorage.removeItem(PAIR_KEY);
+        return null;
+      }
+      return record;
+    }
+    const db = await window.routebookDb();
+    const record = await db.get("prefs", PAIR_KEY);
+    return pairingUsable(record) ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+async function savePairing(record) {
+  session.pairing = record;
+  session.unlinked = false;
+  if (desktopNow()) {
+    localStorage.setItem(PAIR_KEY, JSON.stringify(record));
+    return;
+  }
+  const db = await window.routebookDb();
+  await db.put("prefs", record, PAIR_KEY);
+}
+
+async function clearPairing() {
+  session.pairing = null;
+  try { localStorage.removeItem(PAIR_KEY); } catch { /* private mode */ }
+  try {
+    const db = await window.routebookDb();
+    await db.delete("prefs", PAIR_KEY);
+  } catch { /* database is closed */ }
+}
+
+let linkPopGuard = false;
+let linkDoneTimer = 0;
+
+function dismissQr() {
+  window.clearTimeout(linkDoneTimer);
+  linkDoneTimer = 0;
+  const view = session.qrView;
+  if (!view) return;
+  session.qrView = null;
+  try { view.close(); } catch { /* already closed */ }
+}
+
+function scheduleReconnect(delay) {
+  if (session.unlinked || !session.pairing || session.connecting) return;
+  if (document.visibilityState === "hidden") return;
+  window.clearTimeout(session.reconnectTimer);
+  session.reconnectTimer = window.setTimeout(() => { void reconnectNow(); }, delay);
+}
+
+function wakeLink() {
+  if (session.unlinked || !session.pairing) return;
+  if (session.channel && session.channel.readyState === "open") {
+    setStatus(STATUS_SYNC);
+    return;
+  }
+  setStatus(STATUS_RECONNECT);
+  scheduleReconnect(Math.max(1000, session.backoff || 1000));
+}
+
+async function reconnectNow() {
+  if (session.unlinked || !session.pairing || session.connecting) return;
+  if (session.channel && session.channel.readyState === "open") return;
+  if (document.visibilityState === "hidden") return;
+  session.connecting = true;
+  const gen = session.connectGen + 1;
+  session.connectGen = gen;
+  setStatus(STATUS_RECONNECT);
+  try {
+    await connectPersistent(gen);
+    if (gen !== session.connectGen) return;
+    session.backoff = 1000;
+  } catch (err) {
+    if (gen !== session.connectGen || (err && err.message === "replaced")) return;
+    session.backoff = Math.min(30000, Math.max(2000, (session.backoff || 1000) * 2));
+    setStatus(awayStatus());
+  } finally {
+    if (gen === session.connectGen) {
+      session.connecting = false;
+      const open = session.channel && session.channel.readyState === "open";
+      if (!open && session.pairing && !session.unlinked && document.visibilityState !== "hidden") {
+        scheduleReconnect(session.backoff || 1000);
+      }
+    }
+  }
+}
+
 function pairingMessage(parsed) {
   if (parsed?.reason === "old") return OLD_CODE_TEXT;
   if (parsed?.reason === "expired") return EXPIRED_CODE_TEXT;
@@ -122,7 +232,7 @@ function pairingMessage(parsed) {
 
 function paintBanner() {
   let banner = document.querySelector("[data-link-banner]");
-  const show = enabled() && (session.role || linkedName());
+  const show = enabled() && (session.role || linkedName() || session.pairing) && !session.unlinked;
   if (!show) {
     banner?.remove();
     return;
@@ -134,10 +244,9 @@ function paintBanner() {
     banner.dataset.testid = "link-banner";
     document.body.appendChild(banner);
   }
-  const desktop = session.role === "desktop" || (linkedName() && session.role !== "phone");
+  const desktop = desktopNow() || session.role === "desktop" || (linkedName() && session.role !== "phone");
   const title = desktop ? "Linked to phone" : "Linked to desktop";
-  const disconnected = session.role === "" && linkedName();
-  banner.innerHTML = `<div class="mx-auto flex w-full max-w-lg flex-col gap-2 px-4 py-3"><p class="text-base font-semibold">${disconnected ? DISCONNECT_TEXT : title}</p><p data-status class="text-sm" role="status">${session.status || (disconnected ? "" : "Changes on either side update the other while both are open.")}</p><div class="flex flex-wrap gap-2"><button type="button" class="min-h-12 rounded-2xl bg-panel px-4 font-semibold text-cream" data-unlink>Unlink</button>${desktop ? `<button type="button" class="min-h-12 rounded-2xl bg-panel px-4 font-semibold text-cream" data-export>Export CSV</button><label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" data-keep ${localStorage.getItem("routebook-link-keep") === "1" ? "checked" : ""}/> Keep on this computer</label>` : ""}</div></div>`;
+  banner.innerHTML = `<div class="mx-auto flex w-full max-w-lg flex-col gap-2 px-4 py-3"><p class="text-base font-semibold">${title}</p><p data-status class="text-sm" role="status">${session.status || STATUS_RECONNECT}</p><div class="flex flex-wrap gap-2"><button type="button" class="min-h-12 rounded-2xl bg-panel px-4 font-semibold text-cream" data-unlink>Unlink</button>${desktop ? `<button type="button" class="min-h-12 rounded-2xl bg-panel px-4 font-semibold text-cream" data-export>Export CSV</button><label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" data-keep ${localStorage.getItem("routebook-link-keep") === "1" ? "checked" : ""}/> Keep on this computer</label>` : ""}</div></div>`;
   banner.querySelector("[data-unlink]").onclick = () => { void unlink(); };
   const keep = banner.querySelector("[data-keep]");
   if (keep) {
@@ -174,12 +283,30 @@ function paint() {
 
 function dialogShell(title, body) {
   const dialog = document.createElement("dialog");
-  dialog.className = "triplog-dialog rounded-3xl border border-line bg-panel p-5 text-cream";
-  dialog.innerHTML = `<h2 class="text-xl font-semibold">${title}</h2><div class="mt-3">${body}</div><button type="button" class="mt-4 min-h-12 w-full rounded-2xl border border-line font-semibold" data-cancel>Cancel</button>`;
+  dialog.className = "triplog-dialog rounded-3xl border border-line bg-panel text-cream";
+  dialog.dataset.linkOverlay = "1";
+  dialog.innerHTML = `<div class="triplog-dialog-head"><h2 class="text-xl font-semibold">${title}</h2><button type="button" class="triplog-dialog-x" data-cancel data-testid="link-dialog-close" aria-label="Close">×</button></div><div class="triplog-dialog-body">${body}</div><div class="triplog-dialog-foot"><button type="button" class="min-h-12 w-full rounded-2xl border border-line font-semibold" data-cancel>Cancel</button></div>`;
   document.body.appendChild(dialog);
-  const close = () => { dialog.close(); dialog.remove(); };
-  dialog.querySelector("[data-cancel]").onclick = close;
+  let pushed = false;
+  const close = () => {
+    if (dialog.open) dialog.close();
+    else dialog.remove();
+  };
+  dialog.querySelectorAll("[data-cancel]").forEach((button) => { button.onclick = close; });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (!pushed) return;
+    pushed = false;
+    if (dialog.dataset.skipHistory === "1") return;
+    linkPopGuard = true;
+    try { history.back(); } catch { /* no history entry */ }
+  });
+  try {
+    history.pushState({ routebook: { overlay: "link" } }, "");
+    pushed = true;
+  } catch { /* private mode */ }
   dialog.showModal();
   return { dialog, close };
 }
@@ -283,6 +410,16 @@ async function applyPayload(payload) {
   if (!payload || typeof payload !== "object") return;
   if (payload.kind === "ping") {
     session.lastPeer = Date.now();
+    if (session.status !== STATUS_SYNC) setStatus(STATUS_SYNC);
+    return;
+  }
+  if (payload.kind === "pair" && pairingUsable({ id: payload.id, secret: payload.secret, until: payload.until || Date.now() + PAIRING_KEEP_MS })) {
+    await savePairing({
+      id: payload.id,
+      secret: payload.secret,
+      createdAt: payload.createdAt || Date.now(),
+      until: payload.until || Date.now() + PAIRING_KEEP_MS,
+    });
     return;
   }
   if (payload.kind === "unlink") {
@@ -296,7 +433,7 @@ async function applyPayload(payload) {
     remember(payload);
     for (const pref of payload.prefs || []) session.prefs.set(pref.key, JSON.stringify(pref.value));
     startTimers(true);
-    setStatus("Linked. Photos stay on the phone. Export CSV when you want a file.");
+    setStatus(STATUS_SYNC);
     return;
   }
   if (payload.kind !== "put" && payload.kind !== "delete") return;
@@ -358,17 +495,25 @@ async function onChannelData(raw) {
 function startTimers(withPoll) {
   window.clearInterval(session.poll);
   window.clearInterval(session.ping);
+  window.clearInterval(session.wsPing);
   session.lastPeer = Date.now();
   session.ready = Boolean(withPoll);
   if (withPoll) session.poll = window.setInterval(() => { void poll(); }, 1500);
-  session.ping = window.setInterval(() => { void heartbeat(); }, 2000);
+  session.ping = window.setInterval(() => { void heartbeat(); }, 20000);
+  session.wsPing = window.setInterval(() => {
+    const ws = session.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    try { ws.send(JSON.stringify({ t: "ping" })); } catch { /* closed */ }
+  }, 20000);
 }
 
 function stopTimers() {
   window.clearInterval(session.poll);
   window.clearInterval(session.ping);
+  window.clearInterval(session.wsPing);
   session.poll = 0;
   session.ping = 0;
+  session.wsPing = 0;
   session.ready = false;
 }
 
@@ -412,10 +557,9 @@ async function poll() {
 }
 
 async function heartbeat() {
-  if (document.visibilityState !== "visible") return;
   if (!session.channel || session.channel.readyState !== "open") return;
   await send({ kind: "ping", at: Date.now() });
-  if (session.role === "desktop" && session.ready && Date.now() - session.lastPeer > 8000) setStatus(DISCONNECT_TEXT);
+  if (Date.now() - session.lastPeer > 60000) setStatus(awayStatus());
 }
 
 function closePeer() {
@@ -454,24 +598,40 @@ function bindChannel(channel, role, key) {
     if (session.channel !== channel) return;
     stopTimers();
     session.channel = null;
+    const pc = session.pc;
+    session.pc = null;
+    try { pc?.close(); } catch { /* closed */ }
+    if (session.pairing && !session.unlinked) {
+      setStatus(STATUS_RECONNECT);
+      session.backoff = 1000;
+      scheduleReconnect(1000);
+      paint();
+      return;
+    }
     session.role = "";
-    if (role === "desktop" || linkedName()) setStatus(DISCONNECT_TEXT);
-    else setStatus("Desktop disconnected. Link again from More.");
+    setStatus(session.unlinked ? STATUS_UNLINKED : awayStatus());
     paint();
   };
   const opened = () => {
+    session.lastPeer = Date.now();
+    session.backoff = 1000;
     if (role === "phone") {
       void readLog().then(async (snapshot) => {
+        if (!session.pairing) {
+          const created = createPairing();
+          await savePairing(created);
+          await send({ kind: "pair", ...created });
+        }
         remember(snapshot);
         await send(snapshot);
         startTimers(true);
-        setStatus("Linked to desktop");
+        setStatus(STATUS_SYNC);
       }).catch((err) => setStatus(err.message));
     } else {
       startTimers(false);
-      setStatus("Waiting for the phone log…");
+      setStatus(STATUS_SYNC);
+      showLinkedDone();
     }
-    window.setTimeout(() => { try { session.ws?.close(); } catch { /* signaling is finished */ } }, 2000);
   };
   channel.onopen = opened;
   if (channel.readyState === "open") opened();
@@ -482,18 +642,44 @@ function bindChannel(channel, role, key) {
       window.clearInterval(session.roomTimer);
       session.roomTimer = 0;
       session.answered = true;
-      const countdown = session.qrView?.dialog.querySelector("[data-testid=link-countdown]");
-      if (countdown) countdown.textContent = "Linked. You can close this window.";
+      showLinkedDone();
     };
     channel.addEventListener("open", markLinked);
     if (channel.readyState === "open") markLinked();
   }
 }
 
-function sendOfferBurst(ws) {
-  if (!ws || ws.readyState !== WebSocket.OPEN || session.answered || !session.localSdp) return;
+function sendOfferBurst(ws, force = false) {
+  if (!ws || ws.readyState !== WebSocket.OPEN || !session.localSdp) return;
+  if (session.answered && !force) return;
   ws.send(JSON.stringify({ t: "offer", sdp: session.localSdp }));
   for (const candidate of session.candidates) ws.send(JSON.stringify({ t: "ice", candidate }));
+}
+
+async function recoverIce(pc, ws, role) {
+  if (session.unlinked || session.pc !== pc || session.connecting) return;
+  setStatus(STATUS_RECONNECT);
+  if (!session.iceRestarting && role === "desktop" && ws && ws.readyState === WebSocket.OPEN && pc.signalingState === "stable") {
+    session.iceRestarting = true;
+    session.answered = false;
+    try {
+      const offer = await pc.createOffer({ iceRestart: true });
+      if (session.pc !== pc) return;
+      await pc.setLocalDescription(offer);
+      session.localSdp = pc.localDescription?.sdp || "";
+      sendOfferBurst(ws, true);
+      await new Promise((resolve) => window.setTimeout(resolve, 3000));
+      if (session.pc !== pc || session.connecting) return;
+      if (pc.connectionState === "connected" || pc.connectionState === "connecting") return;
+    } catch { /* a full rejoin follows */ }
+    finally { session.iceRestarting = false; }
+  }
+  if (session.pc !== pc || session.connecting) return;
+  if (!session.pairing || session.channel?.readyState === "open") return;
+  try { pc.close(); } catch { /* closed */ }
+  if (session.pc === pc) session.pc = null;
+  session.backoff = 1000;
+  scheduleReconnect(1000);
 }
 
 function wirePeer(pc, ws, role) {
@@ -509,7 +695,7 @@ function wirePeer(pc, ws, role) {
     }
   };
   pc.onicecandidate = (event) => {
-    if (!event.candidate) return;
+    if (session.pc !== pc || !event.candidate) return;
     const json = event.candidate.toJSON();
     if (role === "desktop") session.candidates.push(json);
     if (ws.readyState !== WebSocket.OPEN) return;
@@ -517,7 +703,16 @@ function wirePeer(pc, ws, role) {
   };
   pc.onconnectionstatechange = () => {
     if (session.pc !== pc) return;
-    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") setStatus(role === "phone" ? REACH_TEXT : WIFI_TEXT);
+    const state = pc.connectionState;
+    if (state === "connected") {
+      session.wasConnected = true;
+      setStatus(STATUS_SYNC);
+      return;
+    }
+    if (state === "disconnected" || state === "failed") {
+      if (!session.wasConnected && Date.now() - (session.pcBorn || 0) < 8000) return;
+      void recoverIce(pc, ws, role);
+    }
   };
   ws.onmessage = async (event) => {
     if (session.pc !== pc) return;
@@ -539,7 +734,7 @@ function wirePeer(pc, ws, role) {
         answering = false;
       }
     } else if (message.t === "answer" && role === "desktop") {
-      if (answered) return;
+      if (session.answered && !session.iceRestarting) return;
       try {
         await pc.setRemoteDescription({ type: "answer", sdp: message.sdp });
         remote = true;
@@ -555,8 +750,8 @@ function wirePeer(pc, ws, role) {
   };
 }
 
-function connectSocket(room, role, relay) {
-  const url = relayWebSocket(relay || activeRelay(), room);
+function connectSocket(room, role, relay, persist = false) {
+  const url = relayWebSocket(relay || activeRelay(), room, persist);
   const failText = role === "phone" ? REACH_TEXT : WIFI_TEXT;
   if (!url) return Promise.reject(new Error("The desktop link is not set up on this copy of TripLog yet."));
   return new Promise((resolve, reject) => {
@@ -578,8 +773,19 @@ function connectSocket(room, role, relay) {
       resolve(ws);
     };
     ws.onclose = () => {
-      if (!settled) fail();
-      else if (session.ws === ws && !session.channel) setStatus(failText);
+      if (!settled) {
+        fail();
+        return;
+      }
+      if (session.ws !== ws || session.unlinked || !session.pairing) return;
+      session.ws = null;
+      setStatus(STATUS_RECONNECT);
+      session.backoff = 1000;
+      if (session.channel) {
+        try { session.channel.close(); } catch { /* the channel close schedules the rejoin */ }
+        return;
+      }
+      scheduleReconnect(300);
     };
     session.ws = ws;
     session.role = role;
@@ -630,6 +836,8 @@ function burnPairing(view, gen) {
 async function startDesktopChannel(view, gen, ws) {
   const pc = new RTCPeerConnection(ICE);
   session.pc = pc;
+  session.pcBorn = Date.now();
+  session.wasConnected = false;
   const channel = pc.createDataChannel("triplog");
   bindChannel(channel, "desktop", session.key);
   wirePeer(pc, ws, "desktop");
@@ -641,7 +849,9 @@ async function startDesktopChannel(view, gen, ws) {
   await pc.setLocalDescription(offer);
   session.localSdp = pc.localDescription?.sdp || "";
   sendOfferBurst(ws);
-  setStatus("Waiting for the phone to scan the code.");
+  stopRepeat();
+  session.offerTimer = window.setInterval(() => sendOfferBurst(session.ws), 1000);
+  setStatus(session.pairing ? STATUS_RECONNECT : "Waiting for the phone to scan the code.");
 }
 
 async function startDesktopRoom(view, gen) {
@@ -759,8 +969,27 @@ function qrDialogBody() {
   return `<p class="text-sm leading-relaxed text-mist" data-testid="link-steps">${PHONE_STEPS}</p><p class="mt-2 text-sm text-mist">Photos stay on the phone. This computer does not keep a second log unless you ask it to.</p><img alt="QR code to link this computer" data-testid="link-qr" class="mx-auto mt-4 max-w-full bg-white p-2" style="width:min(20rem,100%);height:auto" /><p data-testid="link-countdown" class="mt-3 text-center text-sm font-semibold" role="status">Connecting…</p><button type="button" data-refresh data-testid="link-refresh" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold">New code</button><p class="mt-4 text-sm text-mist" data-testid="link-type-hint">Can't scan? Type this code on the phone: <span data-testid="link-code" class="link-code"></span></p><p data-testid="link-error" class="mt-2 text-sm" role="status"></p>`;
 }
 
+function showLinkedDone() {
+  const view = session.qrView;
+  if (!view?.dialog?.isConnected) return;
+  const countdown = view.dialog.querySelector("[data-testid=link-countdown]");
+  if (countdown) countdown.hidden = true;
+  const refresh = view.dialog.querySelector("[data-testid=link-refresh]");
+  if (refresh) refresh.hidden = true;
+  const foot = view.dialog.querySelector(".triplog-dialog-foot");
+  if (foot && !foot.querySelector("[data-testid=link-done]")) {
+    foot.innerHTML = `<button type="button" class="min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-testid="link-done">Done</button>`;
+    foot.querySelector("button").onclick = () => dismissQr();
+  }
+  window.clearTimeout(linkDoneTimer);
+  linkDoneTimer = window.setTimeout(() => {
+    linkDoneTimer = 0;
+    dismissQr();
+  }, 2000);
+}
+
 async function showDesktopQr() {
-  if (session.channel && session.channel.readyState === "open") {
+  if (session.pairing || (session.channel && session.channel.readyState === "open")) {
     const note = document.querySelector("[data-link-mount] [data-note]");
     if (note) note.textContent = "This computer is already linked to the phone.";
     return;
@@ -780,7 +1009,8 @@ async function showDesktopQr() {
     window.clearInterval(session.roomTimer);
     session.roomTimer = 0;
     stopRepeat();
-    if (!session.channel || session.channel.readyState !== "open") closePeer();
+    const paired = session.pairing || (session.channel && session.channel.readyState === "open");
+    if (!paired) closePeer();
   }, { once: true });
   await rotateDesktopRoom(view);
 }
@@ -1011,9 +1241,9 @@ async function connectPhone(code) {
     giveUp(REACH_TEXT);
   }, linkWaitMs());
   const sendPoint = () => {
-    if (!session.ws || session.ws.readyState !== WebSocket.OPEN) return;
-    if (!step) session.ws.send(JSON.stringify({ t: "pake", p: spake.point }));
-    else if (!session.channel) session.ws.send(JSON.stringify({ t: "mac", m: step.confirm }));
+    if (!session.ws || session.ws.readyState !== WebSocket.OPEN || session.channel) return;
+    session.ws.send(JSON.stringify({ t: "pake", p: spake.point }));
+    if (step) session.ws.send(JSON.stringify({ t: "mac", m: step.confirm }));
   };
   sendPoint();
   session.pointTimer = window.setInterval(sendPoint, 1000);
@@ -1045,6 +1275,8 @@ async function connectPhone(code) {
     sendPoint();
     const pc = new RTCPeerConnection(ICE);
     session.pc = pc;
+    session.pcBorn = Date.now();
+    session.wasConnected = false;
     pc.ondatachannel = (event) => {
       bindChannel(event.channel, "phone", session.key);
       window.clearTimeout(session.linkTimer);
@@ -1054,11 +1286,148 @@ async function connectPhone(code) {
   }
 }
 
+function waitForChannel(gen, ws) {
+  if (session.channel && session.channel.readyState === "open") return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = window.setTimeout(() => finish(new Error(REACH_TEXT)), linkWaitMs());
+    const tick = window.setInterval(() => {
+      if (gen !== session.connectGen) finish(new Error("replaced"));
+      else if (session.channel && session.channel.readyState === "open") finish(null);
+      else if (!ws || ws.readyState !== WebSocket.OPEN) finish(new Error(REACH_TEXT));
+    }, 200);
+    function finish(error) {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      window.clearInterval(tick);
+      if (error) reject(error);
+      else resolve();
+    }
+  });
+}
+
+async function connectPersistent(gen) {
+  const pairing = session.pairing;
+  if (!pairing || session.unlinked) return;
+  if (gen !== session.connectGen) return;
+  session.generation += 1;
+  stopRepeat();
+  window.clearInterval(session.pointTimer);
+  session.pointTimer = 0;
+  window.clearTimeout(session.linkTimer);
+  session.linkTimer = 0;
+  window.clearTimeout(session.macTimer);
+  session.macTimer = 0;
+  session.answered = false;
+  session.candidates = [];
+  session.localSdp = "";
+  session.wasConnected = false;
+  const previous = session.ws;
+  session.ws = null;
+  session.channel = null;
+  const oldPc = session.pc;
+  session.pc = null;
+  try { previous?.close(); } catch { /* replaced */ }
+  try { oldPc?.close(); } catch { /* replaced */ }
+  await new Promise((resolve) => window.setTimeout(resolve, 200));
+  if (gen !== session.connectGen || session.unlinked || session.pairing !== pairing) return;
+  const role = desktopNow() ? "desktop" : "phone";
+  const room = await persistentRoom(pairing.secret);
+  const ws = await connectSocket(room, role, activeRelay(), true);
+  if (gen !== session.connectGen || session.unlinked || session.pairing !== pairing) {
+    try { ws.close(); } catch { /* replaced */ }
+    if (session.ws === ws) session.ws = null;
+    return;
+  }
+  const key = await runHandshake(ws, role, pairing.secret);
+  if (gen !== session.connectGen || session.unlinked || session.pairing !== pairing) {
+    try { ws.close(); } catch { /* replaced */ }
+    if (session.ws === ws) session.ws = null;
+    return;
+  }
+  session.key = key;
+  session.role = role;
+  if (role === "desktop") await startDesktopChannel(null, session.generation, ws);
+  else {
+    const pc = new RTCPeerConnection(ICE);
+    session.pc = pc;
+    session.pcBorn = Date.now();
+    session.wasConnected = false;
+    pc.ondatachannel = (event) => bindChannel(event.channel, "phone", key);
+    wirePeer(pc, ws, "phone");
+  }
+  if (gen !== session.connectGen) return;
+  await waitForChannel(gen, ws);
+}
+
+async function runHandshake(ws, role, password) {
+  const spake = await beginSpake(role, password);
+  let step = null;
+  let queued = "";
+  let done = false;
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => finish(new Error(REACH_TEXT)), linkWaitMs());
+    const sendPoint = () => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      if (session.channel && session.channel.readyState === "open") {
+        window.clearInterval(session.pointTimer);
+        session.pointTimer = 0;
+        return;
+      }
+      ws.send(JSON.stringify({ t: "pake", p: spake.point }));
+      if (step) ws.send(JSON.stringify({ t: "mac", m: step.confirm }));
+    };
+    window.clearInterval(session.pointTimer);
+    session.pointTimer = window.setInterval(sendPoint, 400);
+    const onMsg = (event) => { void handle(event); };
+    function finish(error, key) {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      ws.removeEventListener("message", onMsg);
+      if (error) {
+        window.clearInterval(session.pointTimer);
+        session.pointTimer = 0;
+        reject(error);
+      } else resolve(key);
+    }
+    async function handle(event) {
+      if (done) return;
+      let message;
+      try { message = JSON.parse(event.data); } catch { return; }
+      if (!message || message.t === "ping" || message.t === "pong") return;
+      try {
+        if (message.t === "pake" && !step) {
+          step = await spake.finish(message.p);
+          if (queued) await takeMac(queued);
+          return;
+        }
+        if (message.t === "mac") {
+          if (!step) queued = message.m;
+          else await takeMac(message.m);
+        }
+      } catch (err) {
+        finish(err instanceof Error ? err : new Error("stale"));
+      }
+    }
+    async function takeMac(mac) {
+      if (!step || done || !step.matches(mac)) return;
+      finish(null, await importLinkKey(step.aes));
+    }
+    ws.addEventListener("message", onMsg);
+    sendPoint();
+  });
+}
+
 async function unlink(tellPeer = true) {
   if (tellPeer) {
     try { await send({ kind: "unlink" }); } catch { /* the other side will time out */ }
   }
-  const wasDesktop = session.role === "desktop" || linkedName();
+  const wasDesktop = session.role === "desktop" || linkedName() || desktopNow();
+  session.unlinked = true;
+  window.clearTimeout(session.reconnectTimer);
+  await clearPairing();
   closePeer();
   if (wasDesktop) {
     try { localStorage.removeItem("routebook-link-keep"); } catch { /* private mode */ }
@@ -1073,7 +1442,9 @@ async function unlink(tellPeer = true) {
     try { localStorage.removeItem("routebook-link-discard"); } catch { /* private mode */ }
     if (typeof window.routebookReload === "function") await window.routebookReload();
   }
-  setStatus("");
+  session.wantToast = true;
+  setStatus(STATUS_UNLINKED);
+  showToast(STATUS_UNLINKED);
   paint();
 }
 
@@ -1095,19 +1466,27 @@ async function exportCsv() {
 }
 
 function watchVisibility() {
-  document.addEventListener("visibilitychange", () => {
-    window.clearTimeout(session.hideTimer);
-    if (document.visibilityState === "visible") return;
-    session.hideTimer = window.setTimeout(() => {
-      if (document.visibilityState !== "visible" && session.channel) {
-        closePeer();
-        if (linkedName()) setStatus(DISCONNECT_TEXT);
-      }
-    }, 15000);
+  const wake = () => { if (document.visibilityState !== "hidden") wakeLink(); };
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("online", () => {
+    if (session.unlinked || !session.pairing) return;
+    if (session.channel && session.channel.readyState === "open") {
+      setStatus(STATUS_SYNC);
+      return;
+    }
+    session.connectGen += 1;
+    session.connecting = false;
+    session.backoff = 1000;
+    setStatus(STATUS_RECONNECT);
+    scheduleReconnect(500);
   });
+  window.addEventListener("pageshow", wake);
+  window.addEventListener("focus", wake);
   window.addEventListener("pagehide", () => {
     document.querySelector("[data-testid=link-scan-dialog]")?.close();
-    closePeer();
+    try { session.ws?.close(); } catch { /* the page is going away */ }
+    try { session.channel?.close(); } catch { /* the page is going away */ }
+    try { session.pc?.close(); } catch { /* the page is going away */ }
     if (!linkedName()) return;
     try {
       if (localStorage.getItem("routebook-link-keep") === "1") return;
@@ -1117,7 +1496,7 @@ function watchVisibility() {
 }
 
 function maybeOfferDesktop() {
-  if (!enabled() || !desktopNow() || session.role || linkedName() || session.qrView) return;
+  if (!enabled() || !desktopNow() || session.role || linkedName() || session.qrView || session.pairing) return;
   if (sessionStorage.getItem("routebook-link-offered") === "1") return;
   if (guideBlocking()) {
     window.setTimeout(maybeOfferDesktop, 400);
@@ -1128,14 +1507,37 @@ function maybeOfferDesktop() {
 }
 
 function boot() {
+  window.addEventListener("popstate", () => {
+    if (linkPopGuard) {
+      linkPopGuard = false;
+      return;
+    }
+    const open = document.querySelector("dialog[data-link-overlay][open]");
+    if (!open) return;
+    open.dataset.skipHistory = "1";
+    open.close();
+  });
   paint();
   watchVisibility();
   window.addEventListener("routebook-screen", () => {
     paint();
-    // The tab render lands after this event, so paint again once the mount exists.
     requestAnimationFrame(() => paint());
   });
-  window.setTimeout(maybeOfferDesktop, 400);
+  if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+    window.__triplogDropLink = () => {
+      try { session.channel?.close(); } catch { /* already closed */ }
+      try { session.pc?.close(); } catch { /* already closed */ }
+    };
+  }
+  void loadPairing().then((record) => {
+    session.pairing = record;
+    if (record) {
+      setStatus(STATUS_RECONNECT);
+      scheduleReconnect(1000);
+      return;
+    }
+    window.setTimeout(maybeOfferDesktop, 400);
+  });
 }
 
 if (typeof window !== "undefined") {
