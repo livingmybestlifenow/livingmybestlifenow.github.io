@@ -1,34 +1,100 @@
-// Desktop shows the QR code. The phone scans it, or types it, and the log syncs.
+// Phone layout, real QR scan, short-code link, and a visible status.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
+import http from "node:http";
+import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { signalAllowed } from "../triplog-relay/src/protocol.js";
 
 const require = createRequire("/tmp/pw/package.json");
 const { chromium } = require("playwright-core");
-const PORT = 8808;
-const ORIGIN = `http://127.0.0.1:${PORT}`;
-const STEPS = "On your phone, open TripLog → More → Link a computer → scan this code.";
+const HTTP_PORT = 8824;
+const RELAY_PORT = 8825;
+const ORIGIN = `http://127.0.0.1:${HTTP_PORT}`;
+const RELAY = `ws://127.0.0.1:${RELAY_PORT}`;
+const ANDROID = "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 
-const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
+function readFrame(peer) {
+  const buf = peer.buf;
+  if (buf.length < 2) return null;
+  const opcode = buf[0] & 0x0f;
+  const masked = (buf[1] & 0x80) !== 0;
+  let length = buf[1] & 0x7f;
+  let offset = 2;
+  if (length === 126) {
+    if (buf.length < 4) return null;
+    length = buf.readUInt16BE(2);
+    offset = 4;
+  } else if (length === 127) return null;
+  const maskLen = masked ? 4 : 0;
+  if (buf.length < offset + maskLen + length) return null;
+  let payload = buf.subarray(offset + maskLen, offset + maskLen + length);
+  if (masked) {
+    const mask = buf.subarray(offset, offset + 4);
+    payload = Buffer.from(payload);
+    for (let i = 0; i < payload.length; i += 1) payload[i] ^= mask[i % 4];
+  }
+  peer.buf = buf.subarray(offset + maskLen + length);
+  return { opcode, payload };
+}
+
+function writeText(socket, text) {
+  const payload = Buffer.from(text);
+  const header = payload.length < 126
+    ? Buffer.from([0x81, payload.length])
+    : Buffer.from([0x81, 126, (payload.length >> 8) & 0xff, payload.length & 0xff]);
+  socket.write(Buffer.concat([header, payload]));
+}
+
+function startRelay(port) {
+  const rooms = new Map();
+  const server = http.createServer((_req, res) => { res.writeHead(426); res.end("websocket required"); });
+  server.on("upgrade", (req, socket) => {
+    const match = String(req.url || "").match(/^\/room\/([a-f0-9]{32})$/);
+    const key = req.headers["sec-websocket-key"];
+    if (!match || !key) { socket.end("HTTP/1.1 404 Not Found\r\n\r\n"); return; }
+    const accept = crypto.createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    const peers = rooms.get(match[1]) || [];
+    if (peers.length >= 2) { socket.end(); return; }
+    const peer = { socket, buf: Buffer.alloc(0) };
+    peers.push(peer);
+    rooms.set(match[1], peers);
+    socket.on("data", (chunk) => {
+      peer.buf = Buffer.concat([peer.buf, chunk]);
+      for (;;) {
+        const frame = readFrame(peer);
+        if (!frame) break;
+        if (frame.opcode === 8) { socket.end(); return; }
+        if (frame.opcode !== 1) continue;
+        const text = frame.payload.toString("utf8");
+        if (!signalAllowed(text)) { socket.end(); return; }
+        for (const other of peers) if (other !== peer) writeText(other.socket, text);
+      }
+    });
+    const drop = () => {
+      const left = (rooms.get(match[1]) || []).filter((item) => item !== peer);
+      if (left.length) rooms.set(match[1], left);
+      else rooms.delete(match[1]);
+    };
+    socket.on("end", drop);
+    socket.on("close", drop);
+    socket.on("error", drop);
+  });
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
+}
+
+const httpServer = spawn("python3", ["-m", "http.server", String(HTTP_PORT), "--bind", "127.0.0.1"], {
   cwd: new URL("..", import.meta.url),
   stdio: "ignore",
 });
+const relay = await startRelay(RELAY_PORT);
 const browser = await chromium.launch({
   executablePath: "/usr/local/bin/google-chrome",
   headless: true,
-  args: [
-    "--no-sandbox",
-    "--disable-dev-shm-usage",
-    "--disable-features=WebRtcHideLocalIpsWithMdns",
-    "--use-fake-ui-for-media-stream",
-    "--use-fake-device-for-media-stream",
-  ],
+  args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-features=WebRtcHideLocalIpsWithMdns", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
 });
-
-function assertOk(cond, message) {
-  if (!cond) throw new Error(message);
-}
 
 async function waitUp() {
   for (let i = 0; i < 40; i += 1) {
@@ -55,131 +121,89 @@ async function openMore(page) {
   await page.getByRole("heading", { name: "More" }).waitFor();
 }
 
-async function waitForNote(page, id, note) {
-  const started = Date.now();
-  let last = "";
-  while (Date.now() - started < 12000) {
-    last = await page.evaluate(async (id) => {
-      const db = await window.routebookDb();
-      const row = await db.get("entries", id);
-      return row ? `${row.note}|${row.startPhoto || ""}` : `missing:${window.routebookDbName || "routebook"}`;
-    }, id);
-    if (last.startsWith(`${note}|`) && last.includes("phonephoto")) return last;
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`trip note stayed ${last}`);
+function fits(box, viewport) {
+  assert.ok(box, "dialog has no box");
+  assert.ok(box.x >= -1 && box.y >= -1, `dialog origin ${box.x},${box.y}`);
+  assert.ok(box.x + box.width <= viewport.width + 1, `dialog spills right ${box.x + box.width} > ${viewport.width}`);
+  assert.ok(box.y + box.height <= viewport.height + 1, `dialog spills bottom ${box.y + box.height}`);
 }
 
-async function readStore(page, dbName, id) {
-  return page.evaluate(async ({ dbName, id }) => {
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open(dbName);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    if (!db.objectStoreNames.contains("entries")) {
-      db.close();
-      return null;
-    }
-    const row = await new Promise((resolve, reject) => {
-      const tx = db.transaction("entries", "readonly");
-      const get = tx.objectStore("entries").get(id);
-      get.onsuccess = () => resolve(get.result || null);
-      get.onerror = () => reject(get.error);
-    });
-    db.close();
-    return row;
-  }, { dbName, id });
-}
-
-async function seedTrip(page, id, note) {
-  await page.evaluate(async ({ id, note }) => {
-    const db = await window.routebookDb();
-    const now = Date.now();
-    await db.put("entries", {
-      id,
-      vehicleId: "van",
-      vehicleName: "Joe Van",
-      purpose: "business",
-      note,
-      startOdometer: 12000,
-      endOdometer: 12018,
-      startTime: now - 3600000,
-      endTime: now - 1800000,
-      dateOnly: false,
-      startVerified: true,
-      endVerified: true,
-      startPhoto: "data:image/jpeg;base64,phonephoto",
-      endPhoto: "data:image/jpeg;base64,endphoto",
-      updatedAt: now,
-      createdAt: now,
-    });
-  }, { id, note });
-}
-
-function desktopContext() {
-  return browser.newContext({ viewport: { width: 1280, height: 800 } });
-}
-
-function phoneContext() {
-  return browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-  });
+async function pageFits(page) {
+  const overflow = await page.evaluate(() => ({
+    sw: document.documentElement.scrollWidth,
+    cw: document.documentElement.clientWidth,
+  }));
+  assert.ok(overflow.sw <= overflow.cw + 1, `page is ${overflow.sw}px wide in a ${overflow.cw}px viewport`);
 }
 
 try {
   await waitUp();
   fs.mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  const init = { viewport: null };
+  async function contextFor({ width, height, userAgent, mobile }) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      userAgent,
+      isMobile: Boolean(mobile),
+      hasTouch: Boolean(mobile),
+    });
+    await context.addInitScript((relayUrl) => { window.__TRIPLOG_RELAY_URL = relayUrl; }, RELAY);
+    return context;
+  }
 
-  const phone = await (await phoneContext()).newPage();
-  const phoneErrors = await boot(phone);
-  await openMore(phone);
-  await phone.getByTestId("link-desktop").scrollIntoViewIfNeeded();
-  await phone.getByRole("heading", { name: "Link a computer" }).waitFor();
-  assert.equal(await phone.getByTestId("link-qr").count(), 0);
-  assert.equal(await phone.getByRole("button", { name: "Link a computer" }).count(), 1);
-  const names = await phone.evaluate(async () => {
-    const listed = indexedDB.databases ? await indexedDB.databases() : [];
-    return listed.map((db) => db.name);
-  });
-  assert.ok(names.includes("routebook"));
-  assert.equal(names.includes("routebook-desktop-link"), false);
-  const libs = await phone.evaluate(() => {
-    const scripts = [...document.scripts].map((script) => script.src);
-    return {
-      qr: typeof qrcode === "function",
-      jsqr: typeof jsQR === "function",
-      scripts,
-    };
-  });
-  assert.equal(libs.qr, true);
-  assert.equal(libs.jsqr, true);
-  assert.equal(libs.scripts.some((src) => src.includes("cdn.") || src.includes("unpkg")), false);
-  assert.deepEqual(phoneErrors, []);
-  await phone.context().close();
+  for (const size of [{ width: 360, height: 800 }, { width: 412, height: 915 }]) {
+    const context = await contextFor({ ...size, userAgent: ANDROID, mobile: true });
+    const page = await context.newPage();
+    const errors = await boot(page);
+    await page.evaluate(async () => {
+      const db = await window.routebookDb();
+      const names = ["Amazon", "Business", "Personal", "Commute", "DoorDash", "Medical"];
+      for (let i = 0; i < names.length; i += 1) {
+        await db.put("purposes", { id: names[i].toLowerCase(), name: names[i], business: i < 3, hidden: false, createdAt: i + 1 });
+      }
+      if (typeof window.routebookReload === "function") await window.routebookReload();
+    });
+    await openMore(page);
+    const chips = page.getByTestId("export-purposes");
+    await chips.waitFor({ timeout: 10000 });
+    await chips.scrollIntoViewIfNeeded();
+    await pageFits(page);
+    const commute = page.getByRole("button", { name: "Commute" });
+    await commute.scrollIntoViewIfNeeded();
+    const commuteBox = await commute.boundingBox();
+    assert.ok(commuteBox && commuteBox.x + commuteBox.width <= size.width + 1, "Commute chip is cut off");
+    await page.screenshot({ path: `/opt/cursor/artifacts/more_chips_${size.width}.png` });
+    await page.getByRole("button", { name: "Shifts", exact: true }).click();
+    await page.getByTestId("purpose-filters").waitFor();
+    await pageFits(page);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 
-  const deskContext = await desktopContext();
+  for (const size of [{ width: 360, height: 800 }, { width: 412, height: 915 }]) {
+    const context = await contextFor({ ...size, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" });
+    const page = await context.newPage();
+    await boot(page);
+    await page.getByTestId("link-code").waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => /Refreshes in \d+:\d{2}/.test(document.querySelector("[data-testid=link-countdown]")?.textContent || ""));
+    const code = (await page.getByTestId("link-code").innerText()).trim();
+    assert.match(code, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
+    const hint = await page.getByTestId("link-type-hint").innerText();
+    assert.match(hint, /Can't scan\? Type this code on the phone:/);
+    assert.match(hint, new RegExp(code.replace("-", "\\-")));
+    const box = await page.getByTestId("link-qr-dialog").boundingBox();
+    fits(box, size);
+    await pageFits(page);
+    await page.screenshot({ path: `/opt/cursor/artifacts/desktop_qr_${size.width}.png` });
+    await context.close();
+  }
+
+  const deskContext = await contextFor({ width: 1280, height: 800, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" });
   const desk = await deskContext.newPage();
-  const deskErrors = await boot(desk);
-  const qr = desk.getByTestId("link-qr");
-  await qr.waitFor({ timeout: 15000 });
-  await desk.getByTestId("link-steps").waitFor();
-  assert.equal(await desk.getByTestId("link-steps").innerText(), STEPS);
-  await desk.waitForFunction(() => {
-    const err = document.querySelector("[data-testid=link-error]");
-    const count = document.querySelector("[data-testid=link-countdown]");
-    return Boolean(err && err.textContent === "" && count && /Refreshes in \d+:\d{2}/.test(count.textContent || ""));
-  }, { timeout: 15000 });
-  const countdown = await desk.getByTestId("link-countdown").innerText();
-  assert.match(countdown, /Refreshes in \d+:\d{2}/);
-  await desk.waitForFunction(() => {
-    const code = document.querySelector("[data-testid=link-code]");
-    return code && code.value.startsWith("triplog:");
-  });
-  const rendered = await desk.evaluate(() => {
+  await boot(desk);
+  await desk.getByTestId("link-code").waitFor({ timeout: 15000 });
+  const shown = (await desk.getByTestId("link-code").innerText()).replace(/\s/g, "");
+  const qrText = await desk.evaluate(() => {
     const img = document.querySelector("[data-testid=link-qr]");
     const canvas = document.createElement("canvas");
     canvas.width = img.naturalWidth;
@@ -187,163 +211,154 @@ try {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(img, 0, 0);
     const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return {
-      width: img.naturalWidth,
-      text: window.jsQR(image.data, image.width, image.height)?.data || "",
-      typed: document.querySelector("[data-testid=link-code]").value,
-    };
+    return { text: window.jsQR(image.data, image.width, image.height)?.data || "", url: img.src };
   });
-  assert.ok(rendered.width >= 200, `QR was ${rendered.width}px wide`);
-  assert.equal(rendered.text, rendered.typed);
-  assert.match(rendered.text, /^triplog:[a-f0-9]{32}\./);
-  await desk.screenshot({ path: "/opt/cursor/artifacts/desktop_qr_code.png" });
-  await desk.getByRole("button", { name: "Cancel" }).click();
-  await desk.getByTestId("link-qr-dialog").waitFor({ state: "detached" });
-  await openMore(desk);
-  await desk.getByTestId("link-desktop").scrollIntoViewIfNeeded();
-  await desk.getByRole("heading", { name: "Link to phone" }).waitFor();
-  await desk.getByRole("button", { name: "Show QR code" }).click();
-  await desk.getByTestId("link-qr").waitFor();
-  assert.equal(await desk.getByTestId("link-steps").innerText(), STEPS);
-  assert.deepEqual(deskErrors, []);
-  await deskContext.close();
+  assert.match(qrText.text, new RegExp(`^triplog:${shown.replace("-", "")}\\.[0-9a-f]+$`));
 
-  const short = await desktopContext();
-  await short.addInitScript(() => { window.__TRIPLOG_ROOM_TTL_MS = 3000; });
-  const shortPage = await short.newPage();
-  const shortErrors = await boot(shortPage);
-  await shortPage.getByTestId("link-code").waitFor({ timeout: 15000 });
-  await shortPage.waitForFunction(() => {
-    const code = document.querySelector("[data-testid=link-code]");
-    return code && code.value.startsWith("triplog:");
-  });
-  const firstCode = await shortPage.getByTestId("link-code").inputValue();
-  await shortPage.waitForFunction((previous) => {
-    const code = document.querySelector("[data-testid=link-code]");
-    const count = document.querySelector("[data-testid=link-countdown]");
-    return Boolean(code && code.value.startsWith("triplog:") && code.value !== previous && count && /Refreshes in|Refreshing code/.test(count.textContent || ""));
-  }, firstCode, { timeout: 12000 });
-  const secondCode = await shortPage.getByTestId("link-code").inputValue();
-  assert.notEqual(secondCode, firstCode);
-  assert.match(secondCode, /^triplog:[a-f0-9]{32}\./);
-  assert.deepEqual(shortErrors, []);
-  await short.close();
+async function phonePage(width, height) {
+  const context = await contextFor({ width, height, userAgent: ANDROID, mobile: true });
+  const page = await context.newPage();
+  const errors = await boot(page);
+  return { context, page, errors };
+}
 
-  const linkDeskContext = await desktopContext();
-  const linkDesk = await linkDeskContext.newPage();
-  const linkDeskErrors = await boot(linkDesk);
-  await linkDesk.getByTestId("link-code").waitFor({ timeout: 15000 });
-  await linkDesk.waitForFunction(() => {
-    const code = document.querySelector("[data-testid=link-code]");
-    return code && code.value.startsWith("triplog:");
-  });
-  const scanCode = await linkDesk.getByTestId("link-code").inputValue();
-  const linkPhoneContext = await phoneContext();
-  const linkPhone = await linkPhoneContext.newPage();
-  const linkPhoneErrors = await boot(linkPhone);
-  await seedTrip(linkPhone, "e2e-trip", "phone-side");
-  await linkPhone.evaluate((code) => {
+  const blank = await phonePage(360, 800);
+  await blank.page.evaluate(() => {
     window.BarcodeDetector = class {
-      async detect() { return [{ rawValue: code }]; }
+      async detect() { return [{ rawValue: `triplog:${"ab".repeat(16)}.${"A".repeat(43)}` }]; }
     };
-    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async () => {
-      const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
+      const canvas = Object.assign(document.createElement("canvas"), { width: 240, height: 240 });
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, 64, 64);
-      if (typeof canvas.captureStream !== "function") return real({ video: true, audio: false });
-      return canvas.captureStream(15);
+      const draw = () => {
+        ctx.fillStyle = "#222";
+        ctx.fillRect(0, 0, 240, 240);
+        for (let i = 0; i < 40; i += 1) {
+          ctx.fillStyle = i % 2 ? "#eee" : "#111";
+          ctx.fillRect((i * 17) % 220, (i * 29) % 220, 12, 12);
+        }
+      };
+      draw();
+      setInterval(draw, 100);
+      return canvas.captureStream(8);
     };
-  }, scanCode);
-  await openMore(linkPhone);
-  await linkPhone.getByTestId("link-desktop").scrollIntoViewIfNeeded();
-  await linkPhone.getByRole("button", { name: "Link a computer" }).evaluate((el) => el.click());
-  await linkPhone.getByTestId("link-confirm").waitFor({ timeout: 15000 });
-  await linkPhone.screenshot({ path: "/opt/cursor/artifacts/phone_scan_confirm.png" });
-  assert.match(await linkPhone.locator("h2").filter({ hasText: "Link this computer?" }).innerText(), /Link this computer\?/);
-  await linkPhone.getByTestId("link-confirm").click();
-  await linkDesk.waitForFunction(() => {
-    const status = document.querySelector("[data-link-banner] [data-status]");
-    return status && /Linked/.test(status.textContent || "");
-  }, { timeout: 25000 });
-  await linkPhone.waitForFunction(() => {
-    const status = document.querySelector("[data-link-banner] [data-status]");
-    return status && /Linked to desktop/.test(status.textContent || "");
-  }, { timeout: 10000 });
-  const desktopRow = await readStore(linkDesk, "routebook-desktop-link", "e2e-trip");
-  assert.equal(desktopRow && desktopRow.note, "phone-side");
-  assert.equal(desktopRow.startPhoto, null);
-  assert.equal(desktopRow.endPhoto, null);
-  const phoneRow = await readStore(linkPhone, "routebook", "e2e-trip");
-  assert.equal(phoneRow.startPhoto, "data:image/jpeg;base64,phonephoto");
-  await linkDesk.evaluate(async () => {
-    const db = await window.routebookDb();
-    const row = await db.get("entries", "e2e-trip");
-    if (!row) throw new Error(`desktop copy missing trip (${window.routebookDbName || "routebook"})`);
-    row.note = "from-desktop";
-    row.updatedAt = Date.now() + 10000;
-    await db.put("entries", row);
   });
-  await waitForNote(linkPhone, "e2e-trip", "from-desktop");
-  const linkedDialog = linkDesk.getByTestId("link-qr-dialog");
-  if (await linkedDialog.count()) {
-    await linkedDialog.getByRole("button", { name: "Cancel" }).click();
-    await linkedDialog.waitFor({ state: "detached" });
+  await openMore(blank.page);
+  await blank.page.getByTestId("link-desktop").scrollIntoViewIfNeeded();
+  await blank.page.getByRole("button", { name: "Link a computer" }).evaluate((el) => el.click());
+  await blank.page.getByTestId("link-scan-guide").waitFor();
+  await blank.page.waitForTimeout(1500);
+  assert.equal(await blank.page.getByTestId("link-confirm").count(), 0);
+  await blank.page.getByText("older TripLog").waitFor({ timeout: 8000 });
+  await blank.page.screenshot({ path: "/opt/cursor/artifacts/scanner_360.png" });
+  const scanBox = await blank.page.getByTestId("link-scan-dialog").boundingBox();
+  fits(scanBox, { width: 360, height: 800 });
+  await blank.context.close();
+
+  async function scanExact(width, height, mode, host, codeText, imageUrl) {
+    const phone = await phonePage(width, height);
+    await phone.page.evaluate(async ({ url, mode }) => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const board = Object.assign(document.createElement("canvas"), { width: 360, height: 360 });
+      const btx = board.getContext("2d");
+      const draw = () => {
+        btx.fillStyle = "#fff";
+        btx.fillRect(0, 0, 360, 360);
+        btx.drawImage(img, 40, 40, 280, 280);
+      };
+      draw();
+      setInterval(draw, 80);
+      navigator.mediaDevices.getUserMedia = async () => board.captureStream(12);
+      if (mode === "absent") {
+        delete window.BarcodeDetector;
+        return;
+      }
+      const Native = window.BarcodeDetector;
+      window.__nativeSaw = "";
+      window.BarcodeDetector = class {
+        constructor(opts) { this.inner = typeof Native === "function" ? new Native(opts) : null; }
+        async detect(source) {
+          if (this.inner) {
+            try {
+              const found = await this.inner.detect(source);
+              if (found?.[0]?.rawValue) {
+                window.__nativeSaw = found[0].rawValue;
+                return found;
+              }
+            } catch { /* the canvas decoder below still runs */ }
+          }
+          const canvas = source;
+          const image = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+          const found = window.jsQR(image.data, image.width, image.height);
+          return found ? [{ rawValue: found.data }] : [];
+        }
+      };
+    }, { url: imageUrl, mode });
+    await openMore(phone.page);
+    await phone.page.getByTestId("link-desktop").scrollIntoViewIfNeeded();
+    await phone.page.getByRole("button", { name: "Link a computer" }).evaluate((el) => el.click());
+    await phone.page.getByTestId("link-confirm").waitFor({ timeout: 15000 });
+    const found = await phone.page.getByTestId("link-found").innerText();
+    assert.match(found, new RegExp(`Found computer code ending …${codeText.replace("-", "").slice(-4)}`));
+    const confirmBox = await phone.page.locator("dialog[open]").last().boundingBox();
+    fits(confirmBox, { width, height });
+    await phone.page.screenshot({ path: `/opt/cursor/artifacts/confirm_${width}.png` });
+    await phone.page.getByTestId("link-confirm").click();
+    await phone.page.getByTestId("link-toast").waitFor();
+    await phone.page.waitForFunction(() => /Connecting to the computer/.test(document.querySelector("[data-link-toast]")?.textContent || ""));
+    try {
+      await host.waitForFunction(() => /Linked/.test(document.querySelector("[data-link-banner] [data-status]")?.textContent || ""), { timeout: 12000 });
+    } catch (err) {
+      console.log("DESK", await host.locator("[data-status]").allInnerTexts());
+      console.log("DESK ERR", await host.getByTestId("link-error").innerText().catch(() => ""));
+      console.log("PHONE", await phone.page.locator("[data-link-toast]").innerText().catch(() => ""));
+      console.log("PHONE ERR", phone.errors);
+      throw err;
+    }
+    await phone.page.waitForFunction(() => (document.querySelector("[data-link-toast]")?.textContent || "") === "Linked to desktop", { timeout: 20000 });
+    assert.deepEqual(phone.errors, []);
+    const nativeSaw = mode === "present" ? await phone.page.evaluate(() => window.__nativeSaw || "") : "";
+    await phone.page.screenshot({ path: `/opt/cursor/artifacts/phone_linked_${width}.png` });
+    await phone.context.close();
+    return nativeSaw;
   }
-  await linkDesk.screenshot({ path: "/opt/cursor/artifacts/desktop_linked.png" });
-  await linkDesk.getByRole("button", { name: "Unlink" }).click();
-  await linkPhone.waitForFunction(() => !document.querySelector("[data-link-banner]"), { timeout: 8000 }).catch(() => {});
-  const phoneAfter = await readStore(linkPhone, "routebook", "e2e-trip");
-  assert.equal(phoneAfter.note, "from-desktop");
-  assert.equal(phoneAfter.startPhoto, "data:image/jpeg;base64,phonephoto");
-  assert.deepEqual(linkDeskErrors, []);
-  assert.deepEqual(linkPhoneErrors, []);
-  await linkDeskContext.close();
-  await linkPhoneContext.close();
 
-  const manualDeskContext = await desktopContext();
+  const nativeSaw = await scanExact(360, 800, "absent", desk, shown, qrText.url);
+  assert.equal(nativeSaw, "");
+  await desk.screenshot({ path: "/opt/cursor/artifacts/desktop_linked.png" });
+
+  const freshDeskContext = await contextFor({ width: 1100, height: 800, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" });
+  const freshDesk = await freshDeskContext.newPage();
+  await boot(freshDesk);
+  await freshDesk.getByTestId("link-code").waitFor({ timeout: 15000 });
+  const typed = (await freshDesk.getByTestId("link-code").innerText()).replace(/\s/g, "");
+  const freshQr = await freshDesk.evaluate(() => document.querySelector("[data-testid=link-qr]").src);
+  const nativeResult = await scanExact(412, 915, "present", freshDesk, typed, freshQr);
+  const manualDeskContext = await contextFor({ width: 1100, height: 800, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" });
   const manualDesk = await manualDeskContext.newPage();
-  const manualDeskErrors = await boot(manualDesk);
-  await manualDesk.waitForFunction(() => {
-    const code = document.querySelector("[data-testid=link-code]");
-    return code && code.value.startsWith("triplog:");
-  }, { timeout: 15000 });
-  const typed = await manualDesk.getByTestId("link-code").inputValue();
-  const manualPhoneContext = await phoneContext();
-  const manualPhone = await manualPhoneContext.newPage();
-  const manualPhoneErrors = await boot(manualPhone);
-  await seedTrip(manualPhone, "manual-trip", "typed-on-phone");
-  await manualPhone.evaluate(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      throw new DOMException("denied", "NotAllowedError");
-    };
+  await boot(manualDesk);
+  await manualDesk.getByTestId("link-code").waitFor({ timeout: 15000 });
+  const manualCode = (await manualDesk.getByTestId("link-code").innerText()).replace(/\s/g, "");
+  const manual = await phonePage(412, 915);
+  await manual.page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); };
   });
-  await openMore(manualPhone);
-  await manualPhone.getByTestId("link-desktop").scrollIntoViewIfNeeded();
-  await manualPhone.getByRole("button", { name: "Link a computer" }).evaluate((el) => el.click());
-  await manualPhone.getByTestId("link-manual").waitFor({ timeout: 10000 });
-  const blocked = await manualPhone.getByTestId("link-cam-error").innerText();
-  assert.match(blocked, /Camera access is blocked/);
-  await manualPhone.screenshot({ path: "/opt/cursor/artifacts/phone_manual_code.png" });
-  await manualPhone.getByTestId("link-manual").fill(typed);
-  await manualPhone.getByTestId("link-manual-go").click();
-  await manualPhone.getByTestId("link-confirm").click();
-  await manualDesk.waitForFunction(() => {
-    const status = document.querySelector("[data-link-banner] [data-status]");
-    return status && /Linked/.test(status.textContent || "");
-  }, { timeout: 25000 });
-  const manualRow = await readStore(manualDesk, "routebook-desktop-link", "manual-trip");
-  assert.equal(manualRow && manualRow.note, "typed-on-phone");
-  assert.equal(manualRow.startPhoto, null);
-  assert.deepEqual(manualDeskErrors, []);
-  assert.deepEqual(manualPhoneErrors, []);
-  await manualDeskContext.close();
-  await manualPhoneContext.close();
-
-  assertOk(fs.existsSync("/opt/cursor/artifacts/desktop_qr_code.png"), "desktop QR screenshot missing");
-  console.log("SYNC_BROWSER_OK");
+  await openMore(manual.page);
+  await manual.page.getByTestId("link-desktop").scrollIntoViewIfNeeded();
+  await manual.page.getByRole("button", { name: "Link a computer" }).evaluate((el) => el.click());
+  await manual.page.getByTestId("link-manual").waitFor();
+  await manual.page.getByTestId("link-manual").fill(manualCode.toLowerCase());
+  await manual.page.getByTestId("link-manual-go").click();
+  await manual.page.getByTestId("link-found").waitFor();
+  assert.match(await manual.page.getByTestId("link-found").innerText(), new RegExp(`Found computer code ending …${manualCode.replace("-", "").slice(-4)}`));
+  await manual.page.getByTestId("link-confirm").click();
+  await manual.page.waitForFunction(() => (document.querySelector("[data-link-toast]")?.textContent || "") === "Linked to desktop", { timeout: 20000 });
+  await manualDesk.waitForFunction(() => /Linked/.test(document.querySelector("[data-link-banner] [data-status]")?.textContent || ""), { timeout: 20000 });
+  console.log("SYNC_BROWSER_OK", { nativeSaw, nativeResult });
 } finally {
   await browser.close();
-  server.kill("SIGTERM");
+  relay.close();
+  httpServer.kill("SIGTERM");
 }

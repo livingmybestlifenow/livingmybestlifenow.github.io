@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   chooseRecord, chooseRelay, chunkText, collectChunk, decodeLink, encodeLink,
-  formatRefreshCountdown, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
-  randomKey, randomRoom, recordTime, refreshDelay, relayWebSocket, sealMessage,
+  encodePairingQr, formatPairCode, formatRefreshCountdown, importLinkKey, isDesktopClient,
+  keepPhonePhotos, normalizePairCode, openMessage, parsePairing, randomKey, randomPairCode,
+  randomRoom, recordTime, refreshDelay, relayWebSocket, roomFromCode, sealMessage,
   shouldDelete, stripPhotos, tripsToCsv, ROOM_TTL_MS as CLIENT_ROOM_TTL_MS,
 } from "../routebook/sync-protocol.js";
+import { beginSpake, bytesToHex, spake2Fixture } from "../routebook/sync-pake.js";
 import { roomFresh, signalAllowed, ROOM_TTL_MS } from "../triplog-relay/src/protocol.js";
 
 test("the relay only forwards session descriptions and ice candidates", () => {
@@ -16,6 +18,10 @@ test("the relay only forwards session descriptions and ice candidates", () => {
   assert.equal(signalAllowed(JSON.stringify({ t: "answer", sdp: "v=0" })), true);
   assert.equal(signalAllowed(JSON.stringify({ t: "ice", candidate: { candidate: "a 1 udp", sdpMid: "0" } })), true);
   assert.equal(signalAllowed(JSON.stringify({ t: "ice", candidate: null })), true);
+  assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "A".repeat(88) })), true);
+  assert.equal(signalAllowed(JSON.stringify({ t: "mac", m: "B".repeat(43) })), true);
+  assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "short" })), false);
+  assert.equal(signalAllowed(JSON.stringify({ t: "pake", p: "A".repeat(88), extra: 1 })), false);
   assert.equal(signalAllowed(JSON.stringify({ kind: "snapshot", entries: [{ id: "trip" }] })), false);
   assert.equal(signalAllowed("not json"), false);
   assert.equal(signalAllowed(JSON.stringify({ t: "offer", sdp: "v=0", extra: 1 })), false);
@@ -43,6 +49,46 @@ test("a link code carries the room, the relay, and the encryption key", () => {
   assert.equal(refreshDelay(3000), 3000);
   assert.equal(formatRefreshCountdown(61000), "Refreshes in 1:01");
   assert.equal(formatRefreshCountdown(0), "Refreshes in 0:00");
+});
+
+test("a short pairing code replaces the long key, and an old code is refused", async () => {
+  const code = randomPairCode();
+  assert.equal(code.length, 6);
+  assert.equal(formatPairCode(` ${code.slice(0, 3).toLowerCase()}-${code.slice(3)} `), formatPairCode(code));
+  assert.equal(normalizePairCode("K7P-4QX"), "K7P4QX");
+  assert.equal(normalizePairCode("K7P-0QX"), "");
+  const exp = Date.now() + 60_000;
+  const qr = encodePairingQr(code, exp);
+  assert.equal(parsePairing(qr, exp - 1).code, normalizePairCode(code));
+  assert.equal(parsePairing(qr, exp + 1).reason, "expired");
+  assert.equal(parsePairing("triplog:abc.not-a-key").reason, "old");
+  const old = encodeLink(randomRoom(), randomKey(), "wss://triplog-relay.example.workers.dev");
+  assert.equal(parsePairing(old).reason, "old");
+  assert.equal(await roomFromCode(code), await roomFromCode(formatPairCode(code)));
+  assert.notEqual(await roomFromCode(code), await roomFromCode("ZZZZZZ"));
+});
+
+test("SPAKE2 matches the RFC vector and a wrong code does not", async () => {
+  const got = await spake2Fixture({
+    w: 0x2ee57912099d31560b3a44b1184b9b4866e904c49d12ac5042c97dca461b1a5fn,
+    x: 0x43dd0fd7215bdcb482879fca3220c6a968e66d70b1356cac18bb26c84a78d729n,
+    y: 0xdcb60106f276b02606d8ef0a328c02e4b629f84f89786af5befb0bc75b6e66ben,
+    idA: "server",
+    idB: "client",
+  });
+  assert.equal(bytesToHex(got.pA), "04a56fa807caaa53a4d28dbb9853b9815c61a411118a6fe516a8798434751470f9010153ac33d0d5f2047ffdb1a3e42c9b4e6be662766e1eeb4116988ede5f912c");
+  assert.equal(bytesToHex(got.K), "0412af7e89717850671913e6b469ace67bd90a4df8ce45c2af19010175e37eed69f75897996d539356e2fa6a406d528501f907e04d97515fbe83db277b715d3325");
+  assert.equal(bytesToHex(got.macA), "58ad4aa88e0b60d5061eb6b5dd93e80d9c4f00d127c65b3b35b1b5281fee38f0");
+  const desk = await beginSpake("desktop", "K7P4QX");
+  const phone = await beginSpake("phone", "K7P4QX");
+  const wrong = await beginSpake("phone", "K7P4QY");
+  const fromDesk = await desk.finish(phone.point);
+  const fromPhone = await phone.finish(desk.point);
+  const fromWrong = await wrong.finish(desk.point);
+  assert.equal(fromDesk.matches(fromPhone.confirm), true);
+  assert.equal(fromPhone.matches(fromDesk.confirm), true);
+  assert.equal(fromDesk.matches(fromWrong.confirm), false);
+  assert.deepEqual(fromDesk.aes, fromPhone.aes);
 });
 
 test("payloads are sealed with the QR key", async () => {

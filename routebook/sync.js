@@ -6,13 +6,18 @@ import { PREF_WHITELIST } from "/routebook/backups.js";
 import { stopMediaStream } from "/routebook/capture-policy.js";
 import {
   DESKTOP_DB, DISCONNECT_TEXT, WIFI_TEXT, STUN_URL, STORES, ROOM_TTL_MS,
-  chooseRelay, chunkText, collectChunk, chooseRecord, decodeLink, encodeLink,
-  formatRefreshCountdown, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
-  randomKey, randomRoom, recordTime, refreshDelay, relayWebSocket, sealMessage,
-  shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
+  chunkText, collectChunk, chooseRecord, formatPairCode, formatRefreshCountdown,
+  encodePairingQr, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
+  parsePairing, randomPairCode, recordTime, refreshDelay, relayWebSocket,
+  roomFromCode, sealMessage, shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
 } from "/routebook/sync-protocol.js";
+import { beginSpake } from "/routebook/sync-pake.js";
 
 const PHONE_STEPS = "On your phone, open TripLog → More → Link a computer → scan this code.";
+const REACH_TEXT = "Couldn't reach the computer. Make sure both are on the same Wi-Fi and try again.";
+const OLD_CODE_TEXT = "That code is from an older TripLog. Ask the computer for a new code.";
+const EXPIRED_CODE_TEXT = "That code expired. Look at the computer for a new one.";
+const MISMATCH_TEXT = "That code didn't match. Look at the computer for a new one.";
 
 const ICE = { iceServers: [{ urls: STUN_URL }] };
 const session = {
@@ -34,6 +39,11 @@ const session = {
   localSdp: "",
   born: 0,
   qrView: null,
+  macTimer: 0,
+  linkTimer: 0,
+  pointTimer: 0,
+  wantToast: false,
+  pairCode: "",
   lastPeer: 0,
   hideTimer: 0,
   reload: 0,
@@ -56,11 +66,58 @@ function linkedName() {
   return window.routebookDbName === DESKTOP_DB;
 }
 
+function showToast(text) {
+  let toast = document.querySelector("[data-link-toast]");
+  if (!text) {
+    toast?.remove();
+    return;
+  }
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "link-toast";
+    toast.dataset.linkToast = "";
+    toast.dataset.testid = "link-toast";
+    toast.setAttribute("role", "status");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+}
+
 function setStatus(text) {
   session.status = text || "";
   paint();
   const banner = document.querySelector("[data-link-banner] [data-status]");
   if (banner) banner.textContent = session.status;
+  if (!text) {
+    session.wantToast = false;
+    showToast("");
+    return;
+  }
+  if (session.role === "phone" || session.wantToast) showToast(text);
+}
+
+function activeRelay() {
+  const host = location.hostname;
+  if ((host === "localhost" || host === "127.0.0.1") && typeof window.__TRIPLOG_RELAY_URL === "string") {
+    const raw = window.__TRIPLOG_RELAY_URL.trim();
+    if (/^wss?:\/\//.test(raw)) return raw;
+  }
+  return RELAY_URL;
+}
+
+function linkWaitMs() {
+  const host = location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    const override = window.__TRIPLOG_LINK_WAIT_MS;
+    if (typeof override === "number" && override >= 500 && override <= 20000) return override;
+  }
+  return 20000;
+}
+
+function pairingMessage(parsed) {
+  if (parsed?.reason === "old") return OLD_CODE_TEXT;
+  if (parsed?.reason === "expired") return EXPIRED_CODE_TEXT;
+  return "That code is not a TripLog computer link.";
 }
 
 function paintBanner() {
@@ -117,7 +174,7 @@ function paint() {
 
 function dialogShell(title, body) {
   const dialog = document.createElement("dialog");
-  dialog.className = "w-[min(28rem,calc(100vw-2rem))] rounded-3xl border border-line bg-panel p-5 text-cream";
+  dialog.className = "triplog-dialog rounded-3xl border border-line bg-panel p-5 text-cream";
   dialog.innerHTML = `<h2 class="text-xl font-semibold">${title}</h2><div class="mt-3">${body}</div><button type="button" class="mt-4 min-h-12 w-full rounded-2xl border border-line font-semibold" data-cancel>Cancel</button>`;
   document.body.appendChild(dialog);
   const close = () => { dialog.close(); dialog.remove(); };
@@ -366,7 +423,13 @@ function closePeer() {
   stopTimers();
   stopRepeat();
   window.clearInterval(session.roomTimer);
+  window.clearTimeout(session.macTimer);
+  window.clearTimeout(session.linkTimer);
+  window.clearInterval(session.pointTimer);
   session.roomTimer = 0;
+  session.macTimer = 0;
+  session.linkTimer = 0;
+  session.pointTimer = 0;
   const ws = session.ws;
   session.ws = null;
   try { session.channel?.close(); } catch { /* closed */ }
@@ -402,7 +465,7 @@ function bindChannel(channel, role, key) {
         remember(snapshot);
         await send(snapshot);
         startTimers(true);
-        setStatus("Linked to desktop.");
+        setStatus("Linked to desktop");
       }).catch((err) => setStatus(err.message));
     } else {
       startTimers(false);
@@ -454,7 +517,7 @@ function wirePeer(pc, ws, role) {
   };
   pc.onconnectionstatechange = () => {
     if (session.pc !== pc) return;
-    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") setStatus(WIFI_TEXT);
+    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") setStatus(role === "phone" ? REACH_TEXT : WIFI_TEXT);
   };
   ws.onmessage = async (event) => {
     if (session.pc !== pc) return;
@@ -493,7 +556,8 @@ function wirePeer(pc, ws, role) {
 }
 
 function connectSocket(room, role, relay) {
-  const url = relayWebSocket(relay || RELAY_URL, room);
+  const url = relayWebSocket(relay || activeRelay(), room);
+  const failText = role === "phone" ? REACH_TEXT : WIFI_TEXT;
   if (!url) return Promise.reject(new Error("The desktop link is not set up on this copy of TripLog yet."));
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
@@ -503,7 +567,7 @@ function connectSocket(room, role, relay) {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
-      reject(new Error(WIFI_TEXT));
+      reject(new Error(failText));
     };
     timer = window.setTimeout(() => { try { ws.close(); } catch { /* closing */ } fail(); }, 20000);
     ws.onerror = () => fail();
@@ -515,7 +579,7 @@ function connectSocket(room, role, relay) {
     };
     ws.onclose = () => {
       if (!settled) fail();
-      else if (session.ws === ws && !session.channel) setStatus(WIFI_TEXT);
+      else if (session.ws === ws && !session.channel) setStatus(failText);
     };
     session.ws = ws;
     session.role = role;
@@ -527,15 +591,16 @@ function showQrError(view, err) {
   if (el) el.textContent = err && err.message ? err.message : "";
 }
 
-function paintQr(view, text) {
+function paintQr(view, text, code) {
   const img = view.dialog.querySelector("[data-testid=link-qr]");
   if (img) {
     img.src = qrUrl(text);
     img.alt = "QR code to link this computer";
   }
-  const code = view.dialog.querySelector("[data-testid=link-code]");
-  if (code) code.value = text;
-  view.dialog.dataset.code = text;
+  const shown = formatPairCode(code);
+  const label = view.dialog.querySelector("[data-testid=link-code]");
+  if (label) label.textContent = shown;
+  view.dialog.dataset.code = shown;
 }
 
 function startCountdown(view, gen) {
@@ -556,23 +621,50 @@ function startCountdown(view, gen) {
   session.roomTimer = window.setInterval(tick, 250);
 }
 
-async function startDesktopRoom(view, gen) {
-  const room = randomRoom();
-  const keyBytes = randomKey();
-  const text = encodeLink(room, keyBytes, RELAY_URL);
-  const key = await importLinkKey(keyBytes);
+function burnPairing(view, gen) {
   if (gen !== session.generation || session.qrView !== view) return;
-  session.key = key;
+  session.burnNote = "That code didn't match. A new code is ready.";
+  void rotateDesktopRoom(view);
+}
+
+async function startDesktopChannel(view, gen, ws) {
+  const pc = new RTCPeerConnection(ICE);
+  session.pc = pc;
+  const channel = pc.createDataChannel("triplog");
+  bindChannel(channel, "desktop", session.key);
+  wirePeer(pc, ws, "desktop");
+  const offer = await pc.createOffer();
+  if (gen !== session.generation || session.pc !== pc) {
+    try { pc.close(); } catch { /* replaced */ }
+    return;
+  }
+  await pc.setLocalDescription(offer);
+  session.localSdp = pc.localDescription?.sdp || "";
+  sendOfferBurst(ws);
+  setStatus("Waiting for the phone to scan the code.");
+}
+
+async function startDesktopRoom(view, gen) {
+  const code = randomPairCode();
+  const room = await roomFromCode(code);
+  const expiresAt = Date.now() + lifetimeMs();
+  const text = encodePairingQr(code, expiresAt);
+  const spake = await beginSpake("desktop", code);
+  if (gen !== session.generation || session.qrView !== view) return;
+  session.pairCode = code;
+  session.key = null;
   session.born = Date.now();
   session.answered = false;
   session.candidates = [];
   session.localSdp = "";
-  paintQr(view, text);
-  showQrError(view, { message: "" });
+  session.pakeUsed = false;
+  paintQr(view, text, code);
+  showQrError(view, { message: session.burnNote || "" });
+  session.burnNote = "";
   startCountdown(view, gen);
   let ws;
   try {
-    ws = await connectSocket(room, "desktop", RELAY_URL);
+    ws = await connectSocket(room, "desktop", activeRelay());
   } catch (err) {
     if (gen === session.generation && session.qrView === view) showQrError(view, err);
     return;
@@ -582,27 +674,64 @@ async function startDesktopRoom(view, gen) {
     if (session.ws === ws) session.ws = null;
     return;
   }
-  const pc = new RTCPeerConnection(ICE);
-  session.pc = pc;
-  const channel = pc.createDataChannel("triplog");
-  bindChannel(channel, "desktop", key);
-  wirePeer(pc, ws, "desktop");
-  try {
-    const offer = await pc.createOffer();
-    if (gen !== session.generation || session.pc !== pc) {
-      try { pc.close(); } catch { /* replaced */ }
-      try { ws.close(); } catch { /* replaced */ }
+  let step = null;
+  const sendPake = () => {
+    if (session.key || !session.ws || session.ws.readyState !== WebSocket.OPEN) return;
+    session.ws.send(JSON.stringify({ t: "pake", p: spake.point }));
+  };
+  const sendMac = () => {
+    if (!step || session.key || !session.ws || session.ws.readyState !== WebSocket.OPEN) return;
+    session.ws.send(JSON.stringify({ t: "mac", m: step.confirm }));
+  };
+  sendPake();
+  stopRepeat();
+  session.offerTimer = window.setInterval(() => {
+    if (session.key) {
+      sendOfferBurst(session.ws);
       return;
     }
-    await pc.setLocalDescription(offer);
-    session.localSdp = pc.localDescription?.sdp || "";
-    sendOfferBurst(ws);
-    stopRepeat();
-    session.offerTimer = window.setInterval(() => sendOfferBurst(session.ws), 1000);
-    setStatus("Waiting for the phone to scan the code.");
-  } catch (err) {
-    if (gen === session.generation) showQrError(view, err);
-  }
+    // Keep sending the blinded point until the phone has answered. The relay
+    // does not remember it, and the phone cannot confirm without it.
+    sendPake();
+    if (step) sendMac();
+  }, 400);
+  ws.addEventListener("message", (event) => {
+    void (async () => {
+      if (gen !== session.generation || session.ws !== ws) return;
+      let message;
+      try { message = JSON.parse(event.data); } catch { return; }
+      if (!message) return;
+      if (message.t === "pake" && !session.pakeUsed) {
+        session.pakeUsed = true;
+        try {
+          step = await spake.finish(message.p);
+        } catch {
+          burnPairing(view, gen);
+          return;
+        }
+        sendMac();
+        window.clearTimeout(session.macTimer);
+        session.macTimer = window.setTimeout(() => {
+          if (gen === session.generation && !session.key) burnPairing(view, gen);
+        }, 8000);
+        return;
+      }
+      if (message.t === "mac" && step && !session.key) {
+        window.clearTimeout(session.macTimer);
+        const ok = step.matches(message.m);
+        if (!ok) {
+          burnPairing(view, gen);
+          return;
+        }
+        try {
+          session.key = await importLinkKey(step.aes);
+          await startDesktopChannel(view, gen, ws);
+        } catch (err) {
+          if (gen === session.generation) showQrError(view, err);
+        }
+      }
+    })();
+  });
 }
 
 async function rotateDesktopRoom(view) {
@@ -627,7 +756,7 @@ async function rotateDesktopRoom(view) {
 }
 
 function qrDialogBody() {
-  return `<p class="text-sm leading-relaxed text-mist" data-testid="link-steps">${PHONE_STEPS}</p><p class="mt-2 text-sm text-mist">Photos stay on the phone. This computer does not keep a second log unless you ask it to.</p><img alt="QR code to link this computer" data-testid="link-qr" class="mx-auto mt-4 max-w-full bg-white p-2" style="width:min(20rem,100%);height:auto" /><p data-testid="link-countdown" class="mt-3 text-center text-sm font-semibold" role="status">Connecting…</p><button type="button" data-refresh data-testid="link-refresh" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold">New code</button><label class="mt-4 block text-sm text-mist">Can’t scan? Type this code on the phone.<textarea data-testid="link-code" readonly rows="3" class="mt-2 w-full rounded-2xl border border-line bg-ink p-2 text-xs" spellcheck="false"></textarea></label><p data-testid="link-error" class="mt-2 text-sm" role="status"></p>`;
+  return `<p class="text-sm leading-relaxed text-mist" data-testid="link-steps">${PHONE_STEPS}</p><p class="mt-2 text-sm text-mist">Photos stay on the phone. This computer does not keep a second log unless you ask it to.</p><img alt="QR code to link this computer" data-testid="link-qr" class="mx-auto mt-4 max-w-full bg-white p-2" style="width:min(20rem,100%);height:auto" /><p data-testid="link-countdown" class="mt-3 text-center text-sm font-semibold" role="status">Connecting…</p><button type="button" data-refresh data-testid="link-refresh" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold">New code</button><p class="mt-4 text-sm text-mist" data-testid="link-type-hint">Can't scan? Type this code on the phone: <span data-testid="link-code" class="link-code"></span></p><p data-testid="link-error" class="mt-2 text-sm" role="status"></p>`;
 }
 
 async function showDesktopQr() {
@@ -694,29 +823,64 @@ function cameraLinkMessage(err) {
   return (err && err.message) || "The camera could not be opened. Type the code instead.";
 }
 
-async function scanCode(video, stopped) {
+function frameHasDetail(image) {
+  const data = image?.data;
+  if (!data || data.length < 64) return false;
+  const base = data[0];
+  let samples = 0;
+  let differ = 0;
+  for (let i = 0; i < data.length; i += 64) {
+    samples += 1;
+    if (Math.abs(data[i] - base) > 18 || Math.abs(data[i + 1] - base) > 18 || Math.abs(data[i + 2] - base) > 18) differ += 1;
+  }
+  return samples > 8 && differ / samples > 0.04;
+}
+
+async function readFrameCode(detector, canvas, ctx) {
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  if (!frameHasDetail(image)) return "";
+  if (detector) {
+    try {
+      const codes = await detector.detect(canvas);
+      const raw = codes && codes[0] && codes[0].rawValue;
+      if (raw) return String(raw);
+    } catch { /* jsQR still looks at this frame */ }
+  }
+  if (typeof globalThis.jsQR === "function") {
+    const found = globalThis.jsQR(image.data, image.width, image.height);
+    if (found?.data) return String(found.data);
+  }
+  return "";
+}
+
+async function scanCode(video, stopped, onNote) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const detector = typeof BarcodeDetector === "function" ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
   const started = Date.now();
+  let last = "";
+  let hits = 0;
   while (Date.now() - started < 60000) {
-    if (stopped()) return "";
-    if (video.readyState >= 2 && ctx) {
-      const width = Math.min(640, video.videoWidth || 640);
-      const height = Math.max(1, Math.round((video.videoHeight || 480) * (width / (video.videoWidth || width))));
+    if (stopped()) return null;
+    if (video.readyState >= 2 && ctx && video.videoWidth > 0) {
+      const width = Math.min(640, video.videoWidth);
+      const height = Math.max(1, Math.round(video.videoHeight * (width / video.videoWidth)));
       canvas.width = width;
       canvas.height = height;
       ctx.drawImage(video, 0, 0, width, height);
-      if (detector) {
-        try {
-          const codes = await detector.detect(canvas);
-          if (codes[0]?.rawValue) return codes[0].rawValue;
-        } catch { /* the software decoder below still runs */ }
-      }
-      if (typeof globalThis.jsQR === "function") {
-        const image = ctx.getImageData(0, 0, width, height);
-        const found = globalThis.jsQR(image.data, image.width, image.height);
-        if (found?.data) return found.data;
+      const raw = await readFrameCode(detector, canvas, ctx);
+      const parsed = raw ? parsePairing(raw) : { ok: false, reason: "ignore" };
+      if (parsed.reason === "old" || parsed.reason === "expired") {
+        onNote(pairingMessage(parsed));
+        last = "";
+        hits = 0;
+      } else if (parsed.ok && parsed.expiresAt > Date.now()) {
+        if (raw === last) hits += 1;
+        else { last = raw; hits = 1; }
+        if (hits >= 2) return parsed;
+      } else {
+        last = "";
+        hits = 0;
       }
     }
     await new Promise((resolve) => window.setTimeout(resolve, 160));
@@ -735,7 +899,7 @@ function showManualEntry(view) {
 async function scanFromPhone() {
   let stream = null;
   let stopped = false;
-  const view = dialogShell("Link a computer", `<video data-testid="link-scan" class="w-full rounded-2xl bg-black" autoplay playsinline muted></video><p class="mt-2 text-sm text-mist" data-testid="link-scan-note">Point the camera at the code on the computer. The camera turns off as soon as the code is read.</p><p data-testid="link-cam-error" class="mt-2 text-sm" role="status"></p><button type="button" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold" data-type data-testid="link-type">Type the code instead</button><form data-manual hidden class="mt-3"><label class="block text-sm text-mist">Paste or type the code<textarea data-testid="link-manual" rows="3" class="mt-2 w-full rounded-2xl border border-line bg-ink p-2 text-sm" autocomplete="off" spellcheck="false"></textarea></label><button type="submit" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-testid="link-manual-go">Use this code</button></form>`);
+  const view = dialogShell("Link a computer", `<div class="link-scan-stage"><video data-testid="link-scan" class="w-full rounded-2xl bg-black" autoplay playsinline muted></video><div class="link-scan-guide" data-testid="link-scan-guide"></div></div><p class="mt-2 text-sm text-mist" data-testid="link-scan-note">Point the camera at the code on the computer. The camera stays on until a TripLog code is read.</p><p data-testid="link-cam-error" class="mt-2 text-sm" role="status"></p><button type="button" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold" data-type data-testid="link-type">Type the code instead</button><form data-manual hidden class="mt-3"><label class="block text-sm text-mist">Type the code from the computer<input data-testid="link-manual" class="mt-2 w-full rounded-2xl border border-line bg-ink p-3 text-center text-2xl font-semibold" autocomplete="off" spellcheck="false" autocapitalize="characters" inputmode="text" /></label><button type="submit" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-testid="link-manual-go">Use this code</button></form>`);
   view.dialog.dataset.testid = "link-scan-dialog";
   const video = view.dialog.querySelector("video");
   const form = view.dialog.querySelector("[data-manual]");
@@ -746,10 +910,24 @@ async function scanFromPhone() {
     if (video) video.srcObject = null;
   };
   view.dialog.addEventListener("close", stopCamera);
-  const finish = async (text) => {
+  const note = view.dialog.querySelector("[data-testid=link-cam-error]");
+  const useParsed = async (parsed) => {
+    if (!parsed?.ok) {
+      if (note) note.textContent = pairingMessage(parsed);
+      return;
+    }
     stopCamera();
     if (view.dialog.isConnected) view.close();
-    await acceptScan(text);
+    const yes = await confirmLink(parsed.code);
+    if (!yes) return;
+    try {
+      await connectPhone(parsed.code);
+    } catch (err) {
+      session.wantToast = true;
+      const message = err && err.message ? err.message : REACH_TEXT;
+      showToast(message);
+      setStatus(message);
+    }
   };
   view.dialog.querySelector("[data-type]").onclick = () => {
     stopCamera();
@@ -758,12 +936,12 @@ async function scanFromPhone() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = view.dialog.querySelector("[data-testid=link-manual]").value;
-    if (!decodeLink(text)) {
-      const note = view.dialog.querySelector("[data-testid=link-cam-error]");
-      if (note) note.textContent = "That code is not a TripLog computer link.";
+    const parsed = parsePairing(text);
+    if (!parsed.ok) {
+      if (note) note.textContent = pairingMessage(parsed);
       return;
     }
-    void finish(text).catch((err) => setStatus(err.message || WIFI_TEXT));
+    void useParsed(parsed);
   });
   try {
     stream = await openLinkCamera();
@@ -774,21 +952,24 @@ async function scanFromPhone() {
     }
     video.srcObject = stream;
     await video.play();
-    const text = await scanCode(video, () => stopped || !view.dialog.isConnected);
-    if (!text) return;
-    await finish(text);
+    const parsed = await scanCode(video, () => stopped || !view.dialog.isConnected, (message) => {
+      if (note) note.textContent = message;
+    });
+    if (!parsed || stopped) return;
+    await useParsed(parsed);
   } catch (err) {
     if (stopped || !view.dialog.isConnected) return;
     stopCamera();
     showManualEntry(view);
-    const note = view.dialog.querySelector("[data-testid=link-cam-error]");
     if (note) note.textContent = cameraLinkMessage(err);
+    showToast(cameraLinkMessage(err));
   }
 }
 
-function confirmLink() {
+function confirmLink(code) {
+  const ending = formatPairCode(code).replace("-", "").slice(-4);
   return new Promise((resolve) => {
-    const view = dialogShell("Link this computer?", `<p class="text-sm leading-relaxed text-mist">Trips sync both ways while TripLog is open on both. Photos stay on this phone.</p><button type="button" class="mt-4 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-confirm data-testid="link-confirm">Link</button>`);
+    const view = dialogShell("Link this computer?", `<p class="text-sm leading-relaxed text-mist" data-testid="link-found">Found computer code ending …${ending}</p><p class="mt-2 text-sm leading-relaxed text-mist">Trips sync both ways while TripLog is open on both. Photos stay on this phone.</p><button type="button" class="mt-4 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-confirm data-testid="link-confirm">Link</button>`);
     let settled = false;
     const finish = (yes) => {
       if (settled) return;
@@ -803,20 +984,74 @@ function confirmLink() {
   });
 }
 
-async function acceptScan(text) {
-  const decoded = decodeLink(text);
-  if (!decoded) throw new Error("That code is not a TripLog computer link.");
-  const yes = await confirmLink();
-  if (!yes) return;
+async function connectPhone(code) {
+  session.wantToast = true;
+  showToast("Connecting to the computer…");
   closePeer();
-  const key = await importLinkKey(decoded.key);
-  const relay = chooseRelay(decoded.relay, RELAY_URL);
-  const ws = await connectSocket(decoded.room, "phone", relay);
-  const pc = new RTCPeerConnection(ICE);
-  session.pc = pc;
-  pc.ondatachannel = (event) => bindChannel(event.channel, "phone", key);
-  wirePeer(pc, ws, "phone");
+  session.wantToast = true;
+  const room = await roomFromCode(code);
+  const spake = await beginSpake("phone", code);
+  const ws = await connectSocket(room, "phone", activeRelay());
   setStatus("Connecting to the computer…");
+  let step = null;
+  let queuedMac = "";
+  let finished = false;
+  const giveUp = (text) => {
+    if (finished) return;
+    finished = true;
+    window.clearInterval(session.pointTimer);
+    window.clearTimeout(session.linkTimer);
+    closePeer();
+    session.wantToast = true;
+    showToast(text);
+    setStatus(text);
+  };
+  session.linkTimer = window.setTimeout(() => {
+    if (session.channel && session.channel.readyState === "open") return;
+    giveUp(REACH_TEXT);
+  }, linkWaitMs());
+  const sendPoint = () => {
+    if (!session.ws || session.ws.readyState !== WebSocket.OPEN) return;
+    if (!step) session.ws.send(JSON.stringify({ t: "pake", p: spake.point }));
+    else if (!session.channel) session.ws.send(JSON.stringify({ t: "mac", m: step.confirm }));
+  };
+  sendPoint();
+  session.pointTimer = window.setInterval(sendPoint, 1000);
+  ws.addEventListener("message", (event) => {
+    void (async () => {
+      if (finished || session.ws !== ws) return;
+      let message;
+      try { message = JSON.parse(event.data); } catch { return; }
+      if (!message) return;
+      try {
+        if (message.t === "pake" && !step) {
+          step = await spake.finish(message.p);
+          if (queuedMac) await takeMac(queuedMac);
+          return;
+        }
+        if (message.t === "mac") {
+          if (!step) queuedMac = message.m;
+          else await takeMac(message.m);
+        }
+      } catch (err) {
+        giveUp(err && err.message ? err.message : MISMATCH_TEXT);
+      }
+    })();
+  });
+  async function takeMac(mac) {
+    if (!step || session.key || finished) return;
+    if (!step.matches(mac)) throw new Error(MISMATCH_TEXT);
+    session.key = await importLinkKey(step.aes);
+    sendPoint();
+    const pc = new RTCPeerConnection(ICE);
+    session.pc = pc;
+    pc.ondatachannel = (event) => {
+      bindChannel(event.channel, "phone", session.key);
+      window.clearTimeout(session.linkTimer);
+      window.clearInterval(session.pointTimer);
+    };
+    wirePeer(pc, ws, "phone");
+  }
 }
 
 async function unlink(tellPeer = true) {
