@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  chooseRecord, chunkText, collectChunk, decodeLink, encodeLink, importLinkKey,
-  isDesktopClient, keepPhonePhotos, openMessage, randomKey, randomRoom, recordTime,
-  relayWebSocket, sealMessage, shouldDelete, stripPhotos, tripsToCsv,
+  chooseRecord, chooseRelay, chunkText, collectChunk, decodeLink, encodeLink,
+  formatRefreshCountdown, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
+  randomKey, randomRoom, recordTime, refreshDelay, relayWebSocket, sealMessage,
+  shouldDelete, stripPhotos, tripsToCsv, ROOM_TTL_MS as CLIENT_ROOM_TTL_MS,
 } from "../routebook/sync-protocol.js";
 import { roomFresh, signalAllowed, ROOM_TTL_MS } from "../triplog-relay/src/protocol.js";
 
@@ -20,17 +21,28 @@ test("the relay only forwards session descriptions and ice candidates", () => {
   assert.equal(signalAllowed(JSON.stringify({ t: "offer", sdp: "v=0", extra: 1 })), false);
 });
 
-test("a link code carries the room and the encryption key", () => {
+test("a link code carries the room, the relay, and the encryption key", () => {
+  assert.equal(CLIENT_ROOM_TTL_MS, ROOM_TTL_MS);
   const room = randomRoom();
   const key = randomKey();
-  const text = encodeLink(room, key);
+  const relay = "wss://triplog-relay.example.workers.dev";
+  const text = encodeLink(room, key, relay);
   const decoded = decodeLink(text);
   assert.equal(decoded.room, room);
   assert.deepEqual(decoded.key, key);
+  assert.equal(decoded.relay, relay);
+  assert.equal(decodeLink(encodeLink(room, key)).relay, "");
   assert.equal(decodeLink("https://example.test"), null);
+  assert.equal(chooseRelay(decoded.relay, relay), relay);
+  assert.equal(chooseRelay("wss://evil.example", relay), relay);
+  assert.equal(chooseRelay("ws://127.0.0.1:8799", relay), "ws://127.0.0.1:8799");
   assert.equal(relayWebSocket("wss://triplog-relay.example.workers.dev", room), `wss://triplog-relay.example.workers.dev/room/${room}`);
   assert.equal(relayWebSocket("https://triplog-relay.example.workers.dev/", room), `wss://triplog-relay.example.workers.dev/room/${room}`);
   assert.equal(relayWebSocket("", room), "");
+  assert.equal(refreshDelay(ROOM_TTL_MS), ROOM_TTL_MS - 5000);
+  assert.equal(refreshDelay(3000), 3000);
+  assert.equal(formatRefreshCountdown(61000), "Refreshes in 1:01");
+  assert.equal(formatRefreshCountdown(0), "Refreshes in 0:00");
 });
 
 test("payloads are sealed with the QR key", async () => {
@@ -85,6 +97,11 @@ test("desktop csv uses the same columns as the phone export", () => {
   assert.match(csv, /112\.5/);
   assert.match(csv, /Business/);
   assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", width: 1280, maxTouchPoints: 0 }), true);
+  assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", width: 640, maxTouchPoints: 0 }), true);
+  assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (X11; Linux x86_64)", width: 500, maxTouchPoints: 0 }), true);
+  assert.equal(isDesktopClient({ userAgent: "", width: 1024, maxTouchPoints: 0 }), true);
+  assert.equal(isDesktopClient({ userAgent: "", width: 640, maxTouchPoints: 0 }), false);
   assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (Linux; Android 14)", width: 1280, maxTouchPoints: 5 }), false);
   assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)", width: 390, maxTouchPoints: 5 }), false);
+  assert.equal(isDesktopClient({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", width: 1024, maxTouchPoints: 5 }), false);
 });

@@ -33,4 +33,4 @@ A room accepts two WebSocket connections and lives for four minutes. Nothing is 
 
 4. The app's content security policy already allows `https://*.workers.dev`, `wss://*.workers.dev`, and `stun:`. A custom hostname has to be added to `connect-src` in both `routebook/index.html` and `routebook/200.html`.
 
-5. Ship the site with the new `RELAY_URL`. Open TripLog on desktop Chrome and on the phone, then use More → Link a desktop.
+5. Ship the site with the new `RELAY_URL`. Open TripLog on the computer. It shows a QR code. On the phone, use More → Link a computer and scan that code.

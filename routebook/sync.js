@@ -1,14 +1,18 @@
-// Desktop link. The phone keeps IndexedDB "routebook". A computer keeps a
-// separate copy and talks to the phone over an encrypted data channel.
+// Desktop link, WhatsApp Web style. The computer shows a QR code and waits.
+// The phone scans it, keeps IndexedDB "routebook", and is the source of truth.
+// The computer keeps a separate copy and talks over an encrypted data channel.
 import { RELAY_URL } from "/routebook/sync-config.js";
 import { PREF_WHITELIST } from "/routebook/backups.js";
 import { stopMediaStream } from "/routebook/capture-policy.js";
 import {
-  DESKTOP_DB, DISCONNECT_TEXT, WIFI_TEXT, STUN_URL, STORES,
-  chunkText, collectChunk, chooseRecord, decodeLink, encodeLink, importLinkKey,
-  isDesktopClient, keepPhonePhotos, openMessage, randomKey, randomRoom, recordTime,
-  relayWebSocket, sealMessage, shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
+  DESKTOP_DB, DISCONNECT_TEXT, WIFI_TEXT, STUN_URL, STORES, ROOM_TTL_MS,
+  chooseRelay, chunkText, collectChunk, chooseRecord, decodeLink, encodeLink,
+  formatRefreshCountdown, importLinkKey, isDesktopClient, keepPhonePhotos, openMessage,
+  randomKey, randomRoom, recordTime, refreshDelay, relayWebSocket, sealMessage,
+  shouldDelete, snapshotFrom, stripPhotos, tripsToCsv,
 } from "/routebook/sync-protocol.js";
+
+const PHONE_STEPS = "On your phone, open TripLog → More → Link a computer → scan this code.";
 
 const ICE = { iceServers: [{ urls: STUN_URL }] };
 const session = {
@@ -22,6 +26,14 @@ const session = {
   chunks: new Map(),
   poll: 0,
   ping: 0,
+  offerTimer: 0,
+  roomTimer: 0,
+  generation: 0,
+  answered: false,
+  candidates: [],
+  localSdp: "",
+  born: 0,
+  qrView: null,
   lastPeer: 0,
   hideTimer: 0,
   reload: 0,
@@ -90,7 +102,12 @@ function paint() {
     return;
   }
   const desktop = desktopNow();
-  mount.innerHTML = `<section class="mt-4 border-t border-line pt-4" data-testid="link-desktop"><h3 class="text-lg font-semibold">Link a desktop</h3><p class="mt-1 text-sm leading-relaxed text-mist">${desktop ? "Show a QR code on this computer. Scan it with the phone that has the mileage log. Photos stay on the phone." : "Scan the QR code on your computer. The phone keeps the log, and this link updates both sides while both are open. Photos stay on the phone."}</p><button type="button" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-open>${desktop ? "Show QR code" : "Scan QR code"}</button><p data-note class="mt-2 text-sm text-mist" role="status"></p></section>`;
+  const heading = desktop ? "Link to phone" : "Link a computer";
+  const copy = desktop
+    ? "This computer shows a QR code. The phone that has the mileage log scans it. Photos stay on the phone."
+    : "Scan the QR code on your computer. The phone keeps the log, and this link updates both sides while both are open. Photos stay on the phone.";
+  const button = desktop ? "Show QR code" : "Link a computer";
+  mount.innerHTML = `<section class="mt-4 border-t border-line pt-4" data-testid="link-desktop"><h3 class="text-lg font-semibold">${heading}</h3><p class="mt-1 text-sm leading-relaxed text-mist">${copy}</p><button type="button" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-open>${button}</button><p data-note class="mt-2 text-sm text-mist" role="status"></p></section>`;
   const note = mount.querySelector("[data-note]");
   mount.querySelector("[data-open]").onclick = () => {
     const run = desktop ? showDesktopQr() : scanFromPhone();
@@ -116,7 +133,26 @@ function qrUrl(text) {
   const code = maker(0, "M");
   code.addData(text);
   code.make();
-  return code.createDataURL(6, 0);
+  return code.createDataURL(8);
+}
+
+function lifetimeMs() {
+  const host = location.hostname;
+  if (host !== "localhost" && host !== "127.0.0.1") return ROOM_TTL_MS;
+  const override = window.__TRIPLOG_ROOM_TTL_MS;
+  if (typeof override === "number" && override >= 1500 && override <= ROOM_TTL_MS) return override;
+  return ROOM_TTL_MS;
+}
+
+function stopRepeat() {
+  window.clearInterval(session.offerTimer);
+  session.offerTimer = 0;
+}
+
+function guideBlocking() {
+  const root = document.querySelector(".guide-root");
+  if (!root || root.hidden) return false;
+  return Boolean(root.querySelector("[data-testid=guide-sheet]"));
 }
 
 async function readLog() {
@@ -326,15 +362,24 @@ async function heartbeat() {
 }
 
 function closePeer() {
+  session.generation += 1;
   stopTimers();
+  stopRepeat();
+  window.clearInterval(session.roomTimer);
+  session.roomTimer = 0;
+  const ws = session.ws;
+  session.ws = null;
   try { session.channel?.close(); } catch { /* closed */ }
   try { session.pc?.close(); } catch { /* closed */ }
-  try { session.ws?.close(); } catch { /* closed */ }
+  try { ws?.close(); } catch { /* closed */ }
   session.channel = null;
   session.pc = null;
-  session.ws = null;
   session.key = null;
   session.role = "";
+  session.answered = false;
+  session.candidates = [];
+  session.localSdp = "";
+  session.born = 0;
 }
 
 function bindChannel(channel, role, key) {
@@ -343,6 +388,7 @@ function bindChannel(channel, role, key) {
   session.key = key;
   channel.onmessage = (event) => { void onChannelData(event.data).catch(() => setStatus("A sync message could not be read.")); };
   channel.onclose = () => {
+    if (session.channel !== channel) return;
     stopTimers();
     session.channel = null;
     session.role = "";
@@ -366,11 +412,32 @@ function bindChannel(channel, role, key) {
   };
   channel.onopen = opened;
   if (channel.readyState === "open") opened();
+  if (role === "desktop") {
+    const markLinked = () => {
+      if (session.channel !== channel || channel.readyState !== "open") return;
+      stopRepeat();
+      window.clearInterval(session.roomTimer);
+      session.roomTimer = 0;
+      session.answered = true;
+      const countdown = session.qrView?.dialog.querySelector("[data-testid=link-countdown]");
+      if (countdown) countdown.textContent = "Linked. You can close this window.";
+    };
+    channel.addEventListener("open", markLinked);
+    if (channel.readyState === "open") markLinked();
+  }
+}
+
+function sendOfferBurst(ws) {
+  if (!ws || ws.readyState !== WebSocket.OPEN || session.answered || !session.localSdp) return;
+  ws.send(JSON.stringify({ t: "offer", sdp: session.localSdp }));
+  for (const candidate of session.candidates) ws.send(JSON.stringify({ t: "ice", candidate }));
 }
 
 function wirePeer(pc, ws, role) {
   const pending = [];
   let remote = false;
+  let answered = false;
+  let answering = false;
   const flush = async () => {
     if (!remote) return;
     while (pending.length) {
@@ -379,27 +446,45 @@ function wirePeer(pc, ws, role) {
     }
   };
   pc.onicecandidate = (event) => {
-    if (!event.candidate || ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ t: "ice", candidate: event.candidate.toJSON() }));
+    if (!event.candidate) return;
+    const json = event.candidate.toJSON();
+    if (role === "desktop") session.candidates.push(json);
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ t: "ice", candidate: json }));
   };
   pc.onconnectionstatechange = () => {
+    if (session.pc !== pc) return;
     if (pc.connectionState === "failed" || pc.connectionState === "disconnected") setStatus(WIFI_TEXT);
   };
   ws.onmessage = async (event) => {
+    if (session.pc !== pc) return;
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (!message) return;
     if (message.t === "offer" && role === "phone") {
-      await pc.setRemoteDescription({ type: "offer", sdp: message.sdp });
-      remote = true;
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      ws.send(JSON.stringify({ t: "answer", sdp: pc.localDescription.sdp }));
-      await flush();
+      if (answered || answering) return;
+      answering = true;
+      try {
+        await pc.setRemoteDescription({ type: "offer", sdp: message.sdp });
+        remote = true;
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "answer", sdp: pc.localDescription.sdp }));
+        answered = true;
+        await flush();
+      } catch {
+        answering = false;
+      }
     } else if (message.t === "answer" && role === "desktop") {
-      await pc.setRemoteDescription({ type: "answer", sdp: message.sdp });
-      remote = true;
-      await flush();
+      if (answered) return;
+      try {
+        await pc.setRemoteDescription({ type: "answer", sdp: message.sdp });
+        remote = true;
+        answered = true;
+        session.answered = true;
+        stopRepeat();
+        await flush();
+      } catch { /* a repeated answer can arrive while the first one is applied */ }
     } else if (message.t === "ice" && message.candidate) {
       pending.push(message.candidate);
       await flush();
@@ -407,55 +492,215 @@ function wirePeer(pc, ws, role) {
   };
 }
 
-function connectSocket(room, role) {
-  const url = relayWebSocket(RELAY_URL, room);
+function connectSocket(room, role, relay) {
+  const url = relayWebSocket(relay || RELAY_URL, room);
   if (!url) return Promise.reject(new Error("The desktop link is not set up on this copy of TripLog yet."));
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
-    const timer = window.setTimeout(() => { ws.close(); reject(new Error(WIFI_TEXT)); }, 20000);
-    ws.onerror = () => { window.clearTimeout(timer); reject(new Error(WIFI_TEXT)); };
-    ws.onopen = () => { window.clearTimeout(timer); resolve(ws); };
+    let settled = false;
+    let timer = 0;
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      reject(new Error(WIFI_TEXT));
+    };
+    timer = window.setTimeout(() => { try { ws.close(); } catch { /* closing */ } fail(); }, 20000);
+    ws.onerror = () => fail();
+    ws.onopen = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(ws);
+    };
     ws.onclose = () => {
-      if (!session.channel) setStatus(WIFI_TEXT);
+      if (!settled) fail();
+      else if (session.ws === ws && !session.channel) setStatus(WIFI_TEXT);
     };
     session.ws = ws;
     session.role = role;
   });
 }
 
-async function showDesktopQr() {
-  closePeer();
+function showQrError(view, err) {
+  const el = view?.dialog?.querySelector("[data-testid=link-error]");
+  if (el) el.textContent = err && err.message ? err.message : "";
+}
+
+function paintQr(view, text) {
+  const img = view.dialog.querySelector("[data-testid=link-qr]");
+  if (img) {
+    img.src = qrUrl(text);
+    img.alt = "QR code to link this computer";
+  }
+  const code = view.dialog.querySelector("[data-testid=link-code]");
+  if (code) code.value = text;
+  view.dialog.dataset.code = text;
+}
+
+function startCountdown(view, gen) {
+  window.clearInterval(session.roomTimer);
+  const delay = refreshDelay(lifetimeMs());
+  const tick = () => {
+    if (gen !== session.generation || session.qrView !== view) return;
+    const left = session.born + delay - Date.now();
+    const el = view.dialog.querySelector("[data-testid=link-countdown]");
+    if (el) el.textContent = left <= 0 ? "Refreshing code…" : formatRefreshCountdown(left);
+    if (left <= 0) {
+      window.clearInterval(session.roomTimer);
+      session.roomTimer = 0;
+      void rotateDesktopRoom(view).catch((err) => showQrError(view, err));
+    }
+  };
+  tick();
+  session.roomTimer = window.setInterval(tick, 250);
+}
+
+async function startDesktopRoom(view, gen) {
   const room = randomRoom();
   const keyBytes = randomKey();
-  const text = encodeLink(room, keyBytes);
+  const text = encodeLink(room, keyBytes, RELAY_URL);
   const key = await importLinkKey(keyBytes);
-  const view = dialogShell("Link a desktop", `<p class="text-sm leading-relaxed text-mist">On the phone, open More, choose Link a desktop, and scan this code. The computer does not keep a second log unless you ask it to.</p><img alt="QR code for the desktop link" class="mx-auto mt-4 w-64 max-w-full bg-white p-2" data-testid="link-qr" src="${qrUrl(text)}"/>`);
+  if (gen !== session.generation || session.qrView !== view) return;
+  session.key = key;
+  session.born = Date.now();
+  session.answered = false;
+  session.candidates = [];
+  session.localSdp = "";
+  paintQr(view, text);
+  showQrError(view, { message: "" });
+  startCountdown(view, gen);
+  let ws;
   try {
-    const ws = await connectSocket(room, "desktop");
-    const pc = new RTCPeerConnection(ICE);
-    session.pc = pc;
-    const channel = pc.createDataChannel("triplog");
-    bindChannel(channel, "desktop", key);
-    wirePeer(pc, ws, "desktop");
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    ws.send(JSON.stringify({ t: "offer", sdp: pc.localDescription.sdp }));
-    view.dialog.addEventListener("close", () => {
-      if (!session.channel || session.channel.readyState !== "open") closePeer();
-    }, { once: true });
+    ws = await connectSocket(room, "desktop", RELAY_URL);
   } catch (err) {
-    view.close();
-    closePeer();
-    throw err;
+    if (gen === session.generation && session.qrView === view) showQrError(view, err);
+    return;
+  }
+  if (gen !== session.generation || session.qrView !== view) {
+    try { ws.close(); } catch { /* replaced */ }
+    if (session.ws === ws) session.ws = null;
+    return;
+  }
+  const pc = new RTCPeerConnection(ICE);
+  session.pc = pc;
+  const channel = pc.createDataChannel("triplog");
+  bindChannel(channel, "desktop", key);
+  wirePeer(pc, ws, "desktop");
+  try {
+    const offer = await pc.createOffer();
+    if (gen !== session.generation || session.pc !== pc) {
+      try { pc.close(); } catch { /* replaced */ }
+      try { ws.close(); } catch { /* replaced */ }
+      return;
+    }
+    await pc.setLocalDescription(offer);
+    session.localSdp = pc.localDescription?.sdp || "";
+    sendOfferBurst(ws);
+    stopRepeat();
+    session.offerTimer = window.setInterval(() => sendOfferBurst(session.ws), 1000);
+    setStatus("Waiting for the phone to scan the code.");
+  } catch (err) {
+    if (gen === session.generation) showQrError(view, err);
   }
 }
 
-async function scanCode(video) {
+async function rotateDesktopRoom(view) {
+  if (session.channel && session.channel.readyState === "open") return;
+  const gen = session.generation + 1;
+  session.generation = gen;
+  stopRepeat();
+  window.clearInterval(session.roomTimer);
+  session.roomTimer = 0;
+  const oldWs = session.ws;
+  session.ws = null;
+  session.channel = null;
+  const pc = session.pc;
+  session.pc = null;
+  try { pc?.close(); } catch { /* closed */ }
+  try { oldWs?.close(); } catch { /* closed */ }
+  session.answered = false;
+  session.candidates = [];
+  session.localSdp = "";
+  session.born = 0;
+  await startDesktopRoom(view, gen);
+}
+
+function qrDialogBody() {
+  return `<p class="text-sm leading-relaxed text-mist" data-testid="link-steps">${PHONE_STEPS}</p><p class="mt-2 text-sm text-mist">Photos stay on the phone. This computer does not keep a second log unless you ask it to.</p><img alt="QR code to link this computer" data-testid="link-qr" class="mx-auto mt-4 max-w-full bg-white p-2" style="width:min(20rem,100%);height:auto" /><p data-testid="link-countdown" class="mt-3 text-center text-sm font-semibold" role="status">Connecting…</p><button type="button" data-refresh data-testid="link-refresh" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold">New code</button><label class="mt-4 block text-sm text-mist">Can’t scan? Type this code on the phone.<textarea data-testid="link-code" readonly rows="3" class="mt-2 w-full rounded-2xl border border-line bg-ink p-2 text-xs" spellcheck="false"></textarea></label><p data-testid="link-error" class="mt-2 text-sm" role="status"></p>`;
+}
+
+async function showDesktopQr() {
+  if (session.channel && session.channel.readyState === "open") {
+    const note = document.querySelector("[data-link-mount] [data-note]");
+    if (note) note.textContent = "This computer is already linked to the phone.";
+    return;
+  }
+  if (session.qrView && session.qrView.dialog.isConnected) {
+    if (!session.qrView.dialog.open) session.qrView.dialog.showModal();
+    return;
+  }
+  const view = dialogShell("Link to phone", qrDialogBody());
+  view.dialog.dataset.testid = "link-qr-dialog";
+  session.qrView = view;
+  view.dialog.querySelector("[data-refresh]").onclick = () => {
+    void rotateDesktopRoom(view).catch((err) => showQrError(view, err));
+  };
+  view.dialog.addEventListener("close", () => {
+    if (session.qrView === view) session.qrView = null;
+    window.clearInterval(session.roomTimer);
+    session.roomTimer = 0;
+    stopRepeat();
+    if (!session.channel || session.channel.readyState !== "open") closePeer();
+  }, { once: true });
+  await rotateDesktopRoom(view);
+}
+
+async function openLinkCamera() {
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+    throw new DOMException("Camera API missing", "NotFoundError");
+  }
+  const attempts = [
+    { audio: false, video: { facingMode: { ideal: "environment" } } },
+    { audio: false, video: true },
+  ];
+  let last;
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      last = err;
+      const name = err && err.name;
+      if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") throw err;
+    }
+  }
+  throw last instanceof Error ? last : new Error("No camera available");
+}
+
+function cameraLinkMessage(err) {
+  const name = err && err.name;
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+    return "Camera access is blocked. Allow the camera in the browser’s site settings, or type the code.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") {
+    return "No usable camera was found on this device. Type the code instead.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
+    return "The camera is busy in another app. Close it, or type the code.";
+  }
+  if (typeof window !== "undefined" && !window.isSecureContext) {
+    return "The camera needs a secure page (https). Type the code, or open the installed app.";
+  }
+  return (err && err.message) || "The camera could not be opened. Type the code instead.";
+}
+
+async function scanCode(video, stopped) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const detector = typeof BarcodeDetector === "function" ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
   const started = Date.now();
   while (Date.now() - started < 60000) {
+    if (stopped()) return "";
     if (video.readyState >= 2 && ctx) {
       const width = Math.min(640, video.videoWidth || 640);
       const height = Math.max(1, Math.round((video.videoHeight || 480) * (width / (video.videoWidth || width))));
@@ -479,34 +724,94 @@ async function scanCode(video) {
   throw new Error("No TripLog QR code was found. Hold the code in the frame and try again.");
 }
 
+function showManualEntry(view) {
+  const video = view.dialog.querySelector("video");
+  const form = view.dialog.querySelector("[data-manual]");
+  if (video) video.hidden = true;
+  if (form) form.hidden = false;
+  view.dialog.querySelector("[data-testid=link-manual]")?.focus();
+}
+
 async function scanFromPhone() {
   let stream = null;
-  const view = dialogShell("Scan the desktop code", `<video data-testid="link-scan" class="w-full rounded-2xl bg-black" autoplay playsinline muted></video><p class="mt-2 text-sm text-mist">The camera turns off as soon as the code is read.</p>`);
+  let stopped = false;
+  const view = dialogShell("Link a computer", `<video data-testid="link-scan" class="w-full rounded-2xl bg-black" autoplay playsinline muted></video><p class="mt-2 text-sm text-mist" data-testid="link-scan-note">Point the camera at the code on the computer. The camera turns off as soon as the code is read.</p><p data-testid="link-cam-error" class="mt-2 text-sm" role="status"></p><button type="button" class="mt-3 min-h-12 w-full rounded-2xl border border-line font-semibold" data-type data-testid="link-type">Type the code instead</button><form data-manual hidden class="mt-3"><label class="block text-sm text-mist">Paste or type the code<textarea data-testid="link-manual" rows="3" class="mt-2 w-full rounded-2xl border border-line bg-ink p-2 text-sm" autocomplete="off" spellcheck="false"></textarea></label><button type="submit" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-testid="link-manual-go">Use this code</button></form>`);
+  view.dialog.dataset.testid = "link-scan-dialog";
   const video = view.dialog.querySelector("video");
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-    video.srcObject = stream;
-    await video.play();
-    const text = await scanCode(video);
+  const form = view.dialog.querySelector("[data-manual]");
+  const stopCamera = () => {
+    stopped = true;
     stopMediaStream(stream);
     stream = null;
-    view.close();
-    await acceptScan(text);
-  } catch (err) {
-    view.close();
-    throw err;
-  } finally {
-    stopMediaStream(stream);
     if (video) video.srcObject = null;
+  };
+  view.dialog.addEventListener("close", stopCamera);
+  const finish = async (text) => {
+    stopCamera();
+    if (view.dialog.isConnected) view.close();
+    await acceptScan(text);
+  };
+  view.dialog.querySelector("[data-type]").onclick = () => {
+    stopCamera();
+    showManualEntry(view);
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = view.dialog.querySelector("[data-testid=link-manual]").value;
+    if (!decodeLink(text)) {
+      const note = view.dialog.querySelector("[data-testid=link-cam-error]");
+      if (note) note.textContent = "That code is not a TripLog computer link.";
+      return;
+    }
+    void finish(text).catch((err) => setStatus(err.message || WIFI_TEXT));
+  });
+  try {
+    stream = await openLinkCamera();
+    if (stopped) {
+      stopMediaStream(stream);
+      stream = null;
+      return;
+    }
+    video.srcObject = stream;
+    await video.play();
+    const text = await scanCode(video, () => stopped || !view.dialog.isConnected);
+    if (!text) return;
+    await finish(text);
+  } catch (err) {
+    if (stopped || !view.dialog.isConnected) return;
+    stopCamera();
+    showManualEntry(view);
+    const note = view.dialog.querySelector("[data-testid=link-cam-error]");
+    if (note) note.textContent = cameraLinkMessage(err);
   }
+}
+
+function confirmLink() {
+  return new Promise((resolve) => {
+    const view = dialogShell("Link this computer?", `<p class="text-sm leading-relaxed text-mist">Trips sync both ways while TripLog is open on both. Photos stay on this phone.</p><button type="button" class="mt-4 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-confirm data-testid="link-confirm">Link</button>`);
+    let settled = false;
+    const finish = (yes) => {
+      if (settled) return;
+      settled = true;
+      resolve(yes);
+    };
+    view.dialog.querySelector("[data-confirm]").onclick = () => {
+      finish(true);
+      view.close();
+    };
+    view.dialog.addEventListener("close", () => finish(false), { once: true });
+  });
 }
 
 async function acceptScan(text) {
   const decoded = decodeLink(text);
-  if (!decoded) throw new Error("That QR code is not a TripLog desktop link.");
+  if (!decoded) throw new Error("That code is not a TripLog computer link.");
+  const yes = await confirmLink();
+  if (!yes) return;
   closePeer();
   const key = await importLinkKey(decoded.key);
-  const ws = await connectSocket(decoded.room, "phone");
+  const relay = chooseRelay(decoded.relay, RELAY_URL);
+  const ws = await connectSocket(decoded.room, "phone", relay);
   const pc = new RTCPeerConnection(ICE);
   session.pc = pc;
   pc.ondatachannel = (event) => bindChannel(event.channel, "phone", key);
@@ -566,6 +871,7 @@ function watchVisibility() {
     }, 15000);
   });
   window.addEventListener("pagehide", () => {
+    document.querySelector("[data-testid=link-scan-dialog]")?.close();
     closePeer();
     if (!linkedName()) return;
     try {
@@ -576,8 +882,12 @@ function watchVisibility() {
 }
 
 function maybeOfferDesktop() {
-  if (!enabled() || !desktopNow() || session.role || linkedName()) return;
+  if (!enabled() || !desktopNow() || session.role || linkedName() || session.qrView) return;
   if (sessionStorage.getItem("routebook-link-offered") === "1") return;
+  if (guideBlocking()) {
+    window.setTimeout(maybeOfferDesktop, 400);
+    return;
+  }
   sessionStorage.setItem("routebook-link-offered", "1");
   void showDesktopQr().catch((err) => setStatus(err.message || WIFI_TEXT));
 }
