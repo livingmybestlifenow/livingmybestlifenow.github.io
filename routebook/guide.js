@@ -29,9 +29,22 @@ export const STEPS = [
   {
     title: "Back up your log",
     body: "Save a backup on this phone. Nothing is uploaded. This phone is the only place the log lives.",
-    primary: "Finish",
+    primary: "Next",
     next: "Open Backup & restore",
     jump: "backup",
+  },
+  {
+    id: "csv",
+    title: "Importing a CSV",
+    html: `<p>One row is one trip. The columns are date, start time, end time, vehicle, start odometer, end odometer, miles, purpose, and note. Header names aren't case-sensitive, and the columns can be in any order.</p>
+<p>Every row needs a date, a vehicle, a purpose, and either both odometer readings or the miles.</p>
+<p>If you have both readings, leave miles blank. TripLog works out the miles. Fill in miles only when you don't have the readings. A row with just one reading is flagged.</p>
+<p>Dates look like 2026-12-01 or 12/1/2026. Future dates are turned away. Times are optional, 24-hour or AM/PM. When you enter both, the end has to be after the start.</p>
+<p>A new vehicle name is added for you, up to 6 vehicles. Keep a vehicle name to 32 characters. A purpose name can be up to 40 characters.</p>
+<p>A trip already in the log is skipped. You get a preview, including any problem rows, before anything is saved.</p>
+<div class="guide-table-wrap"><table class="guide-table"><caption class="guide-caption">Example</caption><thead><tr><th>date</th><th>start time</th><th>end time</th><th>vehicle</th><th>start odometer</th><th>end odometer</th><th>miles</th><th>purpose</th><th>note</th></tr></thead><tbody><tr><td>2026-12-01</td><td>08:30</td><td>12:55</td><td>My car</td><td>48431</td><td>48484.6</td><td></td><td>Amazon</td><td>Route 4</td></tr><tr><td>2026-12-03</td><td>5:20 PM</td><td>8:05 PM</td><td>My car</td><td>48484.6</td><td>48512.3</td><td></td><td>DoorDash</td><td></td></tr><tr><td>2026-12-04</td><td></td><td></td><td>My car</td><td></td><td></td><td>13.7</td><td>Personal</td><td>Errands</td></tr></tbody></table></div>
+<p>The same file is on More → Import CSV. Tap Download template.</p>`,
+    primary: "Finish",
   },
 ];
 
@@ -65,6 +78,7 @@ function art(n) {
   if (n === 2) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Silver Camry</div><div class="guide-field">Work Van</div><div class="guide-row"><div class="guide-field" style="flex:1">Add a vehicle</div><span class="guide-fake bg-amber text-ink">Add</span></div></div>`;
   if (n === 3) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Amazon Flex · Business</div><div class="guide-field">DoorDash · Business</div><div class="guide-row"><span>Color</span><span class="guide-swatches"><i></i><i></i><i></i></span></div></div>`;
   if (n === 4) return `<div class="guide-art" aria-hidden="true"><div class="guide-digits">048271</div><span class="guide-fake">Light on</span><div class="guide-field" style="justify-content:space-between">Check this number <span class="guide-fake bg-amber text-ink">Looks right</span></div></div>`;
+  if (n === 6) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">2026-12-01 · Amazon</div><div class="guide-field">2026-12-03 · DoorDash</div><div class="guide-field">2026-12-04 · Personal · 13.7 mi</div></div>`;
   return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Last backup: not yet</div><span class="guide-fake bg-amber text-ink">Save backup</span></div>`;
 }
 function render() {
@@ -77,11 +91,11 @@ function render() {
       <div class="guide-dots" aria-hidden="true">${STEPS.map((_, i) => `<span data-on="${i + 1 === step ? "1" : "0"}"></span>`).join("")}</div>
       <button type="button" class="guide-text" data-testid="guide-skip" data-act="skip">Skip</button>
     </div>
-    <p class="guide-live" aria-live="polite" data-testid="guide-live">Step ${step} of 5</p>
+      <p class="guide-live" aria-live="polite" data-testid="guide-live">Step ${step} of ${STEPS.length}</p>
     <div class="guide-body">
       ${art(step)}
       <h2 id="guide-title">${item.title}</h2>
-      <p>${item.body}</p>
+      ${item.html || `<p>${item.body}</p>`}
     </div>
     <div class="guide-actions">${buttons.join("")}</div>
   </div>`;
@@ -98,7 +112,7 @@ function showChip() {
     chip.setAttribute("data-testid", "guide-chip");
     root.appendChild(chip);
   }
-  chip.innerHTML = `<span>Guide: step ${chipStep} of 5</span><button type="button" class="guide-go" data-testid="guide-continue">Continue</button><button type="button" class="guide-x" data-testid="guide-chip-x" aria-label="Dismiss guide">×</button>`;
+  chip.innerHTML = `<span>Guide: step ${chipStep} of ${STEPS.length}</span><button type="button" class="guide-go" data-testid="guide-continue">Continue</button><button type="button" class="guide-x" data-testid="guide-chip-x" aria-label="Dismiss guide">×</button>`;
   chip.querySelector("[data-testid=guide-continue]").onclick = () => open(chipStep);
   chip.querySelector("[data-testid=guide-chip-x]").onclick = () => { markSeen(); chip.remove(); if (!sheetOpen) root.hidden = true; };
   root.hidden = false;
@@ -117,7 +131,7 @@ function push(next) {
   depth += 1;
 }
 export function open(next) {
-  const n = Math.min(5, Math.max(1, next || 1));
+  const n = Math.min(STEPS.length, Math.max(1, Number(next) || 1));
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : opener;
   if (!sheetOpen) push(n);
   else if (n !== step) push(n);
@@ -171,8 +185,8 @@ function onClick(event) {
   else if (kind === "back") history.back();
   else if (kind === "primary") {
     if (item.jump && item.primary !== "Finish" && item.primary !== "Next" && item.primary !== "Let's set up") jump(item.jump);
-    else if (step < 5 && item.primary === "Next") { step += 1; push(step); render(); }
-    else if (step < 5) { step += 1; push(step); render(); }
+    else if (step < STEPS.length && item.primary === "Next") { step += 1; push(step); render(); }
+    else if (step < STEPS.length && item.primary !== "Finish") { step += 1; push(step); render(); }
     else close();
   } else if (kind === "next") {
     if (item.jump && item.next !== "Next") jump(item.jump);
@@ -213,6 +227,13 @@ function consider(detail) {
 }
 if (canDom) {
   window.addEventListener("routebook-guide-ready", (event) => consider(event.detail));
-  window.routebookGuide = { open, close };
+  window.routebookGuide = {
+    open,
+    close,
+    openCsv() {
+      const index = STEPS.findIndex((item) => item.id === "csv");
+      open(index + 1);
+    },
+  };
   consider(window.routebookGuideState);
 }

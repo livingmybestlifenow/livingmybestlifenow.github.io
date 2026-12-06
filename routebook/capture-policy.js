@@ -1463,6 +1463,14 @@ export function buildPastTrip(input) {
   };
 }
 
+// Sample file offered from Import CSV. Dates stay in the past relative to this build.
+export const CSV_IMPORT_TEMPLATE = [
+  "date,start time,end time,vehicle,start odometer,end odometer,miles,purpose,note",
+  "2026-12-01,08:30,12:55,My car,48431,48484.6,,Amazon,Route 4",
+  "2026-12-03,5:20 PM,8:05 PM,My car,48484.6,48512.3,,DoorDash,",
+  "2026-12-04,,,My car,,,13.7,Personal,Errands",
+].join("\n") + "\n";
+
 export function planCsvImport({ text, entries, vehicles, purposes, now }) {
   const table = parseCsvTable(text);
   const slots = headerSlots(table.headers);

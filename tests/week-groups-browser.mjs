@@ -85,6 +85,10 @@ try {
   });
   const installLater = page.getByLabel("Install TripLog Beta").getByRole("button", { name: "Not now" });
   if (await installLater.count()) await installLater.evaluate((el) => el.click());
+  // This browser's user agent is a computer, so the desktop link dialog opens on its own.
+  await page.waitForTimeout(700);
+  const linkDialog = page.getByTestId("link-qr-dialog");
+  if (await linkDialog.count()) await linkDialog.evaluate((el) => { if (el.open) el.close(); });
   await page.getByTestId("week-group").first().waitFor();
   await page.getByRole("heading", { name: "Recent shifts" }).scrollIntoViewIfNeeded();
   const homeOpen = await page.getByTestId("week-toggle").evaluateAll((els) => {
@@ -94,8 +98,35 @@ try {
   assertOk(homeOpen === "true", `this week starts open on Home (${homeOpen})`);
   assertOk((await page.getByRole("button", { name: "All shifts" }).count()) === 1, "All shifts stays");
   await page.screenshot({ path: "/opt/cursor/artifacts/week-groups-home-light.png" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const beforeAll = await page.evaluate(() => window.scrollY);
+  assertOk(beforeAll > 80, `home starts scrolled (${beforeAll})`);
+  await page.getByRole("button", { name: "All shifts" }).evaluate((el) => el.click());
+  await page.getByRole("heading", { name: "Shifts" }).waitFor();
+  await page.waitForFunction(() => window.scrollY === 0);
+  const afterAll = await page.evaluate(() => ({
+    y: window.scrollY,
+    top: document.querySelector("h1").getBoundingClientRect().top,
+    root: document.getElementById("root").scrollTop,
+  }));
+  assertOk(afterAll.y === 0 && afterAll.root === 0, `All shifts scroll ${JSON.stringify(afterAll)}`);
+  assertOk(afterAll.top >= 0 && afterAll.top < 80, `Shifts heading on screen (${afterAll.top})`);
+  const fromHome = await page.getByTestId("week-toggle").evaluateAll((els) => els.map((el) => el.getAttribute("aria-expanded")));
+  assertOk(fromHome.every((value) => value === "false"), `shifts stay collapsed from All shifts ${fromHome}`);
+  await page.screenshot({ path: "/opt/cursor/artifacts/shifts-after-all-shifts.png" });
+  await page.getByRole("button", { name: "Home", exact: true }).evaluate((el) => el.click());
+  await page.getByRole("heading", { name: "Recent shifts" }).waitFor();
+  await page.waitForFunction(() => window.scrollY === 0);
+  const homeOpenAgain = await page.getByTestId("week-toggle").evaluateAll((els) => {
+    const current = els.find((el) => el.innerText.startsWith("This week"));
+    return current ? current.getAttribute("aria-expanded") : "missing";
+  });
+  assertOk(homeOpenAgain === "true", `this week stays open on Home (${homeOpenAgain})`);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  assertOk(await page.evaluate(() => window.scrollY) > 80, "home scrolled again");
   await page.getByRole("button", { name: "Shifts", exact: true }).evaluate((el) => el.click());
   await page.getByRole("heading", { name: "Shifts" }).waitFor();
+  await page.waitForFunction(() => window.scrollY === 0);
   await page.getByTestId("add-past-trip").waitFor();
   await page.getByTestId("purpose-filters").waitFor();
   await page.getByTestId("group-purposes").waitFor();

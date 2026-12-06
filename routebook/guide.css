@@ -75,8 +75,44 @@
   flex-direction: column;
   gap: 0.75rem;
 }
-.guide-body h2 { font-size: 1.6rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; }
-.guide-body p { color: var(--mist); line-height: 1.45; }
+.guide-body h2 { font-size: 1.6rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.guide-body > * { min-width: 0; max-width: 100%; }
+.guide-body p { color: var(--mist); line-height: 1.45; overflow-wrap: anywhere; }
+.guide-caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--mist);
+  font-weight: 650;
+  padding: 0 0 0.35rem;
+}
+.guide-table-wrap {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--panel);
+}
+.guide-table { border-collapse: collapse; width: max-content; font-size: 0.8rem; line-height: 1.35; }
+.guide-table th, .guide-table td {
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--cream);
+  border-bottom: 1px solid var(--line);
+}
+.guide-table th { color: var(--mist); font-weight: 650; }
+.import-help {
+  display: inline;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--amber-text, var(--amber));
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
 .guide-art {
   border: 1px solid var(--line);
   background: var(--panel);

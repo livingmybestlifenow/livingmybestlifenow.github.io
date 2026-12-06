@@ -38,6 +38,7 @@ import {
   tripMiles,
   buildPastTrip,
   planCsvImport,
+  CSV_IMPORT_TEMPLATE,
   trackingSavings,
   groupEntriesByWeek,
   weekHeading,
@@ -482,6 +483,78 @@ test("csv import matches headers, skips duplicates, and reads an old file withou
   assert.equal(tripMiles(existing), 120);
   assert.equal(savings.miles, 138);
   assert.equal(savings.deduction, Math.round(120 * 0.725 * 100) / 100);
+});
+
+test("the import template is three clean trips", () => {
+  assert.equal(
+    CSV_IMPORT_TEMPLATE,
+    [
+      "date,start time,end time,vehicle,start odometer,end odometer,miles,purpose,note",
+      "2026-12-01,08:30,12:55,My car,48431,48484.6,,Amazon,Route 4",
+      "2026-12-03,5:20 PM,8:05 PM,My car,48484.6,48512.3,,DoorDash,",
+      "2026-12-04,,,My car,,,13.7,Personal,Errands",
+      "",
+    ].join("\n"),
+  );
+  const planned = planCsvImport({
+    text: CSV_IMPORT_TEMPLATE,
+    entries: [],
+    vehicles: [],
+    purposes: [],
+    now: new Date(2026, 11, 6, 12).getTime(),
+  });
+  assert.equal(planned.ok, true);
+  assert.equal(planned.found, 3);
+  assert.equal(planned.errors.length, 0);
+  assert.equal(planned.duplicates, 0);
+  assert.equal(planned.rows.length, 3);
+  assert.equal(planned.newVehicles.length, 1);
+  assert.equal(planned.newVehicles[0].name, "My car");
+  const [first, second, third] = planned.rows;
+  assert.equal(first.purposeName, "Amazon");
+  assert.equal(first.note, "Route 4");
+  assert.equal(first.miles, null);
+  assert.equal(first.startOdometer, 48431);
+  assert.equal(first.endOdometer, 48484.6);
+  assert.equal(first.dateOnly, false);
+  assert.equal(new Date(first.startTime).getHours(), 8);
+  assert.equal(new Date(first.endTime).getHours(), 12);
+  assert.ok(first.endTime > first.startTime);
+  assert.equal(second.purposeName, "DoorDash");
+  assert.equal(second.note, "");
+  assert.equal(second.miles, null);
+  assert.equal(second.startOdometer, 48484.6);
+  assert.equal(second.endOdometer, 48512.3);
+  assert.equal(new Date(second.startTime).getHours(), 17);
+  assert.equal(new Date(second.startTime).getMinutes(), 20);
+  assert.equal(new Date(second.endTime).getHours(), 20);
+  assert.equal(new Date(second.endTime).getMinutes(), 5);
+  assert.ok(second.endTime > second.startTime);
+  assert.equal(third.purposeName, "Personal");
+  assert.equal(third.note, "Errands");
+  assert.equal(third.dateOnly, true);
+  assert.equal(third.miles, 13.7);
+  assert.equal(third.startOdometer, null);
+  assert.equal(third.endOdometer, null);
+  assert.equal(third.startTime != null, true);
+  const again = planCsvImport({
+    text: CSV_IMPORT_TEMPLATE,
+    entries: planned.rows.map((row, index) => ({
+      id: `row-${index}`,
+      vehicleName: row.vehicleName,
+      purposeLabel: row.purposeName,
+      startOdometer: row.startOdometer,
+      endOdometer: row.endOdometer,
+      miles: row.miles,
+      startTime: row.startTime,
+    })),
+    vehicles: [{ id: "car", name: "My car", createdAt: 1 }],
+    purposes: planned.newPurposes.map((purpose, index) => ({ id: `p${index}`, name: purpose.name, business: purpose.business, hidden: false, createdAt: 1 })),
+    now: new Date(2026, 11, 6, 12).getTime(),
+  });
+  assert.equal(again.rows.length, 0);
+  assert.equal(again.duplicates, 3);
+  assert.equal(again.errors.length, 0);
 });
 
 test("a short, low, or huge jump is flagged against the last odometer", () => {
