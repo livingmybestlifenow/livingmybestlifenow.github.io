@@ -25,5 +25,12 @@ export function signalAllowed(data) {
     if (typeof message.candidate !== "object" || Array.isArray(message.candidate)) return false;
     return typeof message.candidate.candidate === "string" && message.candidate.candidate.length < 2000;
   }
+  // SPAKE2 blinded point, or the HMAC that confirms it. Still not a trip.
+  if (message.t === "pake") {
+    return keys.length === 2 && typeof message.p === "string" && /^[A-Za-z0-9_-]{80,120}$/.test(message.p);
+  }
+  if (message.t === "mac") {
+    return keys.length === 2 && typeof message.m === "string" && /^[A-Za-z0-9_-]{40,80}$/.test(message.m);
+  }
   return false;
 }

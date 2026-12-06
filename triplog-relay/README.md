@@ -1,6 +1,14 @@
 # TripLog desktop link relay
 
-This Worker only introduces a phone and a desktop browser. It forwards session descriptions and ICE candidates for one room, then forgets them. Trip records never go through it. Each payload is also encrypted in the browser with a key that exists only inside the QR code.
+This Worker only introduces a phone and a desktop browser. It forwards session descriptions, ICE candidates, and the SPAKE2 pairing messages (`pake` and `mac`) for one room, then forgets them. It does not log message bodies. Trip records never go through it. The sync key is derived in the browsers and is not in the QR code.
+
+**Redeploy required for short pairing codes.** The running worker closes the socket on a `pake` or `mac` message. From this folder, after `npx wrangler login`:
+
+```bash
+npx wrangler deploy
+```
+
+The file that changed is `triplog-relay/src/protocol.js`. `src/index.js` already forwards whatever `signalAllowed` accepts, and it still stores only the room start time.
 
 A room accepts two WebSocket connections and lives for four minutes. Nothing is written to a log.
 

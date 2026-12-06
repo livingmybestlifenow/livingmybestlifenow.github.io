@@ -60,6 +60,61 @@ function relayHttp(relayUrl) {
   return url;
 }
 
+const PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function randomPairCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  let out = "";
+  for (const byte of bytes) out += PAIR_ALPHABET[byte % 32];
+  return out;
+}
+
+export function normalizePairCode(text) {
+  const compact = String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(compact)) return "";
+  return compact;
+}
+
+export function formatPairCode(code) {
+  const compact = normalizePairCode(code);
+  if (!compact) return "";
+  return `${compact.slice(0, 3)}-${compact.slice(3)}`;
+}
+
+export async function roomFromCode(code) {
+  const compact = normalizePairCode(code);
+  if (!compact) return "";
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`triplog-room-v2:${compact}`)));
+  return [...digest.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function encodePairingQr(code, expiresAt) {
+  const compact = normalizePairCode(code);
+  const exp = Math.floor(Number(expiresAt));
+  if (!compact || !Number.isFinite(exp) || exp <= 0) throw new Error("The link code is incomplete.");
+  return `triplog:${compact}.${exp.toString(16)}`;
+}
+
+// ok: a current short code. expiresAt 0 means it was typed, so the room timer is the freshness check.
+// reason "old" is a previous long key code. "expired" is a QR whose time has passed.
+export function parsePairing(text, now = Date.now()) {
+  const raw = String(text || "").trim();
+  if (/^triplog:[a-f0-9]{32}\./i.test(raw)) return { ok: false, reason: "old" };
+  const qr = /^triplog:([A-Za-z0-9]{6})\.([0-9a-fA-F]+)$/.exec(raw.replace(/\s+/g, ""));
+  if (qr) {
+    const code = normalizePairCode(qr[1]);
+    if (!code) return { ok: false, reason: "ignore" };
+    const expiresAt = Number.parseInt(qr[2], 16);
+    if (!Number.isFinite(expiresAt)) return { ok: false, reason: "ignore" };
+    if (expiresAt <= now) return { ok: false, reason: "expired", code };
+    return { ok: true, code, expiresAt };
+  }
+  if (/^triplog:/i.test(raw)) return { ok: false, reason: "old" };
+  const code = normalizePairCode(raw);
+  if (code) return { ok: true, code, expiresAt: 0 };
+  return { ok: false, reason: "ignore" };
+}
+
 export function encodeLink(room, keyBytes, relayUrl = "") {
   if (!/^[a-f0-9]{32}$/.test(room) || !(keyBytes instanceof Uint8Array) || keyBytes.length !== 32) {
     throw new Error("The link code is incomplete.");
