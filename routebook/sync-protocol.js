@@ -1,0 +1,242 @@
+// Pure rules for the desktop link. No network, no database.
+import { tripMiles, driveMinutes, formatLocalStamp, entryPurposeLabel } from "./capture-policy.js";
+
+export const DESKTOP_DB = "routebook-desktop-link";
+export const PHONE_DB = "routebook";
+export const LINK_PREFIX = "triplog:";
+export const STUN_URL = "stun:stun.l.google.com:19302";
+export const DISCONNECT_TEXT = "Phone disconnected - open TripLog on your phone";
+export const WIFI_TEXT = "Could not connect directly. Put the phone and this computer on the same Wi-Fi, then try again.";
+
+const STORES = ["entries", "vehicles", "purposes"];
+
+export function relayWebSocket(relayUrl, room) {
+  const raw = String(relayUrl || "").trim().replace(/\/$/, "");
+  if (!raw || !/^[a-f0-9]{32}$/.test(room)) return "";
+  const http = raw.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+  let url;
+  try { url = new URL(http); } catch { return ""; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+  const ws = url.protocol === "https:" ? "wss:" : "ws:";
+  return `${ws}//${url.host}/room/${room}`;
+}
+
+export function randomRoom() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function randomKey() {
+  return crypto.getRandomValues(new Uint8Array(32));
+}
+
+function bytesToB64(bytes) {
+  let text = "";
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64ToBytes(text) {
+  const padded = String(text).replace(/-/g, "+").replace(/_/g, "/");
+  const mod = padded.length % 4;
+  const base = padded + (mod ? "=".repeat(4 - mod) : "");
+  const binary = atob(base);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+export function encodeLink(room, keyBytes) {
+  if (!/^[a-f0-9]{32}$/.test(room) || !(keyBytes instanceof Uint8Array) || keyBytes.length !== 32) {
+    throw new Error("The link code is incomplete.");
+  }
+  return `${LINK_PREFIX}${room}.${bytesToB64(keyBytes)}`;
+}
+
+export function decodeLink(text) {
+  const match = /^triplog:([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/.exec(String(text || "").trim());
+  if (!match) return null;
+  const key = b64ToBytes(match[2]);
+  if (key.length !== 32) return null;
+  return { room: match[1], key };
+}
+
+export async function importLinkKey(keyBytes) {
+  return crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+export async function sealMessage(key, payload) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(payload));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded));
+  return JSON.stringify({ v: 1, iv: bytesToB64(iv), ct: bytesToB64(cipher) });
+}
+
+export async function openMessage(key, packed) {
+  const message = JSON.parse(packed);
+  if (!message || message.v !== 1 || typeof message.iv !== "string" || typeof message.ct !== "string") {
+    throw new Error("The link sent a message this app cannot read.");
+  }
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64ToBytes(message.iv) },
+    key,
+    b64ToBytes(message.ct),
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// Split a sealed string into pieces a data channel can send.
+export function chunkText(text, size = 12000) {
+  const id = randomRoom().slice(0, 8);
+  const parts = [];
+  for (let i = 0; i < text.length; i += size) parts.push(text.slice(i, i + size));
+  if (parts.length === 1) return [JSON.stringify({ t: "msg", d: parts[0] })];
+  return parts.map((part, index) => JSON.stringify({ t: "part", id, i: index, n: parts.length, d: part }));
+}
+
+export function collectChunk(pending, raw) {
+  const frame = JSON.parse(raw);
+  if (!frame || frame.t === "msg") return frame && typeof frame.d === "string" ? frame.d : null;
+  if (frame.t !== "part" || typeof frame.id !== "string" || typeof frame.d !== "string") return null;
+  let bag = pending.get(frame.id);
+  if (!bag) {
+    bag = { n: frame.n, parts: [] };
+    pending.set(frame.id, bag);
+  }
+  bag.parts[frame.i] = frame.d;
+  if (bag.parts.filter((part) => typeof part === "string").length < bag.n) return null;
+  pending.delete(frame.id);
+  return bag.parts.join("");
+}
+
+export function recordTime(row) {
+  if (!row || typeof row !== "object") return 0;
+  const updated = Number(row.updatedAt);
+  if (Number.isFinite(updated) && updated > 0) return updated;
+  const created = Number(row.createdAt);
+  return Number.isFinite(created) && created > 0 ? created : 0;
+}
+
+export function stripPhotos(row) {
+  if (!row || typeof row !== "object") return row;
+  if (!("startPhoto" in row) && !("endPhoto" in row)) return row;
+  return { ...row, startPhoto: null, endPhoto: null };
+}
+
+// Phone wins a tie. The receiver is "phone" or "desktop".
+export function chooseRecord(local, remote, role) {
+  if (!remote) return { record: local, take: false };
+  if (!local) return { record: remote, take: true };
+  const localTime = recordTime(local);
+  const remoteTime = recordTime(remote);
+  if (remoteTime > localTime) return { record: remote, take: true };
+  if (remoteTime < localTime) return { record: local, take: false };
+  if (role === "desktop") return { record: remote, take: true };
+  return { record: local, take: false };
+}
+
+export function shouldDelete(local, deletedAt, role) {
+  if (!local) return true;
+  const localTime = recordTime(local);
+  if (deletedAt > localTime) return true;
+  if (deletedAt < localTime) return false;
+  return role === "desktop";
+}
+
+export function keepPhonePhotos(local, incoming) {
+  if (!local) return stripPhotos(incoming);
+  return { ...stripPhotos(incoming), startPhoto: local.startPhoto ?? null, endPhoto: local.endPhoto ?? null };
+}
+
+export function isDesktopClient({ userAgent = "", width = 0, maxTouchPoints = 0 } = {}) {
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(userAgent)) return false;
+  if (maxTouchPoints > 1 && /Mac/.test(userAgent)) return false;
+  return width >= 900;
+}
+
+function csvCell(value) {
+  const text = value == null ? "" : String(value);
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function verifiedLabel(entry) {
+  if (entry.origin === "imported" || entry.startSource === "imported") return "Imported";
+  if (entry.origin === "added-later" || entry.startSource === "added-later") return "Added later";
+  const open = entry.endOdometer == null && typeof entry.miles !== "number";
+  const startOpen = !entry.startVerified;
+  const endOpen = !open && entry.endVerified === false;
+  if (open) return startOpen ? "Unverified" : "In progress";
+  return startOpen || endOpen ? "Unverified" : "Yes";
+}
+
+export function tripsToCsv(entries, purposes = []) {
+  const header = ["date", "start time", "end time", "vehicle", "start odometer", "end odometer", "miles", "purpose", "note", "verified", "Start time", "End time", "Duration (minutes)"];
+  const rows = [...(entries || [])].sort((a, b) => (a.startTime || 0) - (b.startTime || 0));
+  const lines = [header.map(csvCell).join(",")];
+  for (const entry of rows) {
+    const timed = !entry.dateOnly;
+    const clock = (value) => timed && typeof value === "number" && Number.isFinite(value);
+    const miles = tripMiles(entry);
+    const minutes = !entry.dateOnly ? driveMinutes(entry.startTime, entry.endTime) : null;
+    const date = typeof entry.startTime === "number" ? new Date(entry.startTime) : null;
+    const ymd = date && !Number.isNaN(date.getTime())
+      ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+      : "";
+    const hm = (value) => {
+      const when = new Date(value);
+      return `${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
+    };
+    const tenth = (value) => {
+      const rounded = Math.round(value * 10) / 10;
+      return Math.abs(rounded - Math.round(rounded)) < 0.001 ? String(Math.round(rounded)) : rounded.toFixed(1);
+    };
+    lines.push([
+      ymd,
+      clock(entry.startTime) ? hm(entry.startTime) : "",
+      clock(entry.endTime) ? hm(entry.endTime) : "",
+      entry.vehicleName || "",
+      typeof entry.startOdometer === "number" ? tenth(entry.startOdometer) : "",
+      typeof entry.endOdometer === "number" ? tenth(entry.endOdometer) : "",
+      miles == null ? "" : tenth(miles),
+      entryPurposeLabel(entry, purposes),
+      entry.note || "",
+      verifiedLabel(entry),
+      clock(entry.startTime) ? formatLocalStamp(entry.startTime) : "",
+      clock(entry.endTime) ? formatLocalStamp(entry.endTime) : "",
+      minutes == null ? "" : String(minutes),
+    ].map(csvCell).join(","));
+  }
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+export function snapshotFrom(entries, vehicles, purposes, prefs, now = Date.now()) {
+  return {
+    kind: "snapshot",
+    at: now,
+    entries: (entries || []).map(stripPhotos),
+    vehicles: vehicles || [],
+    purposes: purposes || [],
+    prefs: prefs || [],
+  };
+}
+
+export function diffRecords(previous, rows, store) {
+  const puts = [];
+  const deletes = [];
+  const next = new Map();
+  for (const row of rows || []) {
+    if (!row || row.id == null) continue;
+    next.set(String(row.id), row);
+    const before = previous.get(`${store}:${row.id}`);
+    if (before !== recordTime(row)) puts.push(stripPhotos(row));
+  }
+  for (const key of previous.keys()) {
+    if (!key.startsWith(`${store}:`)) continue;
+    const id = key.slice(store.length + 1);
+    if (!next.has(id)) deletes.push(id);
+  }
+  return { puts, deletes, next };
+}
+
+export { STORES };
