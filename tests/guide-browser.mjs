@@ -40,6 +40,8 @@ try {
   }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   page.on("pageerror", (err) => { throw err; });
+  // This browser's user agent counts as a computer, so the link dialog would cover the guide.
+  await page.addInitScript(() => { sessionStorage.setItem("routebook-link-offered", "1"); });
   const click = (locator) => locator.evaluate((el) => el.click());
   async function dump() {
     return page.evaluate(() => new Promise((resolve, reject) => {
@@ -64,19 +66,23 @@ try {
     await page.goto(`${ORIGIN}/routebook/robots.txt`);
     await page.evaluate(async () => {
       localStorage.clear();
-      await new Promise((resolve) => {
-        const req = indexedDB.deleteDatabase("routebook");
-        req.onsuccess = () => resolve();
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
+      const kill = (name) => new Promise((resolve) => {
+        const req = indexedDB.deleteDatabase(name);
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        req.onsuccess = finish;
+        req.onerror = finish;
+        setTimeout(finish, 3000);
       });
+      await kill("routebook");
+      await kill("routebook-safety");
     });
   }
 
   await reset();
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("guide-sheet").waitFor();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 6");
   assert.match(await page.locator("#guide-title").innerText(), /Welcome to TripLog Beta/);
   await page.setViewportSize({ width: 360, height: 640 });
   const fit = await page.getByTestId("guide-sheet").evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
@@ -118,13 +124,13 @@ try {
 
   await page.getByTestId("guide-help").click();
   await page.getByRole("button", { name: "Let's set up" }).click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 3 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 3 of 6");
   await page.goBack();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
   await page.goBack();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 6");
   await page.goBack();
   await page.getByTestId("log-odometer").waitFor();
   await click(page.getByRole("button", { name: "More", exact: true }));
@@ -136,11 +142,11 @@ try {
   await page.getByRole("button", { name: "Let's set up" }).click();
   await page.getByRole("button", { name: "Set up my vehicles" }).click();
   await page.getByRole("heading", { name: "Vehicles" }).waitFor();
-  assert.match(await page.getByTestId("guide-chip").innerText(), /Guide: step 2 of 5/);
+  assert.match(await page.getByTestId("guide-chip").innerText(), /Guide: step 2 of 6/);
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
   assert.match(focused, /Vehicles/);
   await page.getByTestId("guide-continue").click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 5");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
   await page.getByTestId("guide-skip").click();
 
   await reset();
