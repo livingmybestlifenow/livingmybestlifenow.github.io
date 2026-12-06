@@ -39,6 +39,12 @@ import {
   buildPastTrip,
   planCsvImport,
   trackingSavings,
+  groupEntriesByWeek,
+  weekHeading,
+  formatWeekRange,
+  weekHeaderLine,
+  categoryLine,
+  weekId,
   entryMatchKey,
   mergeBackup,
   purposesForChips,
@@ -686,4 +692,47 @@ test("shipped app does not point Tesseract at a CDN", () => {
   const worker = fs.readFileSync(new URL("../routebook/tesseract/worker.min.js", import.meta.url), "utf8");
   assert.equal(worker.includes("cdn.jsdelivr.net"), false);
   assert.equal(worker.includes("https://"), false);
+});
+
+test("weeks run Sunday through Saturday and label this week, last week, and a year boundary", () => {
+  const sunday = new Date(2026, 10, 29);
+  assert.equal(sunday.getDay(), 0);
+  const now = new Date(2026, 11, 6).getTime();
+  assert.equal(weekHeading(new Date(2026, 11, 6).getTime(), now), "This week · Dec 6 – 12");
+  assert.equal(weekHeading(new Date(2026, 10, 29).getTime(), now), "Last week · Nov 29 – Dec 5");
+  assert.equal(formatWeekRange(new Date(2026, 10, 22).getTime(), new Date(2026, 10, 28).getTime()), "Nov 22 – 28");
+  assert.equal(formatWeekRange(new Date(2026, 11, 27).getTime(), new Date(2027, 0, 2).getTime()), "Dec 27 – Jan 2, 2027");
+  const purposes = [
+    { id: "amazon", name: "Amazon", business: true },
+    { id: "dash", name: "DoorDash", business: true },
+    { id: "personal", name: "Personal", business: false },
+  ];
+  const trip = (label, id, start, end, when) => ({
+    id: `${label}-${when.getTime()}`,
+    purpose: id,
+    purposeLabel: label,
+    purposeBusiness: label !== "Personal",
+    startOdometer: start,
+    endOdometer: end,
+    startTime: when.getTime(),
+    endTime: when.getTime() + 3600000,
+    startVerified: true,
+    endVerified: true,
+  });
+  const groups = groupEntriesByWeek([
+    trip("Amazon", "amazon", 0, 111.1, new Date(2026, 10, 30, 9)),
+    trip("DoorDash", "dash", 0, 27.7, new Date(2026, 11, 1, 9)),
+    trip("Personal", "personal", 0, 13.7, new Date(2026, 11, 2, 9)),
+    trip("Amazon", "amazon", 100, 110, new Date(2026, 10, 22, 9)),
+    trip("Personal", "personal", 0, 4, new Date(2026, 11, 31, 9)),
+  ], purposes, now);
+  assert.equal(groups.map((group) => group.title).join(" | "), "Dec 27 – Jan 2, 2027 | Last week · Nov 29 – Dec 5 | Nov 22 – 28");
+  const last = groups[1];
+  assert.equal(weekHeaderLine(last), "3 shifts · 152.5 mi · $100.63");
+  assert.equal(categoryLine(last.categories), "Amazon 111.1 mi · $80.55 · DoorDash 27.7 mi · $20.08 · Personal 13.7 mi");
+  const personalOnly = groupEntriesByWeek([trip("Personal", "personal", 0, 13.7, new Date(2026, 10, 30, 9))], purposes, now);
+  assert.equal(categoryLine(personalOnly[0].categories), "Personal 13.7 mi");
+  assert.equal(personalOnly[0].deduction, 0);
+  assert.equal(weekId(new Date(2026, 10, 30).getTime()), weekId(new Date(2026, 10, 29).getTime()));
+  assert.equal(groupEntriesByWeek([], purposes, now).length, 0);
 });
