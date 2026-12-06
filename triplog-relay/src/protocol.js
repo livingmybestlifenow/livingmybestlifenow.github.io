@@ -32,5 +32,13 @@ export function signalAllowed(data) {
   if (message.t === "mac") {
     return keys.length === 2 && typeof message.m === "string" && /^[A-Za-z0-9_-]{40,80}$/.test(message.m);
   }
+  if (message.t === "ping") return keys.length === 1;
   return false;
+}
+
+// A first-time code room still dies at four minutes. A persistent room stays
+// up while a socket is open and is forgotten once it is empty.
+export function roomAlarmAction({ mode, sockets }) {
+  if (mode === "persist" && sockets > 0) return "hold";
+  return "expire";
 }

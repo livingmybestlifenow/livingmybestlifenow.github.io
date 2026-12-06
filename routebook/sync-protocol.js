@@ -13,7 +13,14 @@ export const ROOM_REFRESH_EARLY_MS = 5 * 1000;
 
 const STORES = ["entries", "vehicles", "purposes"];
 
-export function relayWebSocket(relayUrl, room) {
+export const PAIRING_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+export const STATUS_SYNC = "Linked · syncing";
+export const STATUS_RECONNECT = "Reconnecting…";
+export const STATUS_PHONE_AWAY = "Phone not open: changes will sync when it is";
+export const STATUS_DESK_AWAY = "Computer not open: changes will sync when it is";
+export const STATUS_UNLINKED = "Unlinked";
+
+export function relayWebSocket(relayUrl, room, persist = false) {
   const raw = String(relayUrl || "").trim().replace(/\/$/, "");
   if (!raw || !/^[a-f0-9]{32}$/.test(room)) return "";
   const http = raw.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
@@ -21,7 +28,32 @@ export function relayWebSocket(relayUrl, room) {
   try { url = new URL(http); } catch { return ""; }
   if (url.protocol !== "https:" && url.protocol !== "http:") return "";
   const ws = url.protocol === "https:" ? "wss:" : "ws:";
-  return `${ws}//${url.host}/room/${room}`;
+  return `${ws}//${url.host}/room/${room}${persist ? "?persist=1" : ""}`;
+}
+
+export function createPairing(now = Date.now()) {
+  return {
+    id: randomRoom(),
+    secret: bytesToB64(randomKey()),
+    createdAt: now,
+    until: now + PAIRING_KEEP_MS,
+  };
+}
+
+export function pairingUsable(record, now = Date.now(), enforceUntil = false) {
+  if (!record || typeof record.id !== "string" || typeof record.secret !== "string") return false;
+  if (!/^[a-f0-9]{32}$/.test(record.id)) return false;
+  if (record.secret.length < 40) return false;
+  if (enforceUntil && record.until != null && Number(record.until) <= now) return false;
+  return true;
+}
+
+export async function persistentRoom(secret, now = Date.now()) {
+  const raw = b64ToBytes(secret);
+  const day = new Date(now).toISOString().slice(0, 10);
+  const key = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`triplog-persist:${day}`)));
+  return [...mac.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export function randomRoom() {
