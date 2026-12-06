@@ -21,6 +21,8 @@ A room accepts two WebSocket connections and lives for four minutes. Nothing is 
 
    The free Workers plan covers this. A room is one Durable Object. It stores only the time the room started, and an alarm deletes that after four minutes. There is no TURN server. If the phone and the computer cannot connect directly, TripLog asks them to use the same Wi-Fi.
 
+   The free plan rejects `new_classes` with error 10097. `wrangler.toml` uses `new_sqlite_classes` instead, so the room is a SQLite-backed Durable Object. That store still holds only the time the room started.
+
 3. Wrangler prints a host such as `triplog-relay.<account>.workers.dev`. Put the WebSocket form in `routebook/sync-config.js`:
 
    ```js
