@@ -1666,6 +1666,36 @@ export function trackingSavings(entries, purposes, now = Date.now()) {
   };
 }
 
+// Home "This year" card. Local Jan 1 through the next Jan 1.
+// Same miles rule as the month card: no end reading and no miles means the trip is still open and is left out.
+// miles is every completed trip. The write-off uses business miles only.
+export function yearToDate(entries, purposes, now = Date.now()) {
+  const date = new Date(now);
+  const start = new Date(date.getFullYear(), 0, 1).getTime();
+  const end = new Date(date.getFullYear() + 1, 0, 1).getTime();
+  let miles = 0;
+  let businessMiles = 0;
+  let trips = 0;
+  for (const entry of entries || []) {
+    if (!entry || typeof entry.startTime !== "number" || !Number.isFinite(entry.startTime)) continue;
+    if (entry.startTime < start || entry.startTime >= end) continue;
+    const amount = tripMiles(entry);
+    if (amount == null) continue;
+    trips += 1;
+    miles += amount;
+    if (entryCountsAsBusiness(entry, purposes)) businessMiles += amount;
+  }
+  miles = roundTenth(miles);
+  businessMiles = roundTenth(businessMiles);
+  return {
+    year: date.getFullYear(),
+    miles,
+    businessMiles,
+    trips,
+    deduction: Math.round(businessMiles * MILE_DEDUCTION * 100) / 100,
+  };
+}
+
 function startOfLocalDay(ms) {
   const date = new Date(ms);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
