@@ -107,12 +107,74 @@ try {
   await page.screenshot({ path: "/opt/cursor/artifacts/home-year-light.png" });
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const desktop = await readCard();
-  assert.match(desktop.hero, /\$80\.55/);
-  assertOk(desktop.pageWide && desktop.cardWide, `desktop overflow ${JSON.stringify(desktop)}`);
-  assertOk(desktop.heroSize > desktop.weekSize, "desktop hero");
-  console.log("YEAR_HOME_OK", dark.hero, dark.heroSize, dark.weekSize);
+  await page.evaluate(() => {
+    localStorage.setItem("routebook-link-keep", "1");
+    localStorage.setItem("routebook-guide-seen", "1");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  if (await page.getByTestId("guide-skip").count()) await page.getByTestId("guide-skip").evaluate((el) => el.click());
+  await page.evaluate(async () => {
+    const db = await window.routebookDb();
+    const vehicles = await db.getAll("vehicles");
+    const vehicle = vehicles[0] || { id: "car", name: "Car", createdAt: 1 };
+    if (!vehicles[0]) await db.put("vehicles", vehicle);
+    const now = new Date();
+    await db.put("entries", {
+      id: "desk-biz",
+      vehicleId: vehicle.id,
+      vehicleName: vehicle.name,
+      purpose: "amazon",
+      purposeLabel: "Amazon",
+      purposeBusiness: true,
+      startOdometer: 1000,
+      endOdometer: 1111.1,
+      startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9).getTime(),
+      endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 11).getTime(),
+      startVerified: true,
+      endVerified: true,
+    });
+    await db.put("entries", {
+      id: "desk-personal",
+      vehicleId: vehicle.id,
+      vehicleName: vehicle.name,
+      purpose: "personal",
+      purposeLabel: "Personal",
+      purposeBusiness: false,
+      startOdometer: 0,
+      endOdometer: 13.7,
+      startTime: new Date(now.getFullYear(), 0, 4, 9).getTime(),
+      endTime: new Date(now.getFullYear(), 0, 4, 10).getTime(),
+      startVerified: true,
+      endVerified: true,
+    });
+    await window.routebookReload();
+  });
+  await page.getByTestId("year-summary").waitFor();
+  await page.getByTestId("year-deduction").scrollIntoViewIfNeeded();
+  const linked = await page.evaluate(() => {
+    const year = document.querySelector("[data-testid=year-summary]");
+    const week = [...document.querySelectorAll("p")].find((p) => p.textContent.startsWith("This week"));
+    const weekCard = week.closest("article");
+    const y = year.getBoundingClientRect();
+    const w = weekCard.getBoundingClientRect();
+    return {
+      db: window.routebookDbName,
+      hero: year.innerText,
+      yearTop: y.top,
+      weekTop: w.top,
+      yearW: Math.round(y.width),
+      weekW: Math.round(w.width),
+      pageWide: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  assert.equal(linked.db, "routebook-desktop-link");
+  assert.match(linked.hero, /\$80\.55/);
+  assert.match(linked.hero, /124\.8 mi driven/);
+  assertOk(linked.yearTop < linked.weekTop, `year below week ${linked.yearTop} ${linked.weekTop}`);
+  assertOk(Math.abs(linked.yearW - linked.weekW) < 4, `widths ${linked.yearW} ${linked.weekW}`);
+  assertOk(linked.pageWide, "linked desktop wider than the window");
+  await page.screenshot({ path: "/opt/cursor/artifacts/home-year-desktop-linked.png" });
+  console.log("YEAR_HOME_OK", dark.hero, linked.yearW, linked.weekW);
 } finally {
   await browser.close();
   server.kill("SIGTERM");

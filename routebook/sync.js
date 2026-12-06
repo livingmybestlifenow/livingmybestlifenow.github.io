@@ -240,6 +240,8 @@ function paintBanner() {
   const show = enabled() && (session.role || linkedName() || session.pairing) && !session.unlinked;
   if (!show) {
     banner?.remove();
+    const root = document.getElementById("root");
+    if (root) root.style.paddingTop = "";
     return;
   }
   if (!banner) {
@@ -262,6 +264,8 @@ function paintBanner() {
   }
   const exp = banner.querySelector("[data-export]");
   if (exp) exp.onclick = () => { void exportCsv(); };
+  const root = document.getElementById("root");
+  if (root) root.style.paddingTop = `${banner.offsetHeight}px`;
 }
 
 function paint() {
