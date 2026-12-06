@@ -4,6 +4,8 @@ import { deleteEverything } from '../db'
 import { monthKeyOf, todayISO } from '../format'
 import { InstallCard, isIos } from '../install'
 import { useStore } from '../store'
+import { useSync } from '../sync'
+import { LinkSection } from '../sync-ui'
 import { DISCLAIMER, type Receipt } from '../types'
 import { Button, Panel } from '../ui'
 
@@ -11,6 +13,7 @@ type Range = 'all' | 'month' | 'year'
 
 export function MoreScreen() {
   const { receipts, lastExportAt, persistent, usageLabel, reload, markExported } = useStore()
+  const sync = useSync()
   const [range, setRange] = useState<Range>('all')
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -80,8 +83,13 @@ export function MoreScreen() {
     <div className="grid gap-4">
       <header className="pt-2">
         <h1 className="text-3xl font-semibold tracking-tight">More</h1>
-        <p className="mt-1 text-mist">Export a copy often. This phone is the only place these receipts live.</p>
+        <p className="mt-1 text-mist">
+          {sync.usingDesktopDb
+            ? 'This computer has a copy from the phone. Export it here. Unlink removes the copy unless you keep it.'
+            : 'Export a copy often. This phone is the only place these receipts live.'}
+        </p>
       </header>
+      <LinkSection />
       {status ? (
         <p className="rounded-2xl bg-goodbg px-4 py-3 text-good" role="status">
           {status}
@@ -156,6 +164,14 @@ export function MoreScreen() {
         </div>
       </Panel>
       <InstallCard />
+      {sync.usingDesktopDb ? (
+        <Panel>
+          <h2 className="text-lg font-semibold">On the phone</h2>
+          <p className="mt-1 text-sm leading-relaxed text-mist">
+            These receipts stay on the phone. Unlink removes the copy on this computer.
+          </p>
+        </Panel>
+      ) : (
       <Panel>
         <h2 className="text-lg font-semibold">Delete everything</h2>
         <p className="mt-1 text-sm leading-relaxed text-mist">
@@ -178,6 +194,7 @@ export function MoreScreen() {
           </div>
         )}
       </Panel>
+      )}
       <p className="text-sm leading-relaxed text-faint">{DISCLAIMER}</p>
     </div>
   )
