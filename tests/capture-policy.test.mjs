@@ -40,6 +40,7 @@ import {
   planCsvImport,
   CSV_IMPORT_TEMPLATE,
   trackingSavings,
+  yearToDate,
   groupEntriesByWeek,
   weekHeading,
   formatWeekRange,
@@ -555,6 +556,34 @@ test("the import template is three clean trips", () => {
   assert.equal(again.rows.length, 0);
   assert.equal(again.duplicates, 3);
   assert.equal(again.errors.length, 0);
+});
+
+test("year to date write-off skips personal miles, open trips, and last year", () => {
+  const purposes = [
+    { id: "amazon", name: "Amazon", business: true, hidden: false, createdAt: 1 },
+    { id: "personal", name: "Personal", business: false, hidden: false, createdAt: 2 },
+  ];
+  const now = new Date(2026, 11, 6, 15).getTime();
+  const entries = [
+    { id: "biz", startTime: new Date(2026, 0, 2, 9).getTime(), startOdometer: 100, endOdometer: 150, purposeBusiness: true, purpose: "amazon" },
+    { id: "personal", startTime: new Date(2026, 5, 1, 9).getTime(), miles: 40, purposeBusiness: false, purpose: "personal" },
+    { id: "last-year", startTime: new Date(2025, 11, 31, 23, 30).getTime(), startOdometer: 10, endOdometer: 30, purposeBusiness: true, purpose: "amazon" },
+    { id: "open", startTime: new Date(2026, 11, 6, 8).getTime(), startOdometer: 200, purposeBusiness: true, purpose: "amazon" },
+    { id: "imported", startTime: new Date(2026, 2, 4).getTime(), miles: 13.7, purposeBusiness: true, purpose: "amazon", origin: "imported" },
+    { id: "later", startTime: new Date(2026, 3, 1).getTime(), miles: 10, purposeBusiness: true, purpose: "amazon", origin: "added-later" },
+    { id: "new-year", startTime: new Date(2026, 0, 1).getTime(), miles: 1, purposeBusiness: true, purpose: "amazon" },
+    { id: "next-year", startTime: new Date(2027, 0, 1).getTime(), miles: 9, purposeBusiness: true, purpose: "amazon" },
+  ];
+  const ytd = yearToDate(entries, purposes, now);
+  assert.equal(ytd.year, 2026);
+  assert.equal(ytd.businessMiles, 74.7);
+  assert.equal(ytd.miles, 114.7);
+  assert.equal(ytd.deduction, Math.round(74.7 * 0.725 * 100) / 100);
+  assert.equal(ytd.trips, 5);
+  const savings = trackingSavings(entries, purposes, now);
+  assert.equal(savings.yearDeduction, ytd.deduction);
+  assert.equal(savings.yearMiles, ytd.miles);
+  assert.equal(savings.year, 2026);
 });
 
 test("a short, low, or huge jump is flagged against the last odometer", () => {
