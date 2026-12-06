@@ -7,6 +7,9 @@ export const LINK_PREFIX = "triplog:";
 export const STUN_URL = "stun:stun.l.google.com:19302";
 export const DISCONNECT_TEXT = "Phone disconnected - open TripLog on your phone";
 export const WIFI_TEXT = "Could not connect directly. Put the phone and this computer on the same Wi-Fi, then try again.";
+// Same four minutes as the relay room. The desktop refreshes the QR before that.
+export const ROOM_TTL_MS = 4 * 60 * 1000;
+export const ROOM_REFRESH_EARLY_MS = 5 * 1000;
 
 const STORES = ["entries", "vehicles", "purposes"];
 
@@ -46,19 +49,76 @@ function b64ToBytes(text) {
   return bytes;
 }
 
-export function encodeLink(room, keyBytes) {
+function relayHttp(relayUrl) {
+  const raw = String(relayUrl || "").trim();
+  if (!raw) return null;
+  const http = raw.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:");
+  let url;
+  try { url = new URL(http); } catch { return null; }
+  if (url.username || url.password || (url.protocol !== "https:" && url.protocol !== "http:")) return null;
+  if (!url.host) return null;
+  return url;
+}
+
+export function encodeLink(room, keyBytes, relayUrl = "") {
   if (!/^[a-f0-9]{32}$/.test(room) || !(keyBytes instanceof Uint8Array) || keyBytes.length !== 32) {
     throw new Error("The link code is incomplete.");
   }
-  return `${LINK_PREFIX}${room}.${bytesToB64(keyBytes)}`;
+  const base = `${LINK_PREFIX}${room}.${bytesToB64(keyBytes)}`;
+  const relay = String(relayUrl || "").trim();
+  if (!relay || !relayHttp(relay)) return base;
+  return `${base}@${bytesToB64(new TextEncoder().encode(relay))}`;
 }
 
 export function decodeLink(text) {
-  const match = /^triplog:([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/.exec(String(text || "").trim());
+  const match = /^triplog:([a-f0-9]{32})\.([A-Za-z0-9_-]{43})(?:@([A-Za-z0-9_-]{4,400}))?$/.exec(String(text || "").trim());
   if (!match) return null;
-  const key = b64ToBytes(match[2]);
+  let key;
+  try { key = b64ToBytes(match[2]); } catch { return null; }
   if (key.length !== 32) return null;
-  return { room: match[1], key };
+  let relay = "";
+  if (match[3]) {
+    try {
+      const value = new TextDecoder().decode(b64ToBytes(match[3])).trim();
+      if (relayHttp(value)) relay = value;
+    } catch {
+      return null;
+    }
+  }
+  return { room: match[1], key, relay };
+}
+
+// The phone follows the relay written in the code when it is this copy's relay
+// or a loopback address used for a local test. Anything else stays on the configured relay.
+export function chooseRelay(fromCode, configured) {
+  const code = relayHttp(fromCode);
+  const local = relayHttp(configured);
+  const asWs = (url) => {
+    if (!url) return "";
+    const ws = url.protocol === "https:" ? "wss:" : "ws:";
+    return `${ws}//${url.host}`;
+  };
+  if (code) {
+    const loopback = code.hostname === "localhost" || code.hostname === "127.0.0.1";
+    const same = Boolean(local && code.host === local.host);
+    if (loopback || same) return asWs(code);
+    if (!local && code.protocol === "https:" && code.hostname.endsWith(".workers.dev")) return asWs(code);
+  }
+  return asWs(local);
+}
+
+export function refreshDelay(ttl = ROOM_TTL_MS) {
+  const life = Number(ttl);
+  if (!Number.isFinite(life) || life < 1000) return ROOM_TTL_MS - ROOM_REFRESH_EARLY_MS;
+  if (life <= ROOM_REFRESH_EARLY_MS + 1000) return life;
+  return life - ROOM_REFRESH_EARLY_MS;
+}
+
+export function formatRefreshCountdown(remainingMs) {
+  const sec = Math.max(0, Math.ceil(Number(remainingMs) / 1000));
+  const minutes = Math.floor(sec / 60);
+  const seconds = sec % 60;
+  return `Refreshes in ${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
 export async function importLinkKey(keyBytes) {
@@ -149,9 +209,11 @@ export function keepPhonePhotos(local, incoming) {
 }
 
 export function isDesktopClient({ userAgent = "", width = 0, maxTouchPoints = 0 } = {}) {
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(userAgent)) return false;
-  if (maxTouchPoints > 1 && /Mac/.test(userAgent)) return false;
-  return width >= 900;
+  const ua = String(userAgent || "");
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return false;
+  if (maxTouchPoints > 1 && /Mac/i.test(ua)) return false;
+  if (width >= 900) return true;
+  return /Windows|Macintosh|Mac OS X|Linux|CrOS|X11/i.test(ua);
 }
 
 function csvCell(value) {
