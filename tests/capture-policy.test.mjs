@@ -41,6 +41,8 @@ import {
   CSV_IMPORT_TEMPLATE,
   trackingSavings,
   yearToDate,
+  mileageRate,
+  rateBlurb,
   groupEntriesByWeek,
   weekHeading,
   formatWeekRange,
@@ -586,6 +588,25 @@ test("year to date write-off skips personal miles, open trips, and last year", (
   assert.equal(savings.year, 2026);
 });
 
+test("write-off uses the mileage rate for the trip date", () => {
+  assert.equal(mileageRate(new Date(2025, 5, 1).getTime()), 0.725);
+  assert.equal(mileageRate(new Date(2026, 5, 30, 23).getTime()), 0.725);
+  assert.equal(mileageRate(new Date(2026, 6, 1).getTime()), 0.76);
+  const purposes = [{ id: "amazon", name: "Amazon", business: true, hidden: false, createdAt: 1 }];
+  const entries = [
+    { startTime: new Date(2026, 5, 30, 9).getTime(), miles: 10, purposeBusiness: true, purpose: "amazon" },
+    { startTime: new Date(2026, 6, 1, 9).getTime(), miles: 10, purposeBusiness: true, purpose: "amazon" },
+    { startTime: new Date(2026, 6, 2, 9).getTime(), miles: 5, purposeBusiness: false, purpose: "personal" },
+  ];
+  const ytd = yearToDate(entries, purposes, new Date(2026, 11, 1).getTime());
+  assert.equal(ytd.businessMiles, 20);
+  assert.equal(ytd.miles, 25);
+  assert.equal(ytd.deduction, Math.round((10 * 0.725 + 10 * 0.76) * 100) / 100);
+  const copy = rateBlurb(new Date(2026, 11, 1).getTime());
+  assert.equal(copy.price, "0.76");
+  assert.equal(copy.earlier, "72.5¢ before Jul 1, 2026");
+});
+
 test("a short, low, or huge jump is flagged against the last odometer", () => {
   assert.equal(JUMP_MILES, 1000);
   assert.equal(readingDoubt(23588, 180000), "short");
@@ -830,8 +851,8 @@ test("weeks run Sunday through Saturday and label this week, last week, and a ye
   ], purposes, now);
   assert.equal(groups.map((group) => group.title).join(" | "), "Dec 27 – Jan 2, 2027 | Last week · Nov 29 – Dec 5 | Nov 22 – 28");
   const last = groups[1];
-  assert.equal(weekHeaderLine(last), "3 shifts · 152.5 mi · $100.63");
-  assert.equal(categoryLine(last.categories), "Amazon 111.1 mi · $80.55 · DoorDash 27.7 mi · $20.08 · Personal 13.7 mi");
+  assert.equal(weekHeaderLine(last), "3 shifts · 152.5 mi · $105.49");
+  assert.equal(categoryLine(last.categories), "Amazon 111.1 mi · $84.44 · DoorDash 27.7 mi · $21.05 · Personal 13.7 mi");
   const personalOnly = groupEntriesByWeek([trip("Personal", "personal", 0, 13.7, new Date(2026, 10, 30, 9))], purposes, now);
   assert.equal(categoryLine(personalOnly[0].categories), "Personal 13.7 mi");
   assert.equal(personalOnly[0].deduction, 0);

@@ -1216,7 +1216,60 @@ export function missingRows(existing, incoming, accept) {
   return add;
 }
 
-export const MILE_DEDUCTION = 0.725;
+// IRS business standard mileage rate, oldest first. A trip before the first date uses that rate.
+export const MILEAGE_RATES = [
+  { from: "2026-01-01", rate: 0.725 },
+  { from: "2026-07-01", rate: 0.76 },
+];
+
+export const MILE_DEDUCTION = MILEAGE_RATES[0].rate;
+
+function localYmd(ms) {
+  const date = new Date(ms);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function mileageRate(ms) {
+  const earliest = MILEAGE_RATES[0].rate;
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return earliest;
+  const ymd = localYmd(ms);
+  let rate = earliest;
+  for (const row of MILEAGE_RATES) {
+    if (ymd >= row.from) rate = row.rate;
+    else break;
+  }
+  return rate;
+}
+
+export function mileageWriteOff(miles, ms) {
+  if (typeof miles !== "number" || !Number.isFinite(miles)) return 0;
+  return Math.round(miles * mileageRate(ms) * 100) / 100;
+}
+
+function cents(dollars) {
+  return Math.round(dollars * 100) / 100;
+}
+
+export function rateBlurb(now = Date.now()) {
+  const ymd = typeof now === "number" ? localYmd(now) : localYmd(Date.now());
+  let index = 0;
+  for (let i = 0; i < MILEAGE_RATES.length; i += 1) {
+    if (ymd >= MILEAGE_RATES[i].from) index = i;
+  }
+  const current = MILEAGE_RATES[index];
+  const mills = Math.round(current.rate * 1000);
+  const price = mills % 10 ? (mills / 1000).toFixed(3) : (mills / 1000).toFixed(2);
+  const prior = index > 0 ? MILEAGE_RATES[index - 1] : null;
+  let earlier = "";
+  if (prior) {
+    const priorCents = prior.rate * 100;
+    const label = Number.isInteger(priorCents) ? `${priorCents}¢` : `${priorCents.toFixed(1)}¢`;
+    const [year, month, day] = current.from.split("-").map(Number);
+    const when = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    earlier = `${label} before ${when}`;
+  }
+  return { rate: current.rate, price, earlier };
+}
 
 export function tripMiles(entry) {
   if (!entry || typeof entry !== "object") return null;
@@ -1645,23 +1698,27 @@ export function trackingSavings(entries, purposes, now = Date.now()) {
   let business = 0;
   let yearMiles = 0;
   let yearBusiness = 0;
+  let deduction = 0;
+  let yearDeduction = 0;
   for (const entry of entries || []) {
     const amount = tripMiles(entry);
     if (amount == null) continue;
     miles += amount;
     const counts = entryCountsAsBusiness(entry, purposes);
+    const dollars = counts ? amount * mileageRate(entry.startTime) : 0;
     if (counts) business += amount;
+    deduction += dollars;
     if (typeof entry.startTime === "number" && new Date(entry.startTime).getFullYear() === year) {
       yearMiles += amount;
       if (counts) yearBusiness += amount;
+      yearDeduction += dollars;
     }
   }
-  const money = (value) => Math.round(value * MILE_DEDUCTION * 100) / 100;
   return {
     miles: roundTenth(miles),
-    deduction: money(business),
+    deduction: cents(deduction),
     yearMiles: roundTenth(yearMiles),
-    yearDeduction: money(yearBusiness),
+    yearDeduction: cents(yearDeduction),
     year,
   };
 }
@@ -1676,6 +1733,7 @@ export function yearToDate(entries, purposes, now = Date.now()) {
   let miles = 0;
   let businessMiles = 0;
   let trips = 0;
+  let deduction = 0;
   for (const entry of entries || []) {
     if (!entry || typeof entry.startTime !== "number" || !Number.isFinite(entry.startTime)) continue;
     if (entry.startTime < start || entry.startTime >= end) continue;
@@ -1683,16 +1741,17 @@ export function yearToDate(entries, purposes, now = Date.now()) {
     if (amount == null) continue;
     trips += 1;
     miles += amount;
-    if (entryCountsAsBusiness(entry, purposes)) businessMiles += amount;
+    if (entryCountsAsBusiness(entry, purposes)) {
+      businessMiles += amount;
+      deduction += amount * mileageRate(entry.startTime);
+    }
   }
-  miles = roundTenth(miles);
-  businessMiles = roundTenth(businessMiles);
   return {
     year: date.getFullYear(),
-    miles,
-    businessMiles,
+    miles: roundTenth(miles),
+    businessMiles: roundTenth(businessMiles),
     trips,
-    deduction: Math.round(businessMiles * MILE_DEDUCTION * 100) / 100,
+    deduction: cents(deduction),
   };
 }
 
@@ -1751,25 +1810,25 @@ export function weekHeading(startMs, now = Date.now()) {
   return range;
 }
 
-function deductionFor(miles) {
-  return Math.round(miles * MILE_DEDUCTION * 100) / 100;
-}
-
 function summarizeRows(rows, purposes) {
   const categories = new Map();
   let miles = 0;
   let businessMiles = 0;
+  let deduction = 0;
   for (const entry of rows) {
     const amount = tripMiles(entry);
     const label = entryPurposeLabel(entry, purposes) || "Purpose";
     const business = entryCountsAsBusiness(entry, purposes);
-    const category = categories.get(label) || { name: label, miles: 0, businessMiles: 0 };
+    const category = categories.get(label) || { name: label, miles: 0, businessMiles: 0, dollars: 0 };
     if (amount != null) {
       category.miles += amount;
       miles += amount;
       if (business) {
+        const dollars = amount * mileageRate(entry.startTime);
         category.businessMiles += amount;
+        category.dollars += dollars;
         businessMiles += amount;
+        deduction += dollars;
       }
     }
     categories.set(label, category);
@@ -1786,14 +1845,14 @@ function summarizeRows(rows, purposes) {
       name,
       miles: roundTenth(category.miles),
       businessMiles: roundTenth(category.businessMiles),
-      deduction: deductionFor(category.businessMiles),
+      deduction: cents(category.dollars),
     };
   }).filter((category) => category.miles > 0);
   return {
     shifts: rows.length,
     miles: roundTenth(miles),
     businessMiles: roundTenth(businessMiles),
-    deduction: deductionFor(businessMiles),
+    deduction: cents(deduction),
     categories: listed,
   };
 }
