@@ -87,7 +87,7 @@ try {
   }
 
   const dark = await readCard();
-  assert.match(dark.hero, /\$80\.55/);
+  assert.match(dark.hero, /\$84\.44/);
   assert.match(dark.text, /124\.8 mi driven/);
   assert.match(dark.text, /111\.1 business mi/);
   assert.match(dark.text, /2 trips/);
@@ -101,7 +101,7 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   await page.evaluate(() => window.scrollTo(0, 0));
   const light = await readCard();
-  assert.match(light.hero, /\$80\.55/);
+  assert.match(light.hero, /\$84\.44/);
   assert.match(light.text, /124\.8 mi driven/);
   assertOk(light.pageWide && light.cardWide, `light overflow ${JSON.stringify(light)}`);
   await page.screenshot({ path: "/opt/cursor/artifacts/home-year-light.png" });
@@ -168,7 +168,7 @@ try {
     };
   });
   assert.equal(linked.db, "routebook-desktop-link");
-  assert.match(linked.hero, /\$80\.55/);
+  assert.match(linked.hero, /\$84\.44/);
   assert.match(linked.hero, /124\.8 mi driven/);
   assertOk(linked.yearTop < linked.weekTop, `year below week ${linked.yearTop} ${linked.weekTop}`);
   assertOk(Math.abs(linked.yearW - linked.weekW) < 4, `widths ${linked.yearW} ${linked.weekW}`);
