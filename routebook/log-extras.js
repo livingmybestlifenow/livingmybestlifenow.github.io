@@ -1,21 +1,8 @@
-import { odometerGaps, yearTripMiles, yearOdometerSummary, buildYearReportHtml } from "./capture-policy.js";
-
-const PERSONAL_NOTE = "Miles between logged trips, marked personal.";
-
-function dayLabel(ms) {
-  if (typeof ms !== "number") return "the last trip";
-  return new Date(ms).toLocaleDateString("en-US", { weekday: "short" });
-}
+import { yearTripMiles, yearOdometerSummary, yearReadingLine, buildYearReportHtml } from "./capture-policy.js";
 
 async function database() {
   if (typeof window.routebookDb !== "function") return null;
   return window.routebookDb();
-}
-
-async function readPref(key) {
-  const db = await database();
-  if (!db) return null;
-  return db.get("prefs", key);
 }
 
 async function writePref(key, value) {
@@ -63,66 +50,6 @@ async function paintUndo() {
   column?.appendChild(box);
 }
 
-async function paintGaps() {
-  const heading = [...document.querySelectorAll("h2")].find((el) => el.textContent === "Recent shifts");
-  if (!heading) return;
-  const db = await database();
-  if (!db) return;
-  const [entries, purposes, dismissed] = await Promise.all([db.getAll("entries"), db.getAll("purposes"), db.get("prefs", "gapDismissed")]);
-  const hidden = new Set(Array.isArray(dismissed) ? dismissed : []);
-  const gaps = odometerGaps(entries).filter((gap) => !hidden.has(gap.id));
-  const wanted = gaps.map((gap) => gap.id).sort().join("|");
-  const have = [...document.querySelectorAll("[data-gap-card]")].map((el) => el.dataset.gapCard).sort().join("|");
-  if (have === wanted) return;
-  document.querySelectorAll("[data-gap-card]").forEach((el) => el.remove());
-  for (const gap of gaps) {
-    const miles = Math.abs(gap.miles);
-    const text = gap.typo
-      ? `Odometer on ${gap.vehicleName} goes back ${miles} mi since ${dayLabel(gap.since)}. Possible typo.`
-      : `${miles} mi unaccounted for on ${gap.vehicleName} since ${dayLabel(gap.since)}.`;
-    const extra = gap.unverified ? " One of these readings is unverified." : "";
-    const card = panel(`<p class="text-base" data-testid="odo-gap">${text}${extra}</p><div class="mt-3 flex flex-wrap gap-2">${gap.typo ? "" : `<button type="button" class="min-h-12 rounded-2xl bg-amber px-4 font-semibold text-ink" data-personal>Mark as Personal</button>`}<button type="button" class="min-h-12 rounded-2xl border border-line px-4 font-semibold" data-dismiss>Dismiss</button></div>`);
-    card.dataset.gapCard = gap.id;
-    card.querySelector("[data-dismiss]")?.addEventListener("click", async () => {
-      hidden.add(gap.id);
-      await writePref("gapDismissed", [...hidden]);
-    });
-    card.querySelector("[data-personal]")?.addEventListener("click", async () => {
-      const personal = (purposes || []).find((item) => item && item.business === false && /personal/i.test(item.name)) || (purposes || []).find((item) => item && item.business === false);
-      const prev = entries.find((item) => item.id === gap.prevId);
-      const next = entries.find((item) => item.id === gap.nextId);
-      if (!prev || !next) return;
-      const start = (prev.endTime || prev.startTime || next.startTime) + 1000;
-      const end = Math.max(start + 1000, (next.startTime || start) - 1000);
-      await db.put("entries", {
-        id: crypto.randomUUID(),
-        vehicleId: gap.vehicleId,
-        vehicleName: gap.vehicleName,
-        purpose: personal ? personal.id : "personal",
-        purposeLabel: personal ? personal.name : "Personal",
-        purposeBusiness: false,
-        startOdometer: gap.from,
-        endOdometer: gap.to,
-        miles: null,
-        startTime: start,
-        endTime: end,
-        dateOnly: false,
-        origin: "added-later",
-        startSource: "added-later",
-        endSource: "added-later",
-        startVerified: false,
-        endVerified: false,
-        note: PERSONAL_NOTE,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-      if (typeof window.routebookReload === "function") await window.routebookReload();
-    });
-    const block = heading.closest("section") || parent;
-    block.parentElement.insertBefore(card, block);
-  }
-}
-
 async function paintYear() {
   const old = document.getElementById("year-tools");
   const title = [...document.querySelectorAll("h1")].find((el) => el.textContent === "Summary");
@@ -135,7 +62,7 @@ async function paintYear() {
   ]);
   const yearNow = new Date().getFullYear();
   const saved = Array.isArray(readings) ? readings : [];
-  const box = panel(`<h2 class="text-lg font-semibold">Year-end</h2><p class="mt-1 text-sm text-mist">Optional odometer readings for a tax year. Nothing is changed on your trips.</p><label class="mt-3 block text-sm text-mist">Year <input data-year class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream" type="number" min="1990" max="2100" value="${yearNow}"></label><div data-vehicles class="mt-3 flex flex-col gap-3"></div><label class="mt-3 block text-sm text-mist">Report <select data-filter class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream"><option value="all">All trips</option><option value="vehicle">One vehicle</option><option value="purpose">One purpose</option></select></label><label class="mt-3 block text-sm text-mist">Which <select data-which class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream"></select></label><label class="mt-3 block text-sm text-mist">IRS rate per business mile <input data-rate class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream" inputmode="decimal" placeholder="enter current IRS rate" value="${typeof ratePref === "number" ? ratePref : ""}"></label><button type="button" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-print>Print year-end report</button><p class="mt-2 text-sm text-mist">Estimate only, not tax advice.</p>`);
+  const box = panel(`<h2 class="text-lg font-semibold">Year odometer</h2><p class="mt-1 text-sm text-mist">Enter the full odometer for each vehicle: every mile that year, business and personal. Logged trips stay as they are.</p><label class="mt-3 block text-sm text-mist">Year <input data-year class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream" type="number" min="1990" max="2100" value="${yearNow}"></label><div data-vehicles class="mt-3 flex flex-col gap-3"></div><label class="mt-3 block text-sm text-mist">Report <select data-filter class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream"><option value="all">All trips</option><option value="vehicle">One vehicle</option><option value="purpose">One purpose</option></select></label><label class="mt-3 block text-sm text-mist">Which <select data-which class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream"></select></label><label class="mt-3 block text-sm text-mist">IRS rate per business mile <input data-rate class="mt-1 w-full rounded-2xl border border-line bg-panel p-3 text-cream" inputmode="decimal" placeholder="enter current IRS rate" value="${typeof ratePref === "number" ? ratePref : ""}"></label><button type="button" class="mt-3 min-h-12 w-full rounded-2xl bg-amber font-semibold text-ink" data-print>Print year-end report</button><p class="mt-2 text-sm text-mist">Estimate only, not tax advice.</p>`);
   box.id = "year-tools";
   const yearInput = box.querySelector("[data-year]");
   const list = box.querySelector("[data-vehicles]");
@@ -146,9 +73,8 @@ async function paintYear() {
       const reading = saved.find((item) => item.vehicleId === vehicle.id && item.year === year) || {};
       const stats = yearTripMiles(entries, purposes, vehicle.id, year);
       const summary = yearOdometerSummary({ start: reading.start ?? null, end: reading.end ?? null, businessMiles: stats.business });
-      const note = summary.missing === "end" ? "Add an end-of-year reading" : summary.missing === "start" ? "Add a start-of-year reading" : summary.typo ? "End reading is lower than the start" : `${summary.total} mi total · ${summary.personal} personal · ${summary.percent}% business`;
       const row = document.createElement("div");
-      row.innerHTML = `<p class="font-semibold">${vehicle.name}</p><p class="text-sm text-mist">${stats.business} business mi logged. ${note}</p><div class="mt-2 grid grid-cols-2 gap-2"><label class="text-sm text-mist">Start <input data-start class="mt-1 w-full rounded-2xl border border-line bg-panel p-3" inputmode="decimal" value="${reading.start ?? ""}"></label><label class="text-sm text-mist">End <input data-end class="mt-1 w-full rounded-2xl border border-line bg-panel p-3" inputmode="decimal" value="${reading.end ?? ""}"></label></div><button type="button" class="mt-2 min-h-12 w-full rounded-2xl border border-line font-semibold" data-save>Save readings</button>`;
+      row.innerHTML = `<p class="font-semibold">${vehicle.name}</p><p class="text-sm text-mist" data-testid="year-reading">${yearReadingLine(summary)}</p><div class="mt-2 grid grid-cols-2 gap-2"><label class="text-sm text-mist">Odometer on Jan 1 <input data-start class="mt-1 w-full rounded-2xl border border-line bg-panel p-3" inputmode="decimal" value="${reading.start ?? ""}"></label><label class="text-sm text-mist">Odometer on Dec 31 (or today) <input data-end class="mt-1 w-full rounded-2xl border border-line bg-panel p-3" inputmode="decimal" value="${reading.end ?? ""}"></label></div><button type="button" class="mt-2 min-h-12 w-full rounded-2xl border border-line font-semibold" data-save>Save readings</button>`;
       row.querySelector("[data-save]").onclick = async () => {
         const startRaw = row.querySelector("[data-start]").value.trim();
         const endRaw = row.querySelector("[data-end]").value.trim();
@@ -215,7 +141,6 @@ async function paint() {
   painting = true;
   try {
     await paintUndo();
-    await paintGaps();
     await paintYear();
   } finally {
     painting = false;

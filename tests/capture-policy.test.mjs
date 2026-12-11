@@ -41,8 +41,8 @@ import {
   CSV_IMPORT_TEMPLATE,
   trackingSavings,
   yearToDate,
-  odometerGaps,
   yearOdometerSummary,
+  yearReadingLine,
   yearTripMiles,
   buildYearReportHtml,
   mileageRate,
@@ -592,29 +592,32 @@ test("year to date write-off skips personal miles, open trips, and last year", (
   assert.equal(savings.year, 2026);
 });
 
-test("odometer gaps and year readings leave the logged trips alone", () => {
+test("year readings use the full odometer and never invent negative personal miles", () => {
   const entries = [
     { id: "a", vehicleId: "car", vehicleName: "Car", startOdometer: 100, endOdometer: 110, startTime: new Date(2026, 0, 1, 9).getTime(), endTime: new Date(2026, 0, 1, 10).getTime(), startVerified: true, endVerified: true, purposeBusiness: true },
     { id: "b", vehicleId: "car", vehicleName: "Car", startOdometer: 147, endOdometer: 150, startTime: new Date(2026, 0, 2, 9).getTime(), endTime: new Date(2026, 0, 2, 10).getTime(), startVerified: true, endVerified: true, purposeBusiness: true },
     { id: "c", vehicleId: "car", vehicleName: "Car", startOdometer: 140, endOdometer: 145, startTime: new Date(2026, 0, 3, 9).getTime(), endTime: new Date(2026, 0, 3, 10).getTime(), startVerified: false, endVerified: true, purposeBusiness: true },
     { id: "open", vehicleId: "car", vehicleName: "Car", startOdometer: 200, startTime: new Date(2026, 0, 4, 9).getTime(), purposeBusiness: true },
   ];
-  const gaps = odometerGaps(entries);
-  assert.equal(gaps.length, 2);
-  assert.equal(gaps[0].miles, 37);
-  assert.equal(gaps[0].typo, false);
-  assert.equal(gaps[1].miles, -10);
-  assert.equal(gaps[1].typo, true);
-  assert.equal(gaps[1].unverified, true);
-  assert.equal(odometerGaps([entries[0]]).length, 0);
   const trips = yearTripMiles(entries, [], "car", 2026);
   assert.equal(trips.business, 10 + 3 + 5);
   const ready = yearOdometerSummary({ start: 100, end: 160, businessMiles: trips.business });
   assert.equal(ready.total, 60);
   assert.equal(ready.personal, 42);
   assert.equal(ready.percent, 30);
+  assert.equal(ready.check, false);
+  assert.match(yearReadingLine(ready), /60 mi total · 18 business · 42 personal · 30% business use/);
+  const over = yearOdometerSummary({ start: 100, end: 110, businessMiles: trips.business });
+  assert.equal(over.personal, null);
+  assert.equal(over.check, true);
+  assert.match(yearReadingLine(over), /Check your readings/);
+  const backwards = yearOdometerSummary({ start: 160, end: 100, businessMiles: 10 });
+  assert.equal(backwards.personal, null);
+  assert.equal(backwards.check, true);
   assert.equal(yearOdometerSummary({ start: 100, end: null, businessMiles: 10 }).missing, "end");
+  assert.match(yearReadingLine(yearOdometerSummary({ start: null, end: 160, businessMiles: 10 })), /Add the Jan 1 reading/);
   assert.equal(entries[0].startOdometer, 100);
+  assert.equal(entries[1].startOdometer, 147);
   const empty = buildYearReportHtml({ year: 1999, entries, vehicles: [{ id: "car", name: "Car" }], purposes: [], readings: [], rate: null });
   assert.match(empty, /No trips for this choice/);
   assert.match(empty, /enter current IRS rate/);
@@ -630,7 +633,10 @@ test("odometer gaps and year readings leave the logged trips alone", () => {
   });
   assert.match(full, /Amazon|Purpose/);
   assert.match(full, /\$12\.60|12\.60/);
-  assert.match(full, /30% business|18 business/);
+  assert.match(full, /60 mi total · 18 business · 42 personal · 30% business use/);
+  assert.match(full, /Odometer on Jan 1/);
+  assert.match(full, /Odometer on Dec 31 \(or today\)/);
+  assert.doesNotMatch(full, /unaccounted|Possible typo|gap/i);
   assert.doesNotMatch(full, /open-trip/);
 });
 

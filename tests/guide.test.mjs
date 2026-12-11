@@ -6,13 +6,12 @@ import { PRESETS, contrast, themeTokens } from "../routebook/themes.js";
 
 test("guide copy keeps the approved titles and buttons", () => {
   assert.equal(APP_NAME, "TripLog Beta");
-  assert.equal(STEPS.length, 7);
+  assert.equal(STEPS.length, 6);
   assert.deepEqual(STEPS.map((step) => step.title), [
     "Welcome to TripLog Beta",
     "Add your vehicles",
     "Purposes and look",
     "Log a trip",
-    "Gaps and the year",
     "Backup, CSV, and the report",
     "Keep it on this phone",
   ]);
@@ -24,16 +23,16 @@ test("guide copy keeps the approved titles and buttons", () => {
   assert.match(STEPS[3].body, /unverified/);
   assert.match(STEPS[3].body, /light/);
   assert.equal(STEPS[4].primary, "Next");
-  assert.match(STEPS[4].body, /Personal/);
-  assert.equal(STEPS[5].primary, "Next");
-  assert.equal(STEPS[5].next, "Open Backup & restore");
-  assert.equal(STEPS[5].id, "csv");
-  assert.match(STEPS[5].body, /Undo last import/);
-  assert.match(STEPS[5].body, /not tax advice/);
-  assert.equal(STEPS[6].primary, "Finish");
-  assert.match(STEPS[6].body, /home screen/);
-  assert.match(STEPS[6].body, /clear older photos/);
-  assert.match(STEPS[5].body, /Import CSV/);
+  assert.equal(STEPS[4].next, "Open Backup & restore");
+  assert.equal(STEPS[4].id, "csv");
+  assert.match(STEPS[4].body, /Undo last import/);
+  assert.match(STEPS[4].body, /figures out personal miles/);
+  assert.match(STEPS[4].body, /not tax advice/);
+  assert.doesNotMatch(STEPS.map((step) => step.body).join(" "), /unaccounted|Mark them Personal|gap/i);
+  assert.equal(STEPS[5].primary, "Finish");
+  assert.match(STEPS[5].body, /home screen/);
+  assert.match(STEPS[5].body, /clear older photos/);
+  assert.match(STEPS[4].body, /Import CSV/);
 });
 
 test("guide colors stay readable in every theme", () => {
