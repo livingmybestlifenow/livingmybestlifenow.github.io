@@ -22,28 +22,26 @@ export const STEPS = [
     next: "Next",
   },
   {
-    title: "Log a trip in seconds",
-    body: "Fit the digits in the box, then check the number before it is saved.",
+    title: "Log a trip",
+    body: "Use the camera or type the number. Fit the digits in the box, turn the light on if you need it, then confirm the reading before it is saved. If you skip the check, the trip is marked unverified.",
     primary: "Next",
   },
   {
-    title: "Back up your log",
-    body: "Save a backup on this phone. Nothing is uploaded. This phone is the only place the log lives.",
+    title: "Gaps and the year",
+    body: "If a start reading doesn't match the previous end, TripLog shows the miles in between. Mark them Personal or dismiss the note. It never edits the trips. On Summary you can save a start and end odometer for the tax year.",
+    primary: "Next",
+  },
+  {
+    id: "csv",
+    title: "Backup, CSV, and the report",
+    body: "Save a backup on this phone. Export a CSV, or import one from More → Import CSV. Undo last import removes only that file. Summary can print a year-end report. You type the IRS rate yourself. It is an estimate, not tax advice.",
     primary: "Next",
     next: "Open Backup & restore",
     jump: "backup",
   },
   {
-    id: "csv",
-    title: "Importing a CSV",
-    html: `<p>One row is one trip. The columns are date, start time, end time, vehicle, start odometer, end odometer, miles, purpose, and note. Header names aren't case-sensitive, and the columns can be in any order.</p>
-<p>Every row needs a date, a vehicle, a purpose, and either both odometer readings or the miles.</p>
-<p>If you have both readings, leave miles blank. TripLog works out the miles. Fill in miles only when you don't have the readings. A row with just one reading is flagged.</p>
-<p>Dates look like 2026-12-01 or 12/1/2026. Future dates are turned away. Times are optional, 24-hour or AM/PM. When you enter both, the end has to be after the start.</p>
-<p>A new vehicle name is added for you, up to 6 vehicles. Keep a vehicle name to 32 characters. A purpose name can be up to 40 characters.</p>
-<p>A trip already in the log is skipped. You get a preview, including any problem rows, before anything is saved.</p>
-<div class="guide-table-wrap"><table class="guide-table"><caption class="guide-caption">Example</caption><thead><tr><th>date</th><th>start time</th><th>end time</th><th>vehicle</th><th>start odometer</th><th>end odometer</th><th>miles</th><th>purpose</th><th>note</th></tr></thead><tbody><tr><td>2026-12-01</td><td>08:30</td><td>12:55</td><td>My car</td><td>48431</td><td>48484.6</td><td></td><td>Amazon</td><td>Route 4</td></tr><tr><td>2026-12-03</td><td>5:20 PM</td><td>8:05 PM</td><td>My car</td><td>48484.6</td><td>48512.3</td><td></td><td>DoorDash</td><td></td></tr><tr><td>2026-12-04</td><td></td><td></td><td>My car</td><td></td><td></td><td>13.7</td><td>Personal</td><td>Errands</td></tr></tbody></table></div>
-<p>The same file is on More → Import CSV. Tap Download template.</p>`,
+    title: "Keep it on this phone",
+    body: "Install TripLog Beta from the install card when you want it on your home screen. Photos stay on this phone. More can clear older photos, and the miles stay.",
     primary: "Finish",
   },
 ];
@@ -78,7 +76,9 @@ function art(n) {
   if (n === 2) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Silver Camry</div><div class="guide-field">Work Van</div><div class="guide-row"><div class="guide-field" style="flex:1">Add a vehicle</div><span class="guide-fake bg-amber text-ink">Add</span></div></div>`;
   if (n === 3) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Amazon Flex · Business</div><div class="guide-field">DoorDash · Business</div><div class="guide-row"><span>Color</span><span class="guide-swatches"><i></i><i></i><i></i></span></div></div>`;
   if (n === 4) return `<div class="guide-art" aria-hidden="true"><div class="guide-digits">048271</div><span class="guide-fake">Light on</span><div class="guide-field" style="justify-content:space-between">Check this number <span class="guide-fake bg-amber text-ink">Looks right</span></div></div>`;
-  if (n === 6) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">2026-12-01 · Amazon</div><div class="guide-field">2026-12-03 · DoorDash</div><div class="guide-field">2026-12-04 · Personal · 13.7 mi</div></div>`;
+  if (n === 5) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">37 mi unaccounted for</div><div class="guide-field">Start and end of year</div></div>`;
+  if (n === 6) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Save backup</div><div class="guide-field">Undo last import</div><div class="guide-field">Print year-end report</div></div>`;
+  if (n === 7) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Add to home screen</div></div>`;
   return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Last backup: not yet</div><span class="guide-fake bg-amber text-ink">Save backup</span></div>`;
 }
 function render() {
