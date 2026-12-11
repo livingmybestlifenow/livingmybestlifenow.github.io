@@ -6,42 +6,34 @@ import { PRESETS, contrast, themeTokens } from "../routebook/themes.js";
 
 test("guide copy keeps the approved titles and buttons", () => {
   assert.equal(APP_NAME, "TripLog Beta");
-  assert.equal(STEPS.length, 6);
+  assert.equal(STEPS.length, 7);
   assert.deepEqual(STEPS.map((step) => step.title), [
     "Welcome to TripLog Beta",
     "Add your vehicles",
     "Purposes and look",
-    "Log a trip in seconds",
-    "Back up your log",
-    "Importing a CSV",
+    "Log a trip",
+    "Gaps and the year",
+    "Backup, CSV, and the report",
+    "Keep it on this phone",
   ]);
   assert.equal(STEPS[0].primary, "Let's set up");
   assert.equal(STEPS[1].primary, "Set up my vehicles");
   assert.equal(STEPS[1].next, "Next");
   assert.equal(STEPS[2].primary, "Open Purposes");
   assert.equal(STEPS[3].primary, "Next");
+  assert.match(STEPS[3].body, /unverified/);
+  assert.match(STEPS[3].body, /light/);
   assert.equal(STEPS[4].primary, "Next");
-  assert.equal(STEPS[4].next, "Open Backup & restore");
+  assert.match(STEPS[4].body, /Personal/);
+  assert.equal(STEPS[5].primary, "Next");
+  assert.equal(STEPS[5].next, "Open Backup & restore");
   assert.equal(STEPS[5].id, "csv");
-  assert.equal(STEPS[5].primary, "Finish");
-  const csv = STEPS[5].html;
-  assert.match(csv, /aren't case-sensitive/);
-  assert.match(csv, /any order/);
-  assert.match(csv, /both odometer readings or the miles/);
-  assert.match(csv, /leave miles blank/);
-  assert.match(csv, /just one reading is flagged/);
-  assert.match(csv, /2026-12-01 or 12\/1\/2026/);
-  assert.match(csv, /24-hour or AM\/PM/);
-  assert.match(csv, /up to 6 vehicles/);
-  assert.match(csv, /32 characters/);
-  assert.match(csv, /40 characters/);
-  assert.match(csv, /problem rows/);
-  assert.match(csv, /More → Import CSV/);
-  assert.match(csv, /Download template/);
-  assert.match(csv, /2026-12-03/);
-  assert.match(csv, /5:20 PM/);
-  assert.match(csv, /13\.7/);
-  assert.match(csv, /Route 4/);
+  assert.match(STEPS[5].body, /Undo last import/);
+  assert.match(STEPS[5].body, /not tax advice/);
+  assert.equal(STEPS[6].primary, "Finish");
+  assert.match(STEPS[6].body, /home screen/);
+  assert.match(STEPS[6].body, /clear older photos/);
+  assert.match(STEPS[5].body, /Import CSV/);
 });
 
 test("guide colors stay readable in every theme", () => {

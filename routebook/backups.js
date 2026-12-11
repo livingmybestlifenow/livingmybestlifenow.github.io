@@ -10,6 +10,7 @@ export const PREF_WHITELIST = [
   "lastVehicleId", "lastPurpose", "lastBackupAt", "lastBackupTripCount", "activeTrip",
   "askCamera", "themeId", "customAccent", "customMode", "customAccent2", "customAngle",
   "guideSeen", "guideBox", "autoSnapshots", "backupSnoozeUntil", "driveAfterTrip",
+  "lastImportBatch", "gapDismissed", "yearReadings", "irsRate",
 ];
 
 const MAGIC = [0x54, 0x4c, 0x47, 0x31];

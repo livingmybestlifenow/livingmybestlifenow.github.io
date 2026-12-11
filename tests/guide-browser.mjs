@@ -82,7 +82,7 @@ try {
   await reset();
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("guide-sheet").waitFor();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 7");
   assert.match(await page.locator("#guide-title").innerText(), /Welcome to TripLog Beta/);
   await page.setViewportSize({ width: 360, height: 640 });
   const fit = await page.getByTestId("guide-sheet").evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
@@ -124,13 +124,13 @@ try {
 
   await page.getByTestId("guide-help").click();
   await page.getByRole("button", { name: "Let's set up" }).click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 7");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 3 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 3 of 7");
   await page.goBack();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 7");
   await page.goBack();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 1 of 7");
   await page.goBack();
   await page.getByTestId("log-odometer").waitFor();
   await click(page.getByRole("button", { name: "More", exact: true }));
@@ -142,11 +142,11 @@ try {
   await page.getByRole("button", { name: "Let's set up" }).click();
   await page.getByRole("button", { name: "Set up my vehicles" }).click();
   await page.getByRole("heading", { name: "Vehicles" }).waitFor();
-  assert.match(await page.getByTestId("guide-chip").innerText(), /Guide: step 2 of 6/);
+  assert.match(await page.getByTestId("guide-chip").innerText(), /Guide: step 2 of 7/);
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
   assert.match(focused, /Vehicles/);
   await page.getByTestId("guide-continue").click();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 6");
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 2 of 7");
   await page.getByTestId("guide-skip").click();
 
   await reset();

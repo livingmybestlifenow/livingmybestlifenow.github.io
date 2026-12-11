@@ -1865,6 +1865,133 @@ export function categoryLine(categories) {
   }).join(" · ");
 }
 
+function roundGap(value) {
+  return Math.round(value * 10) / 10;
+}
+
+// Completed trips with both readings, oldest first, per vehicle.
+export function odometerGaps(entries) {
+  const byVehicle = new Map();
+  for (const entry of entries || []) {
+    if (!entry || !entry.vehicleId) continue;
+    if (typeof entry.startOdometer !== "number" || typeof entry.endOdometer !== "number") continue;
+    const list = byVehicle.get(entry.vehicleId) || [];
+    list.push(entry);
+    byVehicle.set(entry.vehicleId, list);
+  }
+  const gaps = [];
+  for (const [vehicleId, list] of byVehicle) {
+    list.sort((a, b) => (a.startTime || 0) - (b.startTime || 0) || String(a.id).localeCompare(String(b.id)));
+    for (let i = 1; i < list.length; i += 1) {
+      const prev = list[i - 1];
+      const next = list[i];
+      const miles = roundGap(next.startOdometer - prev.endOdometer);
+      if (Math.abs(miles) < 0.05) continue;
+      const unverified = prev.startVerified === false || prev.endVerified === false || next.startVerified === false;
+      gaps.push({
+        id: `${prev.id}>${next.id}`,
+        vehicleId,
+        vehicleName: next.vehicleName || prev.vehicleName || "Vehicle",
+        prevId: prev.id,
+        nextId: next.id,
+        from: prev.endOdometer,
+        to: next.startOdometer,
+        miles,
+        since: prev.endTime || prev.startTime || next.startTime,
+        unverified,
+        typo: miles < 0,
+      });
+    }
+  }
+  return gaps;
+}
+
+export function yearTripMiles(entries, purposes, vehicleId, year) {
+  let business = 0;
+  let all = 0;
+  const rows = [];
+  for (const entry of entries || []) {
+    if (!entry || entry.vehicleId !== vehicleId) continue;
+    if (typeof entry.startTime !== "number" || new Date(entry.startTime).getFullYear() !== year) continue;
+    const amount = tripMiles(entry);
+    if (amount == null) continue;
+    all += amount;
+    const businessTrip = entryCountsAsBusiness(entry, purposes);
+    if (businessTrip) business += amount;
+    rows.push(entry);
+  }
+  return { business: roundTenth(business), all: roundTenth(all), rows };
+}
+
+// Optional start and end readings. Missing ones stay blank instead of inventing miles.
+export function yearOdometerSummary({ start, end, businessMiles }) {
+  const business = roundTenth(businessMiles || 0);
+  if (typeof start !== "number" || typeof end !== "number") {
+    return { total: null, business, personal: null, percent: null, missing: typeof start !== "number" ? "start" : "end" };
+  }
+  const total = roundGap(end - start);
+  if (total < 0) return { total, business, personal: null, percent: null, typo: true, missing: "" };
+  const personal = roundGap(total - business);
+  const percent = total > 0 ? Math.round((business / total) * 1000) / 10 : 0;
+  return { total, business, personal, percent, missing: "", typo: false };
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+}
+
+export function buildYearReportHtml({ year, entries, vehicles, purposes, readings, rate, vehicleId, purposeId }) {
+  const vehicleName = (id) => {
+    const found = (vehicles || []).find((item) => item.id === id);
+    return found ? found.name : "Vehicle";
+  };
+  const rows = (entries || []).filter((entry) => {
+    if (!entry || typeof entry.startTime !== "number" || new Date(entry.startTime).getFullYear() !== year) return false;
+    if (tripMiles(entry) == null) return false;
+    if (vehicleId && entry.vehicleId !== vehicleId) return false;
+    if (purposeId && entry.purpose !== purposeId) return false;
+    return true;
+  }).sort((a, b) => a.startTime - b.startTime);
+  const rateNumber = typeof rate === "number" && rate >= 0 ? rate : null;
+  const byCat = new Map();
+  const byVeh = new Map();
+  let business = 0;
+  for (const entry of rows) {
+    const miles = tripMiles(entry);
+    const label = entryPurposeLabel(entry, purposes) || "Purpose";
+    const counts = entryCountsAsBusiness(entry, purposes);
+    const cat = byCat.get(label) || { miles: 0, business: 0 };
+    cat.miles += miles;
+    if (counts) { cat.business += miles; business += miles; }
+    byCat.set(label, cat);
+    const veh = byVeh.get(entry.vehicleId) || { miles: 0, business: 0 };
+    veh.miles += miles;
+    if (counts) veh.business += miles;
+    byVeh.set(entry.vehicleId, veh);
+  }
+  const money = rateNumber == null ? "" : formatUsd(Math.round(business * rateNumber * 100) / 100);
+  const tripRows = rows.map((entry) => {
+    const miles = tripMiles(entry);
+    const when = new Date(entry.startTime);
+    const date = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")}`;
+    const verified = entry.startVerified === false || entry.endVerified === false ? "Unverified" : "Verified";
+    return `<tr><td>${esc(date)}</td><td>${esc(entryPurposeLabel(entry, purposes))}</td><td>${esc(entry.vehicleName || vehicleName(entry.vehicleId))}</td><td>${entry.startOdometer ?? ""}</td><td>${entry.endOdometer ?? ""}</td><td>${formatMiles(miles)}</td><td>${esc(verified)}</td></tr>`;
+  }).join("");
+  const catRows = [...byCat.entries()].map(([name, item]) => `<tr><td>${esc(name)}</td><td>${formatMiles(item.miles)}</td><td>${formatMiles(item.business)}</td></tr>`).join("");
+  const vehRows = [...byVeh.entries()].map(([id, item]) => `<tr><td>${esc(vehicleName(id))}</td><td>${formatMiles(item.miles)}</td><td>${formatMiles(item.business)}</td></tr>`).join("");
+  const readingRows = (vehicles || []).filter((vehicle) => !vehicleId || vehicle.id === vehicleId).map((vehicle) => {
+    const reading = (readings || []).find((item) => item.vehicleId === vehicle.id && item.year === year) || {};
+    const summary = yearOdometerSummary({
+      start: typeof reading.start === "number" ? reading.start : null,
+      end: typeof reading.end === "number" ? reading.end : null,
+      businessMiles: yearTripMiles(entries, purposes, vehicle.id, year).business,
+    });
+    const span = summary.missing === "start" ? "Add a start-of-year reading" : summary.missing === "end" ? "Add an end-of-year reading" : summary.typo ? "End is lower than start" : `${formatMiles(summary.total)} mi total · ${formatMiles(summary.personal)} personal · ${summary.percent}% business`;
+    return `<tr><td>${esc(vehicle.name)}</td><td>${reading.start ?? ""}</td><td>${reading.end ?? ""}</td><td>${esc(span)}</td></tr>`;
+  }).join("");
+  return `<article id="year-report"><h1>TripLog Beta · ${year}</h1><p>Estimate only, not tax advice.</p><p>IRS rate: ${rateNumber == null ? "enter current IRS rate" : `$${rateNumber} per business mile`} · Estimated deduction: ${money || "—"}</p><h2>Trips</h2><table><thead><tr><th>Date</th><th>Purpose</th><th>Vehicle</th><th>Start</th><th>End</th><th>Miles</th><th>Status</th></tr></thead><tbody>${tripRows || `<tr><td colspan="7">No trips for this choice.</td></tr>`}</tbody></table><h2>By purpose</h2><table><thead><tr><th>Purpose</th><th>Miles</th><th>Business</th></tr></thead><tbody>${catRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>By vehicle</h2><table><thead><tr><th>Vehicle</th><th>Miles</th><th>Business</th></tr></thead><tbody>${vehRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>Year odometer</h2><table><thead><tr><th>Vehicle</th><th>Start</th><th>End</th><th>Summary</th></tr></thead><tbody>${readingRows}</tbody></table></article>`;
+}
+
 export function weekHeaderLine(summary) {
   const count = summary.shifts;
   return `${count} ${count === 1 ? "shift" : "shifts"} · ${formatMiles(summary.miles)} mi · ${formatUsd(summary.deduction)}`;
