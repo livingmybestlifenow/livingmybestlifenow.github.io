@@ -1869,43 +1869,6 @@ function roundGap(value) {
   return Math.round(value * 10) / 10;
 }
 
-// Completed trips with both readings, oldest first, per vehicle.
-export function odometerGaps(entries) {
-  const byVehicle = new Map();
-  for (const entry of entries || []) {
-    if (!entry || !entry.vehicleId) continue;
-    if (typeof entry.startOdometer !== "number" || typeof entry.endOdometer !== "number") continue;
-    const list = byVehicle.get(entry.vehicleId) || [];
-    list.push(entry);
-    byVehicle.set(entry.vehicleId, list);
-  }
-  const gaps = [];
-  for (const [vehicleId, list] of byVehicle) {
-    list.sort((a, b) => (a.startTime || 0) - (b.startTime || 0) || String(a.id).localeCompare(String(b.id)));
-    for (let i = 1; i < list.length; i += 1) {
-      const prev = list[i - 1];
-      const next = list[i];
-      const miles = roundGap(next.startOdometer - prev.endOdometer);
-      if (Math.abs(miles) < 0.05) continue;
-      const unverified = prev.startVerified === false || prev.endVerified === false || next.startVerified === false;
-      gaps.push({
-        id: `${prev.id}>${next.id}`,
-        vehicleId,
-        vehicleName: next.vehicleName || prev.vehicleName || "Vehicle",
-        prevId: prev.id,
-        nextId: next.id,
-        from: prev.endOdometer,
-        to: next.startOdometer,
-        miles,
-        since: prev.endTime || prev.startTime || next.startTime,
-        unverified,
-        typo: miles < 0,
-      });
-    }
-  }
-  return gaps;
-}
-
 export function yearTripMiles(entries, purposes, vehicleId, year) {
   let business = 0;
   let all = 0;
@@ -1923,17 +1886,29 @@ export function yearTripMiles(entries, purposes, vehicleId, year) {
   return { business: roundTenth(business), all: roundTenth(all), rows };
 }
 
-// Optional start and end readings. Missing ones stay blank instead of inventing miles.
+// Start and end are the vehicle's full odometer, every mile. Personal is what's left after logged business trips.
 export function yearOdometerSummary({ start, end, businessMiles }) {
   const business = roundTenth(businessMiles || 0);
-  if (typeof start !== "number" || typeof end !== "number") {
-    return { total: null, business, personal: null, percent: null, missing: typeof start !== "number" ? "start" : "end" };
+  const startOk = typeof start === "number" && Number.isFinite(start);
+  const endOk = typeof end === "number" && Number.isFinite(end);
+  if (!startOk || !endOk) {
+    return { total: null, business, personal: null, percent: null, missing: startOk ? "end" : "start", check: false };
   }
   const total = roundGap(end - start);
-  if (total < 0) return { total, business, personal: null, percent: null, typo: true, missing: "" };
+  if (total < 0 || business > total) {
+    return { total, business, personal: null, percent: null, missing: "", check: true };
+  }
   const personal = roundGap(total - business);
   const percent = total > 0 ? Math.round((business / total) * 1000) / 10 : 0;
-  return { total, business, personal, percent, missing: "", typo: false };
+  return { total, business, personal, percent, missing: "", check: false };
+}
+
+export function yearReadingLine(summary) {
+  const logged = `${formatMiles(summary.business)} business mi logged`;
+  if (summary.missing === "start") return `${logged}. Add the Jan 1 reading.`;
+  if (summary.missing === "end") return `${logged}. Add the Dec 31 reading.`;
+  if (summary.check) return `${logged}. Check your readings.`;
+  return `${formatMiles(summary.total)} mi total · ${formatMiles(summary.business)} business · ${formatMiles(summary.personal)} personal · ${summary.percent}% business use`;
 }
 
 function esc(value) {
@@ -1986,10 +1961,9 @@ export function buildYearReportHtml({ year, entries, vehicles, purposes, reading
       end: typeof reading.end === "number" ? reading.end : null,
       businessMiles: yearTripMiles(entries, purposes, vehicle.id, year).business,
     });
-    const span = summary.missing === "start" ? "Add a start-of-year reading" : summary.missing === "end" ? "Add an end-of-year reading" : summary.typo ? "End is lower than start" : `${formatMiles(summary.total)} mi total · ${formatMiles(summary.personal)} personal · ${summary.percent}% business`;
-    return `<tr><td>${esc(vehicle.name)}</td><td>${reading.start ?? ""}</td><td>${reading.end ?? ""}</td><td>${esc(span)}</td></tr>`;
+    return `<tr><td>${esc(vehicle.name)}</td><td>${reading.start ?? ""}</td><td>${reading.end ?? ""}</td><td>${esc(yearReadingLine(summary))}</td></tr>`;
   }).join("");
-  return `<article id="year-report"><h1>TripLog Beta · ${year}</h1><p>Estimate only, not tax advice.</p><p>IRS rate: ${rateNumber == null ? "enter current IRS rate" : `$${rateNumber} per business mile`} · Estimated deduction: ${money || "—"}</p><h2>Trips</h2><table><thead><tr><th>Date</th><th>Purpose</th><th>Vehicle</th><th>Start</th><th>End</th><th>Miles</th><th>Status</th></tr></thead><tbody>${tripRows || `<tr><td colspan="7">No trips for this choice.</td></tr>`}</tbody></table><h2>By purpose</h2><table><thead><tr><th>Purpose</th><th>Miles</th><th>Business</th></tr></thead><tbody>${catRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>By vehicle</h2><table><thead><tr><th>Vehicle</th><th>Miles</th><th>Business</th></tr></thead><tbody>${vehRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>Year odometer</h2><table><thead><tr><th>Vehicle</th><th>Start</th><th>End</th><th>Summary</th></tr></thead><tbody>${readingRows}</tbody></table></article>`;
+  return `<article id="year-report"><h1>TripLog Beta · ${year}</h1><p>Estimate only, not tax advice.</p><p>IRS rate: ${rateNumber == null ? "enter current IRS rate" : `$${rateNumber} per business mile`} · Estimated deduction: ${money || "—"}</p><h2>Trips</h2><table><thead><tr><th>Date</th><th>Purpose</th><th>Vehicle</th><th>Start</th><th>End</th><th>Miles</th><th>Status</th></tr></thead><tbody>${tripRows || `<tr><td colspan="7">No trips for this choice.</td></tr>`}</tbody></table><h2>By purpose</h2><table><thead><tr><th>Purpose</th><th>Miles</th><th>Business</th></tr></thead><tbody>${catRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>By vehicle</h2><table><thead><tr><th>Vehicle</th><th>Miles</th><th>Business</th></tr></thead><tbody>${vehRows || `<tr><td colspan="3">None</td></tr>`}</tbody></table><h2>Full odometer for the year</h2><p>Start and end are the vehicle's odometer, every mile, business and personal.</p><table><thead><tr><th>Vehicle</th><th>Odometer on Jan 1</th><th>Odometer on Dec 31 (or today)</th><th>Summary</th></tr></thead><tbody>${readingRows}</tbody></table></article>`;
 }
 
 export function weekHeaderLine(summary) {

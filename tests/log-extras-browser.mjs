@@ -57,8 +57,15 @@ try {
           startOdometer: 140, endOdometer: 150, startTime: new Date(2026, 0, 3, 9).getTime(), endTime: new Date(2026, 0, 3, 10).getTime(),
           startVerified: true, endVerified: true, createdAt: 2, updatedAt: 2,
         });
+        tx.objectStore("entries").put({
+          id: "back-trip", vehicleId: "van", vehicleName: "Old Van", purpose: "amazon", purposeLabel: "Amazon", purposeBusiness: true,
+          startOdometer: 130, endOdometer: 135, startTime: new Date(2026, 0, 4, 9).getTime(), endTime: new Date(2026, 0, 4, 10).getTime(),
+          startVerified: true, endVerified: true, createdAt: 3, updatedAt: 3,
+        });
         tx.objectStore("prefs").put({ v: 1 }, "guideSeen");
         tx.objectStore("prefs").put("van", "lastVehicleId");
+        tx.objectStore("prefs").put(["kept-dismissal"], "gapDismissed");
+        tx.objectStore("prefs").put([{ vehicleId: "van", year: 2026, start: 90, end: 200 }], "yearReadings");
         tx.oncomplete = () => { db.close(); resolve(); };
       };
     });
@@ -67,10 +74,14 @@ try {
   await page.goto(`${ORIGIN}/routebook/`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("log-odometer").waitFor({ timeout: 15000 });
   assert.equal(await page.getByTestId("guide-sheet").count(), 0);
-  await page.getByText("Old Van").first().waitFor();
-  await page.getByTestId("odo-gap").waitFor();
-  assert.match(await page.getByTestId("odo-gap").innerText(), /30 mi unaccounted/);
-  assert.equal(await page.getByRole("button", { name: "Mark as Personal" }).count(), 1);
+  const week = page.getByRole("button", { name: /\$\d/ }).first();
+  await week.waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /unaccounted|Possible typo|Mark as Personal/);
+  await week.evaluate((el) => el.click());
+  await page.locator("button", { hasText: "Old Van" }).first().waitFor();
+  assert.equal(await page.getByTestId("odo-gap").count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Mark as Personal" }).count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /unaccounted|Possible typo/);
   const before = await page.evaluate(() => new Promise((resolve) => {
     const req = indexedDB.open("routebook");
     req.onsuccess = () => {
@@ -81,20 +92,20 @@ try {
   }));
   assert.equal(before.photo, "data:image/gif;base64,abc");
   assert.equal(before.start, 100);
-  await page.getByRole("button", { name: "Dismiss" }).evaluate((el) => el.click());
-  await page.getByTestId("odo-gap").waitFor({ state: "detached" });
-  const afterDismiss = await page.evaluate(() => new Promise((resolve) => {
+  const keptGap = await page.evaluate(() => new Promise((resolve) => {
     const req = indexedDB.open("routebook");
     req.onsuccess = () => {
       const db = req.result;
-      const get = db.transaction("entries").objectStore("entries").get("old-trip");
-      get.onsuccess = () => { const row = get.result; db.close(); resolve(row.startOdometer); };
+      const get = db.transaction("prefs").objectStore("prefs").get("gapDismissed");
+      get.onsuccess = () => { db.close(); resolve(get.result); };
     };
   }));
-  assert.equal(afterDismiss, 100);
+  assert.deepEqual(keptGap, ["kept-dismissal"]);
   await page.getByRole("button", { name: "Summary", exact: true }).evaluate((el) => el.click());
   await page.locator("#year-tools").waitFor();
-  assert.match(await page.locator("#year-tools").innerText(), /Add an end-of-year reading|Add a start-of-year reading/);
+  assert.match(await page.locator("#year-tools").innerText(), /Odometer on Jan 1/);
+  assert.match(await page.locator("#year-tools").innerText(), /Odometer on Dec 31 \(or today\)/);
+  assert.match(await page.getByTestId("year-reading").innerText(), /110 mi total · 35 business · 75 personal · 31\.8% business use/);
   await page.locator("[data-print]").evaluate((el) => el.click());
   assert.match(await page.locator("#year-report").innerText(), /not tax advice/);
   assert.match(await page.locator("#year-report").innerText(), /enter current IRS rate/);

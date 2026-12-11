@@ -27,14 +27,9 @@ export const STEPS = [
     primary: "Next",
   },
   {
-    title: "Gaps and the year",
-    body: "If a start reading doesn't match the previous end, TripLog shows the miles in between. Mark them Personal or dismiss the note. It never edits the trips. On Summary you can save a start and end odometer for the tax year.",
-    primary: "Next",
-  },
-  {
     id: "csv",
     title: "Backup, CSV, and the report",
-    body: "Save a backup on this phone. Export a CSV, or import one from More → Import CSV. Undo last import removes only that file. Summary can print a year-end report. You type the IRS rate yourself. It is an estimate, not tax advice.",
+    body: "Save a backup on this phone. Export a CSV, or import one from More → Import CSV. Undo last import removes only that file. On Summary, enter your odometer at the start and end of the year. TripLog figures out personal miles for you. You type the IRS rate yourself. It is an estimate, not tax advice.",
     primary: "Next",
     next: "Open Backup & restore",
     jump: "backup",
@@ -76,9 +71,8 @@ function art(n) {
   if (n === 2) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Silver Camry</div><div class="guide-field">Work Van</div><div class="guide-row"><div class="guide-field" style="flex:1">Add a vehicle</div><span class="guide-fake bg-amber text-ink">Add</span></div></div>`;
   if (n === 3) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Amazon Flex · Business</div><div class="guide-field">DoorDash · Business</div><div class="guide-row"><span>Color</span><span class="guide-swatches"><i></i><i></i><i></i></span></div></div>`;
   if (n === 4) return `<div class="guide-art" aria-hidden="true"><div class="guide-digits">048271</div><span class="guide-fake">Light on</span><div class="guide-field" style="justify-content:space-between">Check this number <span class="guide-fake bg-amber text-ink">Looks right</span></div></div>`;
-  if (n === 5) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">37 mi unaccounted for</div><div class="guide-field">Start and end of year</div></div>`;
-  if (n === 6) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Save backup</div><div class="guide-field">Undo last import</div><div class="guide-field">Print year-end report</div></div>`;
-  if (n === 7) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Add to home screen</div></div>`;
+  if (n === 5) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Odometer on Jan 1</div><div class="guide-field">Undo last import</div><div class="guide-field">Print year-end report</div></div>`;
+  if (n === 6) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Add to home screen</div></div>`;
   return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Last backup: not yet</div><span class="guide-fake bg-amber text-ink">Save backup</span></div>`;
 }
 function render() {
