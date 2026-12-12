@@ -23,6 +23,7 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
   const [text, setText] = useState(statement.text)
   const [voice, setVoice] = useState<StatementVoice>(statement.voice)
   const [pause, setPause] = useState<PauseChoice | null>(statement.pause)
+  const [repeats, setRepeats] = useState<number | null>(statement.repeats)
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [status, setStatus] = useState<string | null>(null)
@@ -157,7 +158,7 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
       return
     }
     try {
-      await saveStatement(statement, { text: trimmed, voice, pause })
+      await saveStatement(statement, { text: trimmed, voice, pause, repeats })
       onBack()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The statement could not be saved.')
@@ -297,6 +298,20 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
           >
             Quick preview with this device’s voice. Not used in the mix.
           </button>
+        </div>
+      </Panel>
+      <Panel>
+        <h2 className="text-xl font-semibold">Say this one</h2>
+        <p className="mt-2 text-sm leading-relaxed text-mist">Overrides how many times the session says each statement. The pause still follows every time.</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Button variant={repeats == null ? 'primary' : 'secondary'} onClick={() => setRepeats(null)}>
+            Session
+          </Button>
+          {[1, 2, 3, 5].map((count) => (
+            <Button key={count} variant={repeats === count ? 'primary' : 'secondary'} onClick={() => setRepeats(count)}>
+              {count}
+            </Button>
+          ))}
         </div>
       </Panel>
       <Panel>

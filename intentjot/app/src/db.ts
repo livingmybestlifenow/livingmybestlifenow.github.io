@@ -105,6 +105,7 @@ export function normalizeStatement(row: Statement): Statement {
     versions: Array.isArray(row.versions) ? row.versions.filter((version) => version && typeof version.text === 'string') : [],
     voice: row.voice && typeof row.voice === 'object' && 'kind' in row.voice ? row.voice : { kind: 'none' },
     pause: row.pause ?? null,
+    repeats: typeof row.repeats === 'number' ? Math.min(5, Math.max(1, Math.round(row.repeats))) : null,
     order: typeof row.order === 'number' ? row.order : 0,
     createdAt: row.createdAt ?? row.updatedAt ?? Date.now(),
     updatedAt: row.updatedAt ?? row.createdAt ?? Date.now(),
