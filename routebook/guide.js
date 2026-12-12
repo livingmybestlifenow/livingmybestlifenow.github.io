@@ -3,6 +3,7 @@ export const APP_NAME = "TripLog Beta";
 
 export const STEPS = [
   {
+    intro: true,
     title: `Welcome to ${APP_NAME}`,
     body: "This phone keeps the log. Add a vehicle, pick a purpose, and log the odometer when you start and when you park.",
     primary: "Let's set up",
@@ -66,6 +67,23 @@ function tabNow() {
   const st = history.state && history.state.routebook;
   return st && (st.tab === "shifts" || st.tab === "summary" || st.tab === "more") ? st.tab : "home";
 }
+// History still stores the original index, where 1 is this welcome intro.
+// A saved back-stack from before the intro was unnumbered lands on the same screen.
+function isIntro(n) {
+  return !!STEPS[n - 1]?.intro;
+}
+function featureTotal() {
+  return STEPS.reduce((count, item) => count + (item.intro ? 0 : 1), 0);
+}
+function featureNumber(n) {
+  let count = 0;
+  for (let i = 0; i < n && i < STEPS.length; i += 1) if (!STEPS[i].intro) count += 1;
+  return isIntro(n) ? 0 : count;
+}
+function progressText(n) {
+  if (isIntro(n)) return "Welcome";
+  return `Step ${featureNumber(n)} of ${featureTotal()}`;
+}
 function art(n) {
   if (n === 1) return `<div class="guide-art" aria-hidden="true"><div class="guide-tabs"><span class="guide-tab">Home</span><span class="guide-tab">Shifts</span><span class="guide-tab">Summary</span><span class="guide-tab" data-on="1">More</span></div></div>`;
   if (n === 2) return `<div class="guide-art" aria-hidden="true"><div class="guide-field">Silver Camry</div><div class="guide-field">Work Van</div><div class="guide-row"><div class="guide-field" style="flex:1">Add a vehicle</div><span class="guide-fake bg-amber text-ink">Add</span></div></div>`;
@@ -82,10 +100,10 @@ function render() {
   root.innerHTML = `<div class="guide-sheet" role="dialog" aria-modal="true" aria-labelledby="guide-title" data-testid="guide-sheet" tabindex="-1">
     <div class="guide-top">
       <button type="button" class="guide-text" data-testid="guide-back" data-act="back" ${step === 1 ? "hidden" : ""}>Back</button>
-      <div class="guide-dots" aria-hidden="true">${STEPS.map((_, i) => `<span data-on="${i + 1 === step ? "1" : "0"}"></span>`).join("")}</div>
+      <div class="guide-dots" aria-hidden="true">${STEPS.map((item, i) => item.intro ? "" : `<span data-on="${i + 1 === step ? "1" : "0"}"></span>`).join("")}</div>
       <button type="button" class="guide-text" data-testid="guide-skip" data-act="skip">Skip</button>
     </div>
-      <p class="guide-live" aria-live="polite" data-testid="guide-live">Step ${step} of ${STEPS.length}</p>
+      <p class="guide-live" aria-live="polite" data-testid="guide-live">${progressText(step)}</p>
     <div class="guide-body">
       ${art(step)}
       <h2 id="guide-title">${item.title}</h2>
@@ -106,8 +124,14 @@ function showChip() {
     chip.setAttribute("data-testid", "guide-chip");
     root.appendChild(chip);
   }
-  chip.innerHTML = `<span>Guide: step ${chipStep} of ${STEPS.length}</span><button type="button" class="guide-go" data-testid="guide-continue">Continue</button><button type="button" class="guide-x" data-testid="guide-chip-x" aria-label="Dismiss guide">×</button>`;
-  chip.querySelector("[data-testid=guide-continue]").onclick = () => open(chipStep);
+  const place = chipStep > STEPS.length ? featureTotal() : featureNumber(chipStep);
+  const total = featureTotal();
+  chip.innerHTML = `<span>${chipStep > STEPS.length ? "Guide finished" : `Guide: step ${place} of ${total}`}</span><button type="button" class="guide-go" data-testid="guide-continue">${chipStep > STEPS.length ? "Done" : "Continue"}</button><button type="button" class="guide-x" data-testid="guide-chip-x" aria-label="Dismiss guide">×</button>`;
+  chip.querySelector("[data-testid=guide-continue]").onclick = () => {
+    chip.remove();
+    if (chipStep > STEPS.length) { if (!sheetOpen) root.hidden = true; return; }
+    open(chipStep);
+  };
   chip.querySelector("[data-testid=guide-chip-x]").onclick = () => { markSeen(); chip.remove(); if (!sheetOpen) root.hidden = true; };
   root.hidden = false;
 }
@@ -161,7 +185,8 @@ function finishJump() {
   showChip();
 }
 function jump(which) {
-  chipStep = step;
+  chipStep = step + 1;
+  while (chipStep <= STEPS.length && isIntro(chipStep)) chipStep += 1;
   markSeen();
   const n = depth;
   depth = 0;

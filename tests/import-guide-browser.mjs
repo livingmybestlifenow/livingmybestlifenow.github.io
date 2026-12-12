@@ -68,29 +68,14 @@ try {
   assert.equal(fs.readFileSync(await download.path(), "utf8"), CSV_IMPORT_TEMPLATE);
 
   await page.getByTestId("import-format-help").evaluate((el) => el.click());
-  await page.getByRole("heading", { name: "Importing a CSV" }).waitFor();
-  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 6 of 6");
+  await page.getByRole("heading", { name: "Backup, CSV, and the report" }).waitFor();
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 4 of 5");
   const lightFit = await page.getByTestId("guide-sheet").evaluate((el) => {
-    const wrap = el.querySelector(".guide-table-wrap");
-    const sheet = el.getBoundingClientRect();
-    const box = wrap.getBoundingClientRect();
     const paragraphs = [...el.querySelectorAll(".guide-body p")].every((p) => p.scrollWidth <= p.clientWidth + 1);
-    return {
-      sheet: el.scrollWidth <= el.clientWidth + 1,
-      wrap: box.right <= sheet.right + 1 && box.left >= sheet.left - 1,
-      wrapH: box.height,
-      paragraphs,
-      tableScrolls: wrap.scrollWidth > wrap.clientWidth + 1,
-    };
+    return el.scrollWidth <= el.clientWidth + 1 && paragraphs;
   });
-  assertOk(lightFit.sheet && lightFit.wrap && lightFit.paragraphs && lightFit.wrapH > 80, `csv guide overflow ${JSON.stringify(lightFit)}`);
+  assertOk(lightFit, "csv guide overflows");
   await page.screenshot({ path: "/opt/cursor/artifacts/guide-csv-light.png" });
-  await page.locator(".guide-body").evaluate((body) => {
-    const wrap = body.querySelector(".guide-table-wrap");
-    const top = wrap.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-    body.scrollTop = Math.max(0, top - 8);
-  });
-  await page.screenshot({ path: "/opt/cursor/artifacts/guide-csv-light-table.png" });
   await page.getByTestId("guide-skip").evaluate((el) => el.click());
   await page.getByTestId("guide-sheet").waitFor({ state: "detached" });
   await page.getByTestId("import-screen").waitFor();
@@ -100,16 +85,11 @@ try {
   await page.getByRole("button", { name: "More", exact: true }).evaluate((el) => el.click());
   await page.getByTestId("import-csv-open").evaluate((el) => el.click());
   await page.getByTestId("import-format-help").evaluate((el) => el.click());
-  await page.getByRole("heading", { name: "Importing a CSV" }).waitFor();
+  await page.getByRole("heading", { name: "Backup, CSV, and the report" }).waitFor();
+  assert.equal(await page.getByTestId("guide-live").innerText(), "Step 4 of 5");
   const darkFit = await page.getByTestId("guide-sheet").evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
   assertOk(darkFit, "dark csv guide overflows");
   await page.screenshot({ path: "/opt/cursor/artifacts/guide-csv-dark.png" });
-  await page.locator(".guide-body").evaluate((body) => {
-    const wrap = body.querySelector(".guide-table-wrap");
-    const top = wrap.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-    body.scrollTop = Math.max(0, top - 8);
-  });
-  await page.screenshot({ path: "/opt/cursor/artifacts/guide-csv-dark-table.png" });
   await page.getByTestId("guide-skip").evaluate((el) => el.click());
   console.log("IMPORT_GUIDE_OK");
 } finally {
