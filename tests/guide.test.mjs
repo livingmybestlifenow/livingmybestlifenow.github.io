@@ -15,6 +15,8 @@ test("guide copy keeps the approved titles and buttons", () => {
     "Backup, CSV, and the report",
     "Keep it on this phone",
   ]);
+  assert.equal(STEPS[0].intro, true);
+  assert.equal(STEPS.filter((step) => step.intro).length, 1);
   assert.equal(STEPS[0].primary, "Let's set up");
   assert.equal(STEPS[1].primary, "Set up my vehicles");
   assert.equal(STEPS[1].next, "Next");
