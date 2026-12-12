@@ -1,0 +1,40 @@
+{
+  "name": "IntentJot",
+  "short_name": "IntentJot",
+  "description": "Intention statements that stay on this device. Listen, pause, and pick one action.",
+  "start_url": "/intentjot/",
+  "scope": "/intentjot/",
+  "id": "/intentjot/",
+  "display": "standalone",
+  "background_color": "#1c1712",
+  "theme_color": "#1c1712",
+  "lang": "en",
+  "orientation": "any",
+  "categories": ["lifestyle"],
+  "icons": [
+    {
+      "src": "/intentjot/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/intentjot/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/intentjot/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/intentjot/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
