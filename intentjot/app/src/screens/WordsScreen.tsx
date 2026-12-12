@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { canAddStatement, FREE_STATEMENTS_PER_AREA } from '../tiers'
 import type { Area, Statement } from '../types'
 import { Button, Panel, ProMark } from '../ui'
+import { ImportScreen } from './ImportScreen'
 import { StatementEditor } from './StatementEditor'
 
 export function WordsScreen() {
@@ -12,7 +13,10 @@ export function WordsScreen() {
   const [areaName, setAreaName] = useState('')
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
   const ordered = areas.slice().sort((a, b) => a.order - b.order)
+
+  if (importing) return <ImportScreen onClose={() => setImporting(false)} />
 
   if (editing) {
     const current = statements.find((statement) => statement.id === editing.id) ?? editing
@@ -23,6 +27,9 @@ export function WordsScreen() {
     <div className="mx-auto grid max-w-xl gap-4">
       <h1 className="text-3xl font-semibold tracking-tight">Words</h1>
       <p className="leading-relaxed text-mist">Group statements into the parts of life you care about. Rename them, add your own, or drop one you don’t use.</p>
+      <Button data-testid="import-open" variant="secondary" onClick={() => setImporting(true)}>
+        Import from document
+      </Button>
       {ordered.map((area, index) => {
         const rows = statements.filter((statement) => statement.areaId === area.id).sort((a, b) => a.order - b.order)
         const capped = !canAddStatement(settings.pro, rows.length)

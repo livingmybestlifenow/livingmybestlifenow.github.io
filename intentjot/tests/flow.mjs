@@ -198,6 +198,52 @@ try {
   const backup = await backupDownload
   assert(backup.suggestedFilename().endsWith('.zip'), backup.suggestedFilename())
 
+  await page.getByTestId('tab-words').click()
+  await page.getByTestId('import-open').click()
+  await page.getByTestId('import-paste').fill('Health:\n\n- I am strong and steady\n- I will walk each morning\n')
+  await page.getByTestId('rewrite-toggle').check()
+  await page.getByTestId('import-read-paste').click()
+  await page.getByTestId('import-preview').waitFor()
+  await page.getByText('It is my intention to be strong and steady.').waitFor()
+  await page.getByText('Was: I am strong and steady').waitFor()
+  await page.screenshot({ path: path.join(SHOTS, 'import.png'), fullPage: true })
+  await page.getByTestId('confirm-import').click()
+  await page.getByLabel('Rename Health').waitFor()
+  await page.getByText('It is my intention to be strong and steady.').waitFor()
+  await page.getByText('It is my intention to be strong and steady.').click()
+  await page.getByTestId('version-history').click()
+  await page.getByText('I am strong and steady').waitFor()
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  const docx = await makeDocx()
+  const docxPath = path.join(SHOTS, 'intentions.docx')
+  await writeFile(docxPath, docx)
+  await page.getByTestId('import-open').click()
+  await page.getByTestId('import-file').setInputFiles(docxPath)
+  await page.getByTestId('import-read-file').click()
+  await page.getByText('It is my intention to drink water often.').waitFor()
+  await page.getByTestId('confirm-import').click()
+  await page.getByText('It is my intention to drink water often.').waitFor()
+
+  const txtPath = path.join(SHOTS, 'lines.txt')
+  await writeFile(txtPath, 'Mind:\n\nI have a quiet focus today\n')
+  await page.getByTestId('import-open').click()
+  await page.getByTestId('import-file').setInputFiles(txtPath)
+  await page.getByTestId('import-read-file').click()
+  await page.getByText('It is my intention to have a quiet focus today.').waitFor()
+  await page.getByTestId('confirm-import').click()
+
+  await page.getByTestId('tab-listen').click()
+  await page.getByTestId('play-rounds-2').click()
+  await page.getByText('Round 1 of 2').waitFor()
+  await page.getByTestId('music-only').click()
+  await page.waitForFunction(() => {
+    const element = document.querySelector('[data-testid="session-audio"]')
+    return element instanceof HTMLAudioElement && element.loop === true && Number.isFinite(element.duration) && element.duration > 0.2
+  }, null, { timeout: 10000 })
+  await page.getByTestId('session-audio').evaluate((element) => element.pause())
+
+  await page.getByTestId('tab-more').click()
   await page.getByTestId('theme-toggle').click()
   await page.screenshot({ path: path.join(SHOTS, 'light.png'), fullPage: true })
 
@@ -219,13 +265,39 @@ try {
   await wide.screenshot({ path: path.join(SHOTS, 'desktop.png') })
   await desktop.close()
 
-  for (const name of ['today.png', 'statement.png', 'words.png', 'listen.png', 'playing.png', 'more.png', 'light.png', 'desktop.png']) {
+  for (const name of ['today.png', 'statement.png', 'words.png', 'listen.png', 'playing.png', 'more.png', 'light.png', 'desktop.png', 'import.png']) {
     await copyFile(path.join(SHOTS, name), path.join(ARTIFACTS, `intentjot-${name}`))
   }
   console.log('intentjot flow ok', { duration })
 } finally {
   await browser.close()
   server.kill()
+}
+
+async function expectText(locator, text) {
+  await locator.waitFor()
+  const value = await locator.innerText()
+  assert(value.includes(text), value)
+}
+
+async function makeDocx() {
+  const { spawnSync } = await import('node:child_process')
+  const path = (await import('node:path')).default
+  const target = path.join(SHOTS, 'built.docx')
+  const script = `
+import zipfile
+xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Health</w:t></w:r></w:p>
+<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>I will drink water often</w:t></w:r></w:p>
+</w:body></w:document>'''
+with zipfile.ZipFile(${JSON.stringify(target)}, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+    z.writestr('word/document.xml', xml)
+`
+  const result = spawnSync('python3', ['-c', script], { encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(result.stderr || 'docx was not written')
+  const { readFile } = await import('node:fs/promises')
+  return readFile(target)
 }
 
 async function expectDisabled(locator) {

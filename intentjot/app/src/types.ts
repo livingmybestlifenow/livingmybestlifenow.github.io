@@ -51,6 +51,7 @@ export type Statement = {
   versions: StatementVersion[]
   voice: StatementVoice
   pause: PauseChoice | null
+  repeats: number | null
   order: number
   createdAt: number
   updatedAt: number
@@ -80,6 +81,7 @@ export type Settings = {
   fadeSec: number
   pause: PauseChoice
   repeats: number
+  playRounds: number
   shuffle: boolean
   music: MusicChoice
   pickAll: boolean
@@ -111,6 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fadeSec: 2,
   pause: { kind: 'medium' },
   repeats: 1,
+  playRounds: 1,
   shuffle: false,
   music: { kind: 'pad', id: 'dawn' },
   pickAll: true,
