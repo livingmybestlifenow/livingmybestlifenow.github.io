@@ -10,6 +10,8 @@ import { useStore } from '../store'
 import { applyTheme } from '../theme'
 import { allows, PRO_FLAGS } from '../tiers'
 import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
+import { LEARN_LINK } from '../learn'
+import { LearnNote } from './LearnScreen'
 import { Button, message, ProNote } from '../ui'
 
 export function MoreScreen() {
@@ -185,6 +187,13 @@ export function MoreScreen() {
             Delete all data
           </Button>
         )}
+      </section>
+      <section className="page grid gap-3 p-4" data-testid="learn-card">
+        <h2 className="text-xl font-semibold">Learn</h2>
+        <button type="button" className="min-h-12 text-left text-lg font-semibold text-accenttext" onClick={nav.openLearn}>
+          {LEARN_LINK}
+        </button>
+        <LearnNote />
       </section>
       <InstallCard />
       <Button data-testid="open-about" variant="secondary" onClick={nav.openAbout}>

@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { allows } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
 import { message } from '../ui'
+import { LearnTip } from './LearnTip'
 import { TaskBoard } from './TaskBoard'
 
 export function TodayScreen() {
@@ -28,6 +29,7 @@ export function TodayScreen() {
   return (
     <div className="mx-auto grid max-w-xl gap-4">
       <InstallBanner onOpen={() => nav.setTab('more')} />
+      {viewingToday ? <LearnTip /> : null}
       <div className="flex items-center justify-between gap-2">
         <button type="button" data-testid="day-prev" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
           ←

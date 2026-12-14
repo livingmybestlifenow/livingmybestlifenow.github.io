@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { AboutScreen } from './screens/AboutScreen'
+import { LearnScreen } from './screens/LearnScreen'
 import { IdentityScreen } from './screens/IdentityScreen'
 import { MasterScreen } from './screens/MasterScreen'
 import { MoreScreen } from './screens/MoreScreen'
@@ -14,7 +15,7 @@ import { DISCLAIMER } from './types'
 import { Wordmark } from './ui'
 
 type Tab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
-type Overlay = null | { kind: 'master' } | { kind: 'identity' } | { kind: 'about' } | { kind: 'routine'; id: string | null }
+type Overlay = null | { kind: 'master' } | { kind: 'identity' } | { kind: 'about' } | { kind: 'learn' } | { kind: 'routine'; id: string | null }
 
 type NavValue = {
   tab: Tab
@@ -22,6 +23,7 @@ type NavValue = {
   openMaster: () => void
   openIdentity: () => void
   openAbout: () => void
+  openLearn: () => void
   openRoutine: (id: string | null) => void
   back: () => void
 }
@@ -78,6 +80,7 @@ function Shell() {
     openMaster: () => setOverlay({ kind: 'master' }),
     openIdentity: () => setOverlay({ kind: 'identity' }),
     openAbout: () => setOverlay({ kind: 'about' }),
+    openLearn: () => setOverlay({ kind: 'learn' }),
     openRoutine: (id) => setOverlay({ kind: 'routine', id }),
     back: () => setOverlay(null),
   }
@@ -86,6 +89,7 @@ function Shell() {
   if (overlay?.kind === 'master') body = <MasterScreen />
   else if (overlay?.kind === 'identity') body = <IdentityScreen />
   else if (overlay?.kind === 'about') body = <AboutScreen />
+  else if (overlay?.kind === 'learn') body = <LearnScreen />
   else if (overlay?.kind === 'routine') body = <RoutineEditor routineId={overlay.id} />
   else if (tab === 'today') body = <TodayScreen />
   else if (tab === 'routines') body = <RoutinesScreen />

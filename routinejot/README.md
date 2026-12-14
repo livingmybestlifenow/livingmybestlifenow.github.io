@@ -39,3 +39,4 @@ Pro (local flag only):
 - **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
 - **Calendar times.** Only routines with a clock time are included. The event uses the device’s local time, with no time zone in the file, so it stays on the clock you exported.
+- **Learn.** More has a short page, Gas and brakes: dopamine and serotonin. The wording is stored in the app, so it opens offline. It is general education, not medical advice. Daily Notes are on every plan. The weekly review is not.
