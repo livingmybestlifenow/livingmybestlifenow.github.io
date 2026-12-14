@@ -48,6 +48,7 @@ import {
   withReview,
   withTask,
 } from './logic'
+import { saveDailyBackup } from './dailyBackup'
 import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
 import { boundedNote, habitLimitMessage, routineLimitMessage } from './tiers'
@@ -190,6 +191,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setPlace(opened)
         setRoutineDraft(draft)
         setSnapshot(next)
+        void saveDailyBackup(next)
       })
       .catch((caught: unknown) => {
         if (!cancel) setError(caught instanceof Error ? caught.message : 'RoutineJot could not open on this device.')
@@ -221,6 +223,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writeMirror(next)
       snapRef.current = next
       setSnapshot(next)
+      void saveDailyBackup(next)
     }
 
     function current(): Snapshot {

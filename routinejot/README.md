@@ -39,6 +39,7 @@ The home-screen icon opens the same page. The service worker takes control witho
 - **Step timer.** It counts only while the page is open. Leaving the page stops it. There is no background timer.
 - **One device.** There is no account and no sync. A JSON backup is how you move a copy.
 - **Browser storage.** The plan is written to IndexedDB as each change happens, and again when the app is hidden or closed. The screen you were on, and a routine you were editing, come back on the next open. A second copy of the plan is kept in the browser so a closed app can restore it. The phone is also asked to keep that storage. Browsers can still delete site data when storage is very low. Export a backup if the plan matters. The step you were checking stays; a running step timer does not keep counting after you leave.
+- **Daily copies.** Each day the planner saves a copy on this device and keeps 30 days. Older copies are removed. Restore or download one from More. This is on Free and Pro, and it stays on the device.
 - **Offline.** The app shell is cached after the first successful load. The first visit needs a network.
 - **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
