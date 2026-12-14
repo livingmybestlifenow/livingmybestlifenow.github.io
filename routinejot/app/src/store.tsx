@@ -109,6 +109,13 @@ type StoreValue = Snapshot & {
   rememberPlace: (place: ScreenPlace) => void
   rememberRoutineDraft: (routine: Routine) => void
   forgetRoutineDraft: () => void
+  applySynced: (job: (local: Snapshot) => Snapshot | null) => Promise<void>
+}
+
+let linkObserve: ((snapshot: Snapshot) => void) | null = null
+
+export function setLinkObserver(observer: ((snapshot: Snapshot) => void) | null) {
+  linkObserve = observer
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -235,6 +242,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writeMirror(next)
       snapRef.current = next
       setSnapshot(next)
+      try {
+        linkObserve?.(next)
+      } catch {
+        /* link bookkeeping must not block a save */
+      }
     }
 
     function current(): Snapshot {
@@ -575,6 +587,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setRoutineDraft(null)
         queueDraftWrite()
       },
+      applySynced: async (job) => {
+        const next = job(current())
+        if (!next) return
+        const settings = { ...next.settings, theme: effectiveTheme(next.settings), onboarded: current().settings.onboarded || next.settings.onboarded }
+        const ready = { ...next, settings }
+        await replaceAll(ready, ['place', 'routine-draft'])
+        applyTheme(settings.theme)
+        commit(ready)
+      },
     }
     const mutations: (keyof StoreValue)[] = [
       'addPillar',
@@ -604,6 +625,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       'restoreBackup',
       'mergeInto',
       'wipe',
+      'applySynced',
     ]
     for (const key of mutations) {
       const fn = api[key]

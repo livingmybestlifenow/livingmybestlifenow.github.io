@@ -11,11 +11,13 @@ import { deliverFile } from '../share'
 import { useStore } from '../store'
 import { ThemePicker } from '../ThemePicker'
 import { FREE_HABIT_LIMIT, FREE_NOTE_CHAR_LIMIT, FREE_ROUTINE_LIMIT, PRO_FLAGS } from '../tiers'
+import { useLink } from '../link/context'
 import { Button, message } from '../ui'
 
 export function MoreScreen() {
   const store = useStore()
   const nav = useNav()
+  const link = useLink()
   const { settings, updateSettings, storageLabel, refreshStorage } = store
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,6 +62,30 @@ export function MoreScreen() {
       </section>
       <ThemePicker />
       <SoundSettings />
+      <section className="page grid gap-3 p-4" data-testid="link-section">
+        <h2 className="text-xl font-semibold">Phone and computer</h2>
+        <p className="text-sm leading-relaxed text-mist">
+          Link RoutineJot on this device to RoutineJot on your other screen. The plan syncs while both are open, and the link stays until you tap Unlink.
+        </p>
+        {link.view.status ? (
+          <p data-testid="link-status" className="text-sm font-semibold" role="status">
+            {link.view.status}
+          </p>
+        ) : null}
+        {link.view.paired ? (
+          <Button data-testid="link-unlink" variant="danger" onClick={link.unlink}>
+            Unlink
+          </Button>
+        ) : link.view.phase === 'connecting' ? null : link.view.role === 'desktop' ? (
+          <Button data-testid="link-open-desktop" variant="secondary" onClick={link.openCode}>
+            Link to phone
+          </Button>
+        ) : (
+          <Button data-testid="link-open-phone" variant="secondary" onClick={link.openScan}>
+            Link a computer
+          </Button>
+        )}
+      </section>
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Reminders</h2>
         <p className="text-sm leading-relaxed text-mist">
