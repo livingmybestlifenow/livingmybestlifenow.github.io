@@ -50,7 +50,7 @@ import {
 } from './logic'
 import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
-import { habitLimitMessage, routineLimitMessage } from './tiers'
+import { boundedNote, habitLimitMessage, routineLimitMessage } from './tiers'
 import { routineFromTemplate } from './templates'
 import {
   DEFAULT_SETTINGS,
@@ -471,8 +471,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit({ ...current(), tasks })
       },
       saveNote: async (date, text) => {
-        if (current().notes.find((item) => item.date === date)?.text === text) return
-        const note = { date, text, updatedAt: Date.now() }
+        const previous = current().notes.find((item) => item.date === date)?.text ?? ''
+        const bounded = boundedNote(current().settings.pro, previous, text)
+        if (previous === bounded) return
+        const note = { date, text: bounded, updatedAt: Date.now() }
         await putNote(note)
         const notes = current().notes.some((item) => item.date === date)
           ? current().notes.map((item) => (item.date === date ? note : item))

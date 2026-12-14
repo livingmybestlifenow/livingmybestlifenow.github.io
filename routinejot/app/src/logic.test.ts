@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup, exportBackup } from './backup'
-import { PRO_FLAGS } from './tiers'
+import { boundedNote, PRO_FLAGS } from './tiers'
 import { snapshotToCsv } from './csv'
 import { routinesToIcs } from './ics'
 import {
@@ -254,6 +254,15 @@ describe('export', () => {
 describe('free tier', () => {
   it('keeps the calendar file off the Pro list', () => {
     expect(Object.keys(PRO_FLAGS)).not.toContain('calendarExport')
+  })
+
+  it('stops a free note at 500 characters and keeps a longer one whole', () => {
+    const long = 'n'.repeat(800)
+    expect(boundedNote(false, '', 'x'.repeat(600))).toHaveLength(500)
+    expect(boundedNote(false, 'hello', 'hello')).toBe('hello')
+    expect(boundedNote(false, long, `${long} more`)).toBe(long)
+    expect(boundedNote(false, long, 'short')).toBe('short')
+    expect(boundedNote(true, '', 'x'.repeat(600))).toHaveLength(600)
   })
 })
 

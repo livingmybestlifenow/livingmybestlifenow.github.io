@@ -15,7 +15,7 @@ There is no payment in this sandbox. **More** has a switch that turns Pro on for
 Free:
 
 - All life pillars. You can rename, reorder, add, and delete them.
-- Unlimited daily tasks and notes.
+- Unlimited daily tasks. Notes up to 500 characters a day (`FREE_NOTE_LIMIT`). A note that is already longer is kept whole.
 - 3 routines (`FREE_ROUTINE_LIMIT` in `app/src/tiers.ts`).
 - 5 tracked habits (`FREE_HABIT_LIMIT`). A tracked habit is a routine step you mark for the progress count.
 - CSV export, JSON backup, and restore.
@@ -23,7 +23,7 @@ Free:
 
 Pro (local flag only):
 
-- Unlimited routines and tracked habits.
+- Unlimited routines, tracked habits, and notes.
 - Step timers.
 - The weekly plan and the weekly review.
 - A closer look at the last 7 days.

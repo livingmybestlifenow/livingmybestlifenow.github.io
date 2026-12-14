@@ -8,8 +8,7 @@ import { InstallCard } from '../install'
 import { deliverFile } from '../share'
 import { useStore } from '../store'
 import { applyTheme } from '../theme'
-import { allows, PRO_FLAGS } from '../tiers'
-import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
+import { allows, FREE_HABIT_LIMIT, FREE_NOTE_LIMIT, FREE_ROUTINE_LIMIT, PRO_FLAGS } from '../tiers'
 import { Button, message, ProNote } from '../ui'
 
 export function MoreScreen() {
@@ -55,7 +54,7 @@ export function MoreScreen() {
           ))}
         </ul>
         <p className="text-sm leading-relaxed text-mist">
-          Free includes every pillar, unlimited daily tasks and notes, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, and a calendar file of your routines.
+          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, and a calendar file of your routines.
         </p>
       </section>
       <section className="page grid gap-3 p-4">

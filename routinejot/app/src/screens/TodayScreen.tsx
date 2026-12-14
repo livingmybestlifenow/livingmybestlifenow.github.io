@@ -4,7 +4,7 @@ import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
-import { allows } from '../tiers'
+import { allows, boundedNote, FREE_NOTE_LIMIT } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
 import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
@@ -192,6 +192,7 @@ function noteText(storeNotes: Parameters<typeof noteFor>[0], date: string): stri
 
 function DailyNotes({ date }: { date: string }) {
   const store = useStore()
+  const saved = noteFor(store.notes, date)
   const [text, setText] = useState(() => noteText(store.notes, date))
   const [forDate, setForDate] = useState(date)
   if (forDate !== date) {
@@ -220,6 +221,7 @@ function DailyNotes({ date }: { date: string }) {
       document.removeEventListener('visibilitychange', onHide)
     }
   }, [date, store, text])
+  const over = !store.settings.pro && saved.length > FREE_NOTE_LIMIT
 
   return (
     <section className="grid gap-2">
@@ -231,13 +233,21 @@ function DailyNotes({ date }: { date: string }) {
         placeholder="Notes for this day"
         value={text}
         onChange={(event) => {
-          setText(event.target.value)
-          writeNoteDraft(date, event.target.value)
+          const next = boundedNote(store.settings.pro, saved, event.target.value)
+          setText(next)
+          writeNoteDraft(date, next)
         }}
         onBlur={() => {
           void store.saveNote(date, text)
         }}
       />
+      {store.settings.pro ? null : (
+        <p className="text-sm leading-relaxed text-mist" data-testid="note-limit">
+          {over
+            ? `This note is already past ${FREE_NOTE_LIMIT} characters, so it stays whole.`
+            : `${text.length} of ${FREE_NOTE_LIMIT}`}
+        </p>
+      )}
     </section>
   )
 }
