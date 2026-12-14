@@ -128,7 +128,7 @@ export type Settings = {
 }
 
 export type ScreenTab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
-export type ScreenOverlay = 'master' | 'identity' | 'about' | 'routine'
+export type ScreenOverlay = 'master' | 'identity' | 'about' | 'learn' | 'routine'
 
 /** Where the planner was when it last closed. Stored beside settings, not in a backup file. */
 export type ScreenPlace = {

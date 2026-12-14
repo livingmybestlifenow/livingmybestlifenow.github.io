@@ -237,6 +237,12 @@ textarea.ruled {
   }
 }
 
+[data-testid='learn-screen'] a {
+  color: var(--accent-text);
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
