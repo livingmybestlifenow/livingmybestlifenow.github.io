@@ -52,7 +52,7 @@ import { captureSnapshot } from './dailyBackup'
 import { mergeSnapshots, type MergeMode, type MergeSummary } from './merge'
 import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
-import { boundedNote, habitLimitMessage, routineLimitMessage } from './tiers'
+import { boundedNote, canUseTheme, habitLimitMessage, routineLimitMessage } from './tiers'
 import { routineFromTemplate } from './templates'
 import {
   DEFAULT_SETTINGS,
@@ -514,7 +514,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateSettings: async (patch) => {
         const snap = current()
         let settings: Settings = { ...snap.settings, ...patch }
-        if (!settings.pro) settings = { ...settings, theme: 'light' }
+        if (!canUseTheme(settings.pro, settings.theme)) settings = { ...settings, theme: 'light' }
         await putSettings(settings)
         applyTheme(effectiveTheme(settings))
         commit({ ...current(), settings })

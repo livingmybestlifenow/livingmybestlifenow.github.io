@@ -17,7 +17,23 @@ export const REVIEW_PROMPTS = [
 
 export type Priority = 'A' | 'B' | 'C'
 export type TaskStatus = 'open' | 'progress' | 'done' | 'delegated' | 'deleted'
-export type ThemeName = 'light' | 'dark'
+export type ThemeName =
+  | 'light'
+  | 'dark'
+  | 'floral'
+  | 'floral-dark'
+  | 'bold'
+  | 'bold-dark'
+  | 'dawn'
+  | 'dawn-dark'
+  | 'haze'
+  | 'haze-dark'
+  | 'glaze'
+  | 'glaze-dark'
+  | 'candle'
+  | 'candle-dark'
+  | 'pebble'
+  | 'pebble-dark'
 export type TemplateId = 'morning' | 'evening' | 'weekly'
 
 export type Pillar = {

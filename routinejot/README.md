@@ -27,7 +27,7 @@ Pro (local flag only):
 - Step timers.
 - The weekly plan and the weekly review.
 - A closer look at the last 7 days.
-- Light and dark themes. Free stays on the paper theme.
+- Night themes, and the other soft themes. Free includes paper plus floral, bold, and Dawn.
 
 ## Installed app
 
@@ -41,6 +41,6 @@ The home-screen icon opens the same page. The service worker takes control witho
 - **Browser storage.** The plan is written to IndexedDB as each change happens, and again when the app is hidden or closed. The screen you were on, and a routine you were editing, come back on the next open. A second copy of the plan is kept in the browser so a closed app can restore it. The phone is also asked to keep that storage. Browsers can still delete site data when storage is very low. Export a backup if the plan matters. The step you were checking stays; a running step timer does not keep counting after you leave.
 - **Daily copies.** The first open of a day saves a copy on this device, and leaving the app can save again after an hour if the plan changed. Copies older than 30 days are removed. They stay on the phone. Download a backup file to keep one off the device. Filling gaps merges every chosen backup file and CSV with those copies and any leftover records. The newest copy of a record wins, and days that no source actually contains are left empty. This is on Free and Pro.
 - **Offline.** The app shell is cached after the first successful load. The first visit needs a network.
-- **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.
+- **Themes.** Paper is the default. Free also includes floral, bold, and Dawn, a soft blush theme. The other soft themes (Haze, Glaze, Candle, and Pebble) and the night versions need the Pro switch. Turning Pro off returns a locked theme to paper and keeps a free day theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
 - **Calendar times.** Only routines with a clock time are included. The event uses the device’s local time, with no time zone in the file, so it stays on the clock you exported.
