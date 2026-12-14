@@ -6,13 +6,17 @@ import { InstallBanner } from '../install'
 import { useStore } from '../store'
 import { allows } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
+import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
 import { TaskBoard } from './TaskBoard'
 
 export function TodayScreen() {
   const store = useStore()
   const nav = useNav()
-  const [date, setDate] = useState(() => localDate())
+  const date = store.place.date || localDate()
+  function setDate(next: string) {
+    store.rememberPlace({ ...store.place, date: next })
+  }
   const today = localDate()
   const routines = routinesForDate(store.routines, date)
   const viewingToday = date === today
@@ -180,20 +184,41 @@ function StepTimer({ minutes }: { minutes: number }) {
   )
 }
 
+function noteText(storeNotes: Parameters<typeof noteFor>[0], date: string): string {
+  const saved = noteFor(storeNotes, date)
+  const draft = readNoteDraft(date)
+  return draft != null && draft !== saved ? draft : saved
+}
+
 function DailyNotes({ date }: { date: string }) {
   const store = useStore()
-  const [text, setText] = useState(() => noteFor(store.notes, date))
+  const [text, setText] = useState(() => noteText(store.notes, date))
   const [forDate, setForDate] = useState(date)
   if (forDate !== date) {
     setForDate(date)
-    setText(noteFor(store.notes, date))
+    setText(noteText(store.notes, date))
   }
   useEffect(() => {
-    if (noteFor(store.notes, date) === text) return
-    const handle = window.setTimeout(() => {
+    const flush = () => {
       void store.saveNote(date, text)
-    }, 300)
-    return () => window.clearTimeout(handle)
+    }
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    if (noteFor(store.notes, date) === text) {
+      return () => {
+        window.removeEventListener('pagehide', flush)
+        document.removeEventListener('visibilitychange', onHide)
+      }
+    }
+    const handle = window.setTimeout(flush, 300)
+    return () => {
+      window.clearTimeout(handle)
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+    }
   }, [date, store, text])
 
   return (
@@ -205,7 +230,10 @@ function DailyNotes({ date }: { date: string }) {
         aria-label="Notes for this day"
         placeholder="Notes for this day"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value)
+          writeNoteDraft(date, event.target.value)
+        }}
         onBlur={() => {
           void store.saveNote(date, text)
         }}

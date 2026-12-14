@@ -29,12 +29,16 @@ Pro (local flag only):
 - Light and dark themes. Free stays on the paper theme.
 - A calendar file (`.ics`) of routines that have a clock time.
 
+## Installed app
+
+The home-screen icon opens the same page. The service worker takes control without navigating the window during startup. Navigating from inside service-worker activation leaves an installed Android app on the splash screen.
+
 ## Known limits
 
 - **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.
 - **Step timer.** It counts only while the page is open. Leaving the page stops it. There is no background timer.
 - **One device.** There is no account and no sync. A JSON backup is how you move a copy.
-- **Browser storage.** Data lives in IndexedDB on this device. Browsers can still delete site data when storage is low. Export a backup if the plan matters.
+- **Browser storage.** The plan is written to IndexedDB as each change happens, and again when the app is hidden or closed. The screen you were on, and a routine you were editing, come back on the next open. A second copy of the plan is kept in the browser so a closed app can restore it. The phone is also asked to keep that storage. Browsers can still delete site data when storage is very low. Export a backup if the plan matters. The step you were checking stays; a running step timer does not keep counting after you leave.
 - **Offline.** The app shell is cached after the first successful load. The first visit needs a network.
 - **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.

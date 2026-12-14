@@ -12,7 +12,12 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   const store = useStore()
   const nav = useNav()
   const existing = routineId ? store.routines.find((routine) => routine.id === routineId) : null
-  const [draft, setDraft] = useState<Routine>(() => (existing ? structuredClone(existing) : blankRoutine(store.routines.length, store.pillars[0]?.id ?? null)))
+  const [draft, setDraft] = useState<Routine>(() => {
+    const stored = store.routineDraft
+    if (stored && routineId && stored.id === routineId) return structuredClone(stored)
+    if (stored && !routineId && !store.routines.some((routine) => routine.id === stored.id)) return structuredClone(stored)
+    return existing ? structuredClone(existing) : blankRoutine(store.routines.length, store.pillars[0]?.id ?? null)
+  })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const pillars = byOrder(store.pillars)
@@ -20,15 +25,20 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   const room = habitRoom(store.settings.pro, store.routines, draft.id)
   const trackedHere = draft.steps.filter((step) => step.tracked).length
 
+  function commitDraft(next: Routine) {
+    setDraft(next)
+    store.rememberRoutineDraft(next)
+  }
+
   function patch(partial: Partial<Routine>) {
-    setDraft((current) => ({ ...current, ...partial }))
+    commitDraft({ ...draft, ...partial })
   }
 
   function patchStep(id: string, partial: Partial<RoutineStep>) {
-    setDraft((current) => ({
-      ...current,
-      steps: current.steps.map((step) => (step.id === id ? { ...step, ...partial } : step)),
-    }))
+    commitDraft({
+      ...draft,
+      steps: draft.steps.map((step) => (step.id === id ? { ...step, ...partial } : step)),
+    })
   }
 
   async function save() {

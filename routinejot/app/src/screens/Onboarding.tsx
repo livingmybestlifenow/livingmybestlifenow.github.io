@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { byOrder } from '../logic'
+import { readSetup, writeSetup } from '../mirror'
 import { useStore } from '../store'
 import { TEMPLATE_CHOICES } from '../templates'
 import type { TemplateId } from '../types'
@@ -10,14 +11,19 @@ type Step = 'pillars' | 'aim' | 'routine'
 
 export function Onboarding() {
   const store = useStore()
-  const [step, setStep] = useState<Step>('pillars')
-  const [pillarId, setPillarId] = useState(() => byOrder(store.pillars)[0]?.id ?? '')
-  const [value, setValue] = useState('')
-  const [goal, setGoal] = useState('')
-  const [target, setTarget] = useState('')
+  const saved = readSetup()
+  const [step, setStep] = useState<Step>(saved.step)
+  const [pillarId, setPillarId] = useState(() => saved.pillarId || byOrder(store.pillars)[0]?.id || '')
+  const [value, setValue] = useState(saved.value)
+  const [goal, setGoal] = useState(saved.goal)
+  const [target, setTarget] = useState(saved.target)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const pillars = byOrder(store.pillars)
+
+  function remember(patch: Partial<{ step: Step; pillarId: string; value: string; goal: string; target: string }>) {
+    writeSetup({ step, pillarId, value, goal, target, ...patch })
+  }
 
   async function saveAim() {
     setError(null)
@@ -25,6 +31,7 @@ export function Onboarding() {
     try {
       if (value.trim()) await store.setPillarValue(pillarId, value)
       if (goal.trim()) await store.addGoal(pillarId, goal, target || null)
+      remember({ step: 'routine' })
       setStep('routine')
     } catch (caught) {
       setError(message(caught))
@@ -57,7 +64,9 @@ export function Onboarding() {
             data-testid="onboard-next"
             disabled={!pillars.length}
             onClick={() => {
-              if (!pillars.some((pillar) => pillar.id === pillarId)) setPillarId(pillars[0]?.id ?? '')
+              const nextPillar = pillars.some((pillar) => pillar.id === pillarId) ? pillarId : (pillars[0]?.id ?? '')
+              setPillarId(nextPillar)
+              remember({ step: 'aim', pillarId: nextPillar })
               setStep('aim')
             }}
           >
@@ -71,7 +80,15 @@ export function Onboarding() {
           <p className="leading-relaxed">Optional. A single line is enough. You can add the rest later.</p>
           <label className="grid gap-2">
             <span className="text-sm font-semibold text-mist">Pillar</span>
-            <select data-testid="onboard-pillar" className="field" value={pillarId} onChange={(event) => setPillarId(event.target.value)}>
+            <select
+              data-testid="onboard-pillar"
+              className="field"
+              value={pillarId}
+              onChange={(event) => {
+                setPillarId(event.target.value)
+                remember({ pillarId: event.target.value })
+              }}
+            >
               {pillars.map((pillar) => (
                 <option key={pillar.id} value={pillar.id}>
                   {pillar.name}
@@ -81,20 +98,55 @@ export function Onboarding() {
           </label>
           <label className="grid gap-2">
             <span className="text-sm font-semibold text-mist">Value</span>
-            <textarea data-testid="onboard-value" className="field min-h-24" placeholder="What matters in this part of life" value={value} onChange={(event) => setValue(event.target.value)} />
+            <textarea
+              data-testid="onboard-value"
+              className="field min-h-24"
+              placeholder="What matters in this part of life"
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value)
+                remember({ value: event.target.value })
+              }}
+            />
           </label>
           <label className="grid gap-2">
             <span className="text-sm font-semibold text-mist">Goal</span>
-            <input data-testid="onboard-goal" className="field" placeholder="One goal" value={goal} onChange={(event) => setGoal(event.target.value)} />
+            <input
+              data-testid="onboard-goal"
+              className="field"
+              placeholder="One goal"
+              value={goal}
+              onChange={(event) => {
+                setGoal(event.target.value)
+                remember({ goal: event.target.value })
+              }}
+            />
           </label>
           <label className="grid gap-2">
             <span className="text-sm font-semibold text-mist">Target date</span>
-            <input data-testid="onboard-goal-date" className="field" type="date" value={target} onChange={(event) => setTarget(event.target.value)} />
+            <input
+              data-testid="onboard-goal-date"
+              className="field"
+              type="date"
+              value={target}
+              onChange={(event) => {
+                setTarget(event.target.value)
+                remember({ target: event.target.value })
+              }}
+            />
           </label>
           <Button data-testid="onboard-save" disabled={busy} onClick={() => void saveAim()}>
             Save and continue
           </Button>
-          <Button data-testid="onboard-skip" variant="quiet" disabled={busy} onClick={() => setStep('routine')}>
+          <Button
+            data-testid="onboard-skip"
+            variant="quiet"
+            disabled={busy}
+            onClick={() => {
+              remember({ step: 'routine' })
+              setStep('routine')
+            }}
+          >
             Skip for now
           </Button>
         </>

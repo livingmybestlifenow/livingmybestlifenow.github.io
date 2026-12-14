@@ -11,6 +11,9 @@ import {
   type Priority,
   type Routine,
   type RoutineStep,
+  type ScreenOverlay,
+  type ScreenPlace,
+  type ScreenTab,
   type Settings,
   type Snapshot,
   type Task,
@@ -328,6 +331,25 @@ export function cleanDays(value: unknown): number[] {
   if (!Array.isArray(value)) return [...ALL_DAYS]
   const days = [...new Set(value.filter((day) => typeof day === 'number' && day >= 0 && day <= 6))].sort((a, b) => a - b)
   return days
+}
+
+const SCREEN_TABS: ScreenTab[] = ['today', 'routines', 'plan', 'progress', 'more']
+const SCREEN_OVERLAYS: ScreenOverlay[] = ['master', 'identity', 'about', 'routine']
+
+export function cleanPlace(value: unknown, today: string): ScreenPlace {
+  const row = value && typeof value === 'object' ? (value as Partial<ScreenPlace>) : {}
+  const tab = SCREEN_TABS.includes(row.tab as ScreenTab) ? (row.tab as ScreenTab) : 'today'
+  const overlay = SCREEN_OVERLAYS.includes(row.overlay as ScreenOverlay) ? (row.overlay as ScreenOverlay) : null
+  const routineId = overlay === 'routine' && typeof row.routineId === 'string' && row.routineId ? row.routineId : null
+  const date = typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : today
+  return { tab, overlay, routineId, date }
+}
+
+export function routineFromDraft(value: unknown): Routine | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Partial<Routine>
+  if (typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !Array.isArray(row.steps)) return null
+  return row as Routine
 }
 
 export function cleanSettings(value: unknown): Settings {

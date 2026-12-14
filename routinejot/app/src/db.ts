@@ -1,6 +1,7 @@
 import { formatBytes } from './format'
 import { cleanSettings, moveItem } from './logic'
-import { DEFAULT_PILLAR_NAMES, DEFAULT_SETTINGS, type Pillar, type Settings, type Snapshot } from './types'
+import { chooseSnapshot, readMirror, writeMirror } from './mirror'
+import { DEFAULT_PILLAR_NAMES, DEFAULT_SETTINGS, type Pillar, type Routine, type ScreenPlace, type Settings, type Snapshot } from './types'
 
 const DB_NAME = 'routinejot'
 const DB_VERSION = 1
@@ -31,10 +32,14 @@ function openDb(): Promise<IDBDatabase> {
     }
     request.onsuccess = () => {
       const db = request.result
-      db.onversionchange = () => {
-        db.close()
+      const drop = () => {
         opening = null
       }
+      db.onversionchange = () => {
+        db.close()
+        drop()
+      }
+      db.onclose = drop
       resolve(db)
     }
     request.onerror = () => {
@@ -43,6 +48,15 @@ function openDb(): Promise<IDBDatabase> {
     }
   })
   return opening
+}
+
+function writeTx(db: IDBDatabase, stores: string | string[]): IDBTransaction {
+  const names = typeof stores === 'string' ? [stores] : stores
+  try {
+    return db.transaction(names, 'readwrite', { durability: 'strict' })
+  } catch {
+    return db.transaction(names, 'readwrite')
+  }
 }
 
 function finish(tx: IDBTransaction, fallback: string): Promise<void> {
@@ -130,18 +144,29 @@ async function readSnapshot(db: IDBDatabase): Promise<Snapshot> {
 export async function loadAll(): Promise<Snapshot> {
   const db = await openDb()
   const existing = await readSnapshot(db)
-  if (existing.pillars.length) return existing
+  const mirror = readMirror()
+  const choice = chooseSnapshot(existing, mirror)
+  if (choice === 'mirror' && mirror) {
+    await replaceAll(mirror.snapshot, ['place', 'routine-draft'])
+    return mirror.snapshot
+  }
+  if (choice === 'idb') {
+    writeMirror(existing)
+    return existing
+  }
   const seeded = seedPillars()
-  const tx = db.transaction(['pillars', 'meta'], 'readwrite')
+  const fresh = { ...existing, pillars: seeded, settings: { ...DEFAULT_SETTINGS } }
+  writeMirror(fresh)
+  const tx = writeTx(db, ['pillars', 'meta'])
   for (const pillar of seeded) tx.objectStore('pillars').put(pillar)
   tx.objectStore('meta').put({ key: 'settings', value: DEFAULT_SETTINGS })
   await finish(tx, 'The life pillars could not be prepared.')
-  return { ...existing, pillars: seeded, settings: { ...DEFAULT_SETTINGS } }
+  return fresh
 }
 
 async function putIn(storeName: (typeof STORES)[number], value: unknown, fallback: string): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction(storeName, 'readwrite')
+  const tx = writeTx(db, storeName)
   tx.objectStore(storeName).put(value)
   await finish(tx, fallback)
 }
@@ -152,14 +177,14 @@ export async function putPillar(pillar: Pillar): Promise<void> {
 
 export async function putPillars(pillars: Pillar[]): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction('pillars', 'readwrite')
+  const tx = writeTx(db, 'pillars')
   for (const pillar of pillars) tx.objectStore('pillars').put(pillar)
   await finish(tx, 'The pillars could not be reordered.')
 }
 
 export async function deletePillar(id: string): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction(['pillars', 'goals', 'identities', 'routines', 'tasks'], 'readwrite')
+  const tx = writeTx(db, ['pillars', 'goals', 'identities', 'routines', 'tasks'])
   tx.objectStore('pillars').delete(id)
   const goals = (await requestOf(tx.objectStore('goals').getAll(), 'The goals could not be read.')) as Snapshot['goals']
   const identities = (await requestOf(tx.objectStore('identities').getAll(), 'The identity lines could not be read.')) as Snapshot['identities']
@@ -195,7 +220,7 @@ export async function putGoal(goal: Snapshot['goals'][number]): Promise<void> {
 
 export async function deleteGoal(id: string): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction(['goals', 'routines', 'tasks'], 'readwrite')
+  const tx = writeTx(db, ['goals', 'routines', 'tasks'])
   tx.objectStore('goals').delete(id)
   const routines = (await requestOf(tx.objectStore('routines').getAll(), 'The routines could not be read.')) as Snapshot['routines']
   const tasks = (await requestOf(tx.objectStore('tasks').getAll(), 'The tasks could not be read.')) as Snapshot['tasks']
@@ -210,14 +235,14 @@ export async function putIdentity(identity: Snapshot['identities'][number]): Pro
 
 export async function putIdentities(identities: Snapshot['identities']): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction('identities', 'readwrite')
+  const tx = writeTx(db, 'identities')
   for (const identity of identities) tx.objectStore('identities').put(identity)
   await finish(tx, 'The identity lines could not be reordered.')
 }
 
 export async function deleteIdentity(id: string): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction('identities', 'readwrite')
+  const tx = writeTx(db, 'identities')
   tx.objectStore('identities').delete(id)
   await finish(tx, 'The identity line could not be deleted.')
 }
@@ -228,7 +253,7 @@ export async function putRoutine(routine: Snapshot['routines'][number]): Promise
 
 export async function deleteRoutine(id: string): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction(['routines', 'completions'], 'readwrite')
+  const tx = writeTx(db, ['routines', 'completions'])
   tx.objectStore('routines').delete(id)
   const completions = (await requestOf(tx.objectStore('completions').getAll(), 'The check marks could not be read.')) as Snapshot['completions']
   for (const completion of completions) if (completion.routineId === id) tx.objectStore('completions').delete(completion.id)
@@ -241,7 +266,7 @@ export async function putTask(task: Snapshot['tasks'][number]): Promise<void> {
 
 export async function putTasks(tasks: Snapshot['tasks']): Promise<void> {
   const db = await openDb()
-  const tx = db.transaction('tasks', 'readwrite')
+  const tx = writeTx(db, 'tasks')
   for (const task of tasks) tx.objectStore('tasks').put(task)
   await finish(tx, 'The tasks could not be saved.')
 }
@@ -262,9 +287,49 @@ export async function putSettings(settings: Settings): Promise<void> {
   await putIn('meta', { key: 'settings', value: settings }, 'Settings could not be saved.')
 }
 
-export async function replaceAll(snapshot: Snapshot): Promise<void> {
+async function readMeta(key: string): Promise<unknown> {
   const db = await openDb()
-  const tx = db.transaction([...STORES], 'readwrite')
+  const tx = db.transaction('meta', 'readonly')
+  const row = await requestOf(tx.objectStore('meta').get(key), 'The open screen could not be read.')
+  await finish(tx, 'The open screen could not be read.')
+  if (row && typeof row === 'object' && 'value' in row) return (row as { value: unknown }).value
+  return null
+}
+
+export async function readPlace(): Promise<unknown> {
+  return readMeta('place')
+}
+
+export async function writePlace(place: ScreenPlace): Promise<void> {
+  await putIn('meta', { key: 'place', value: place }, 'The open screen could not be saved.')
+}
+
+export async function readRoutineDraft(): Promise<unknown> {
+  return readMeta('routine-draft')
+}
+
+export async function writeRoutineDraft(routine: Routine): Promise<void> {
+  await putIn('meta', { key: 'routine-draft', value: routine }, 'The routine draft could not be saved.')
+}
+
+export async function clearRoutineDraft(): Promise<void> {
+  const db = await openDb()
+  const tx = writeTx(db, 'meta')
+  tx.objectStore('meta').delete('routine-draft')
+  await finish(tx, 'The routine draft could not be cleared.')
+}
+
+export async function replaceAll(snapshot: Snapshot, preserve: string[] = []): Promise<void> {
+  const db = await openDb()
+  const preserved: unknown[] = []
+  if (preserve.length) {
+    const read = db.transaction('meta', 'readonly')
+    for (const key of preserve) {
+      preserved.push(await requestOf(read.objectStore('meta').get(key), 'The open screen could not be read.'))
+    }
+    await finish(read, 'The open screen could not be read.')
+  }
+  const tx = writeTx(db, [...STORES])
   for (const name of STORES) tx.objectStore(name).clear()
   for (const pillar of snapshot.pillars) tx.objectStore('pillars').put(pillar)
   for (const goal of snapshot.goals) tx.objectStore('goals').put(goal)
@@ -275,6 +340,9 @@ export async function replaceAll(snapshot: Snapshot): Promise<void> {
   for (const completion of snapshot.completions) tx.objectStore('completions').put(completion)
   for (const week of snapshot.weeks) tx.objectStore('weeks').put(week)
   tx.objectStore('meta').put({ key: 'settings', value: snapshot.settings })
+  for (const row of preserved) {
+    if (row && typeof row === 'object' && 'key' in row) tx.objectStore('meta').put(row)
+  }
   await finish(tx, 'The backup could not be restored.')
 }
 

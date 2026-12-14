@@ -6,6 +6,16 @@ import './styles.css'
 
 void requestPersistentStorage()
 
+function keepStore() {
+  void requestPersistentStorage()
+}
+
+window.addEventListener('pointerdown', keepStore, { once: true })
+window.addEventListener('pagehide', keepStore)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') keepStore()
+})
+
 const root = document.getElementById('root')
 if (root) {
   createRoot(root).render(

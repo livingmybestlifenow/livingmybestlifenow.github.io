@@ -6,6 +6,8 @@ import {
   addDays,
   assertRoutineSave,
   chainCue,
+  cleanPlace,
+  routineFromDraft,
   consistency,
   consistencyLabel,
   identitySentence,
@@ -211,6 +213,23 @@ describe('export', () => {
     expect(parsed.settings.onboarded).toBe(true)
     expect(() => parseBackup('{"hello":1}')).toThrow(/not a RoutineJot backup/)
     expect(() => parseBackup('not json')).toThrow(/not a RoutineJot backup/)
+  })
+
+  it('keeps a known screen and drops a broken one', () => {
+    expect(cleanPlace({ tab: 'plan', overlay: 'routine', routineId: 'morning', date: '2026-12-14' }, '2026-12-15')).toEqual({
+      tab: 'plan',
+      overlay: 'routine',
+      routineId: 'morning',
+      date: '2026-12-14',
+    })
+    expect(cleanPlace({ tab: 'nope', overlay: 'routine', date: 'yesterday' }, '2026-12-15')).toEqual({
+      tab: 'today',
+      overlay: 'routine',
+      routineId: null,
+      date: '2026-12-15',
+    })
+    expect(routineFromDraft({ id: 'morning', name: 'Morning stretch', steps: [] })?.name).toBe('Morning stretch')
+    expect(routineFromDraft({ name: 'Morning' })).toBeNull()
   })
 
   it('builds a recurring calendar event with an alarm', () => {
