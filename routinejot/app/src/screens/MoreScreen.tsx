@@ -11,6 +11,7 @@ import { applyTheme } from '../theme'
 import { allows, PRO_FLAGS } from '../tiers'
 import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
 import { Button, message, ProNote } from '../ui'
+import { SoundSettings } from './SoundSettings'
 
 export function MoreScreen() {
   const store = useStore()
@@ -56,7 +57,7 @@ export function MoreScreen() {
           ))}
         </ul>
         <p className="text-sm leading-relaxed text-mist">
-          Free includes every pillar, unlimited daily tasks and notes, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, and CSV export.
+          Free includes every pillar, unlimited daily tasks and notes, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, and the Lumen and Spark sounds.
         </p>
       </section>
       <section className="page grid gap-3 p-4">
@@ -80,6 +81,7 @@ export function MoreScreen() {
           </>
         )}
       </section>
+      <SoundSettings />
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Reminders</h2>
         <p className="text-sm leading-relaxed text-mist">

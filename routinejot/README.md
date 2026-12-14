@@ -19,6 +19,7 @@ Free:
 - 3 routines (`FREE_ROUTINE_LIMIT` in `app/src/tiers.ts`).
 - 5 tracked habits (`FREE_HABIT_LIMIT`). A tracked habit is a routine step you mark for the progress count.
 - CSV export, JSON backup, and restore.
+- Two original sounds, Lumen (calm) and Spark (alert). The other sounds are part of Pro.
 
 Pro (local flag only):
 
@@ -31,7 +32,8 @@ Pro (local flag only):
 
 ## Known limits
 
-- **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.
+- **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it, and can play a short sound then only while the page is open. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it. A saved WAV can be chosen in the phone’s Clock or Calendar app. Menu names differ by phone.
+- **Sounds.** Lumen, Vessel, Thicket, Amber, Spark, Pulse, Beacon, and Ascent are generated in the app. They are original. See `CREDITS.md`.
 - **Step timer.** It counts only while the page is open. Leaving the page stops it. There is no background timer.
 - **One device.** There is no account and no sync. A JSON backup is how you move a copy.
 - **Browser storage.** Data lives in IndexedDB on this device. Browsers can still delete site data when storage is low. Export a backup if the plan matters.

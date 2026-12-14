@@ -5,6 +5,36 @@ export const FREE_ROUTINE_LIMIT = 3
 export const FREE_HABIT_LIMIT = 5
 
 /**
+ * Original tones synthesized in the app. Free includes one calm and one alert.
+ * Change `free` here to move a sound between Free and Pro.
+ */
+export const SOUND_CHOICES = [
+  { id: 'lumen', name: 'Lumen', group: 'calm', free: true, detail: 'Soft chime' },
+  { id: 'vessel', name: 'Vessel', group: 'calm', free: false, detail: 'Slow singing bowl' },
+  { id: 'thicket', name: 'Thicket', group: 'calm', free: false, detail: 'Gentle high notes' },
+  { id: 'amber', name: 'Amber', group: 'calm', free: false, detail: 'Warm mallet tones' },
+  { id: 'spark', name: 'Spark', group: 'alert', free: true, detail: 'Bright bells' },
+  { id: 'pulse', name: 'Pulse', group: 'alert', free: false, detail: 'Quick pulse' },
+  { id: 'beacon', name: 'Beacon', group: 'alert', free: false, detail: 'Firm beep' },
+  { id: 'ascent', name: 'Ascent', group: 'alert', free: false, detail: 'Rising tone' },
+] as const
+
+export type SoundId = (typeof SOUND_CHOICES)[number]['id']
+
+export function soundIsFree(id: string): boolean {
+  return SOUND_CHOICES.some((sound) => sound.id === id && sound.free)
+}
+
+export function isSoundId(value: unknown): value is SoundId {
+  return typeof value === 'string' && SOUND_CHOICES.some((sound) => sound.id === value)
+}
+
+export function soundFor(pro: boolean, id: string, group: 'calm' | 'alert'): SoundId {
+  if (isSoundId(id) && (pro || soundIsFree(id))) return id
+  return group === 'calm' ? 'lumen' : 'spark'
+}
+
+/**
  * What the Pro flag unlocks. One local switch turns all of these on for the sandbox test.
  * Payments are not wired up. Daily tasks, notes, pillars, and CSV export stay free.
  */
@@ -16,6 +46,7 @@ export const PRO_FLAGS = {
   advancedStats: 'A closer look at the last few weeks',
   themes: 'Light and dark themes',
   calendarExport: 'Calendar file for routine reminders',
+  sounds: 'The other calm and alert sounds',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS

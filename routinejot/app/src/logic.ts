@@ -1,4 +1,4 @@
-import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, habitLimitMessage, routineLimitMessage } from './tiers'
+import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, habitLimitMessage, isSoundId, routineLimitMessage } from './tiers'
 import {
   ALL_DAYS,
   DAY_LABELS,
@@ -336,6 +336,10 @@ export function cleanSettings(value: unknown): Settings {
     theme: row.theme === 'dark' ? 'dark' : 'light',
     pro: row.pro === true,
     onboarded: row.onboarded === true,
+    soundOn: row.soundOn !== false,
+    soundVolume: typeof row.soundVolume === 'number' && row.soundVolume >= 0 && row.soundVolume <= 1 ? row.soundVolume : 0.55,
+    calmSound: isSoundId(row.calmSound) ? row.calmSound : 'lumen',
+    alertSound: isSoundId(row.alertSound) ? row.alertSound : 'spark',
   }
 }
 

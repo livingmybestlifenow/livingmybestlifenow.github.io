@@ -109,12 +109,20 @@ export type Settings = {
   theme: ThemeName
   pro: boolean
   onboarded: boolean
+  soundOn: boolean
+  soundVolume: number
+  calmSound: string
+  alertSound: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   pro: false,
   onboarded: false,
+  soundOn: true,
+  soundVolume: 0.55,
+  calmSound: 'lumen',
+  alertSound: 'spark',
 }
 
 export type Snapshot = {

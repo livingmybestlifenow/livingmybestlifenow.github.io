@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
 import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../format'
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
+import { playCue } from '../sounds'
 import { allows } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
 import { message } from '../ui'
@@ -58,6 +59,7 @@ export function TodayScreen() {
           Write an identity line
         </button>
       )}
+      <DueChime routines={routines} />
       {due.length ? (
         <p className="rounded-2xl bg-panel2 px-4 py-3 text-sm leading-relaxed" data-testid="due-now">
           Due: {due.map((routine) => routine.name).join(', ')}. A website cannot ring on its own. What is due shows up here.
@@ -158,13 +160,44 @@ function StepRow({ routine, step, date }: { routine: Routine; step: RoutineStep;
   )
 }
 
+function DueChime({ routines }: { routines: Routine[] }) {
+  const store = useStore()
+  const routinesRef = useRef(routines)
+  const settingsRef = useRef(store.settings)
+  const seen = useRef<Set<string> | null>(null)
+  routinesRef.current = routines
+  settingsRef.current = store.settings
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === 'hidden') return
+      const due = new Set(
+        routinesRef.current.filter((routine) => routineTiming(routine.time, new Date()) === 'due').map((routine) => routine.id),
+      )
+      if (seen.current) {
+        for (const id of due) {
+          if (!seen.current.has(id)) void playCue('calm', settingsRef.current)
+        }
+      }
+      seen.current = due
+    }
+    tick()
+    const id = window.setInterval(tick, 20000)
+    return () => window.clearInterval(id)
+  }, [])
+  return null
+}
+
 function StepTimer({ minutes }: { minutes: number }) {
+  const store = useStore()
   const [left, setLeft] = useState<number | null>(null)
   useEffect(() => {
     if (left == null || left <= 0) return
     const id = window.setTimeout(() => setLeft(left - 1), 1000)
     return () => window.clearTimeout(id)
   }, [left])
+  useEffect(() => {
+    if (left === 0) void playCue('alert', store.settings)
+  }, [left, store.settings])
   if (left == null) {
     return (
       <button type="button" data-testid="step-timer" className="min-h-12 justify-self-start rounded-2xl border border-line px-4 text-sm font-semibold" onClick={() => setLeft(minutes * 60)}>
