@@ -7,17 +7,21 @@ import {
   assertRoutineSave,
   chainCue,
   cleanPlace,
-  routineFromDraft,
   consistency,
   consistencyLabel,
+  cueForSave,
+  editorCue,
   identitySentence,
   localDate,
   missCopy,
   missState,
   moveTaskToDate,
+  nextBracket,
   nextRank,
   plannedDates,
   priorityCode,
+  routineFromDraft,
+  STEP_CUE_TEMPLATE,
   sortTasks,
   weekStart,
 } from './logic'
@@ -240,5 +244,21 @@ describe('export', () => {
     expect(ics).toContain('BEGIN:VALARM')
     expect(ics).toContain('TRIGGER:-PT0M')
     expect(ics).toContain('DTSTART:20261215T070000')
+  })
+})
+
+describe('step cue template', () => {
+  it('does not save the untouched sentence and keeps a real cue', () => {
+    expect(cueForSave(STEP_CUE_TEMPLATE)).toBe('')
+    expect(cueForSave(`  ${STEP_CUE_TEMPLATE}  `)).toBe('')
+    expect(cueForSave('After I pour coffee, I will stretch at 7:00 in the kitchen')).toBe('After I pour coffee, I will stretch at 7:00 in the kitchen')
+    expect(editorCue('')).toBe(STEP_CUE_TEMPLATE)
+    expect(editorCue('After I make the bed, I will sit for a quiet minute')).toBe('After I make the bed, I will sit for a quiet minute')
+  })
+
+  it('selects the next bracket', () => {
+    expect(nextBracket(STEP_CUE_TEMPLATE, 0)).toEqual({ start: 8, end: 23 })
+    const time = STEP_CUE_TEMPLATE.indexOf('[time]')
+    expect(nextBracket(STEP_CUE_TEMPLATE, time + 2)?.start).toBe(time)
   })
 })

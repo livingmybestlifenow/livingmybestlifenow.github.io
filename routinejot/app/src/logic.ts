@@ -217,6 +217,34 @@ export function routineProgress(routine: Routine, completions: Completion[], dat
   return { done, total }
 }
 
+export const STEP_CUE_TEMPLATE = 'After I [current habit], I will [this] at [time] in [place]'
+
+const CUE_BRACKET = /\[[^[\]]+\]/g
+
+export function cueBrackets(cue: string): { start: number; end: number; label: string }[] {
+  return [...cue.matchAll(CUE_BRACKET)].map((match) => {
+    const start = match.index ?? 0
+    return { start, end: start + match[0].length, label: match[0].slice(1, -1) }
+  })
+}
+
+export function nextBracket(cue: string, cursor: number): { start: number; end: number } | null {
+  const brackets = cueBrackets(cue)
+  if (!brackets.length) return null
+  const inside = brackets.find((item) => cursor > item.start && cursor < item.end)
+  const chosen = inside ?? brackets.find((item) => item.start >= cursor) ?? brackets[0]
+  return chosen ? { start: chosen.start, end: chosen.end } : null
+}
+
+export function cueForSave(cue: string): string {
+  const trimmed = cue.trim()
+  return trimmed === STEP_CUE_TEMPLATE ? '' : trimmed
+}
+
+export function editorCue(saved: string): string {
+  return saved.trim() ? saved : STEP_CUE_TEMPLATE
+}
+
 export function chainCue(previousLabel: string, label: string): string {
   const previous = previousLabel.trim() || 'the previous step'
   const next = label.trim() || 'this'

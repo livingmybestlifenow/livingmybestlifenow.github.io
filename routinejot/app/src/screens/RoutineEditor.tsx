@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNav } from '../App'
-import { byOrder, chainCue, habitRoom, moveIndex } from '../logic'
+import { byOrder, chainCue, cueBrackets, cueForSave, editorCue, habitRoom, moveIndex, nextBracket, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
 import { ALL_DAYS, DAY_LABELS, type Routine, type RoutineStep } from '../types'
 import { Button, message, ProNote } from '../ui'
@@ -14,9 +14,9 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   const existing = routineId ? store.routines.find((routine) => routine.id === routineId) : null
   const [draft, setDraft] = useState<Routine>(() => {
     const stored = store.routineDraft
-    if (stored && routineId && stored.id === routineId) return structuredClone(stored)
-    if (stored && !routineId && !store.routines.some((routine) => routine.id === stored.id)) return structuredClone(stored)
-    return existing ? structuredClone(existing) : blankRoutine(store.routines.length, store.pillars[0]?.id ?? null)
+    if (stored && routineId && stored.id === routineId) return editorDraft(stored)
+    if (stored && !routineId && !store.routines.some((routine) => routine.id === stored.id)) return editorDraft(stored)
+    return editorDraft(existing ?? blankRoutine(store.routines.length, store.pillars[0]?.id ?? null))
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -46,7 +46,10 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
     setBusy(true)
     try {
       await store.saveRoutine(
-        { ...draft, steps: draft.steps.filter((step) => step.label.trim()) },
+        {
+          ...draft,
+          steps: draft.steps.filter((step) => step.label.trim()).map((step) => ({ ...step, cue: cueForSave(step.cue) })),
+        },
         existing == null,
       )
       nav.back()
@@ -154,7 +157,16 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
         </p>
         {draft.steps.map((step, index) => (
           <div key={step.id} className="page grid gap-2 p-4">
-            <input className="field" aria-label={`Step ${index + 1}`} value={step.label} onChange={(event) => patchStep(step.id, { label: event.target.value })} />
+            <label className="grid gap-2">
+              <span className="text-sm font-semibold text-mist">Step</span>
+              <input
+                className="field"
+                placeholder="Step name"
+                aria-label={`Step ${index + 1} name`}
+                value={step.label}
+                onChange={(event) => patchStep(step.id, { label: event.target.value })}
+              />
+            </label>
             <input
               className="field"
               aria-label={`Minutes for step ${index + 1}`}
@@ -174,12 +186,10 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
               value={step.twoMinute}
               onChange={(event) => patchStep(step.id, { twoMinute: event.target.value })}
             />
-            <input
-              className="field"
-              aria-label={`Cue for step ${index + 1}`}
-              placeholder="After I [current habit], I will [this] at [time or place]"
+            <CueField
+              stepNumber={index + 1}
               value={step.cue}
-              onChange={(event) => patchStep(step.id, { cue: event.target.value })}
+              onChange={(cue) => patchStep(step.id, { cue })}
             />
             <label className="flex min-h-12 items-center gap-3">
               <input
@@ -230,7 +240,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
             patch({
               steps: [
                 ...draft.steps,
-                { id: crypto.randomUUID(), label: '', minutes: null, twoMinute: '', cue: '', tracked: false },
+                { id: crypto.randomUUID(), label: '', minutes: null, twoMinute: '', cue: STEP_CUE_TEMPLATE, tracked: false },
               ],
             })
           }
@@ -264,6 +274,65 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
         >
           Delete routine
         </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function editorDraft(routine: Routine): Routine {
+  const copy = structuredClone(routine)
+  return { ...copy, steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })) }
+}
+
+function focusBracket(input: HTMLTextAreaElement, cursor = input.selectionStart ?? 0) {
+  const span = nextBracket(input.value, cursor)
+  if (!span) return
+  input.setSelectionRange(span.start, span.end)
+}
+
+function CueField({ stepNumber, value, onChange }: { stepNumber: number; value: string; onChange: (cue: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const blanks = cueBrackets(value)
+  return (
+    <div className="grid gap-2">
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Cue</span>
+        <textarea
+          ref={ref}
+          className="field min-h-24"
+          aria-label={`Cue for step ${stepNumber}`}
+          data-testid={`step-cue-${stepNumber}`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={(event) => {
+            const input = event.currentTarget
+            window.requestAnimationFrame(() => focusBracket(input))
+          }}
+          onClick={(event) => {
+            const input = event.currentTarget
+            window.requestAnimationFrame(() => focusBracket(input, input.selectionStart ?? 0))
+          }}
+        />
+      </label>
+      {blanks.length ? (
+        <div className="flex flex-wrap gap-2">
+          {blanks.map((blank) => (
+            <button
+              key={`${blank.label}-${blank.start}`}
+              type="button"
+              data-testid={`cue-blank-${blank.label}`}
+              className="min-h-12 rounded-full border border-line bg-paper px-3 text-sm font-semibold"
+              onClick={() => {
+                const input = ref.current
+                if (!input) return
+                input.focus()
+                input.setSelectionRange(blank.start, blank.end)
+              }}
+            >
+              {blank.label}
+            </button>
+          ))}
+        </div>
       ) : null}
     </div>
   )
