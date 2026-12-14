@@ -4,6 +4,7 @@ import { parseBackup, backupFilename, exportBackup, pickSnapshot } from '../back
 import { csvFilename, snapshotToCsv } from '../csv'
 import { localDate } from '../logic'
 import { icsFilename, routinesToIcs } from '../ics'
+import { SoundSettings } from '../SoundSettings'
 import { InstallCard } from '../install'
 import { DailyBackups } from './DailyBackups'
 import { deliverFile } from '../share'
@@ -58,6 +59,7 @@ export function MoreScreen() {
         </p>
       </section>
       <ThemePicker />
+      <SoundSettings />
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Reminders</h2>
         <p className="text-sm leading-relaxed text-mist">

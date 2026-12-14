@@ -44,3 +44,4 @@ The home-screen icon opens the same page. The service worker takes control witho
 - **Themes.** Paper is the default. Free also includes floral, bold, and Dawn, a soft blush theme. The other soft themes (Haze, Glaze, Candle, and Pebble) and the night versions need the Pro switch. Turning Pro off returns a locked theme to paper and keeps a free day theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
 - **Calendar times.** Only routines with a clock time are included. The event uses the device’s local time, with no time zone in the file, so it stays on the clock you exported.
+- **Sounds.** Tones are synthesized in the app. They play only while the page is open. Save to phone writes a WAV file you can set as an Android alarm or calendar tone. The phone, not RoutineJot, rings after you leave. Free includes one calm tone and one alert tone.

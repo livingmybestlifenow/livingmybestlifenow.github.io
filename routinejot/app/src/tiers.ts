@@ -22,6 +22,7 @@ export const PRO_FLAGS = {
   weeklyPlan: 'Weekly plan and review',
   advancedStats: 'A closer look at the last few weeks',
   themes: 'Night themes and the other soft themes',
+  sounds: 'The full set of calm and alert tones',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS
@@ -82,4 +83,20 @@ export function boundedNote(pro: boolean, previous: string, next: string): strin
   if (allows(pro, 'unlimitedNotes') || next.length <= FREE_NOTE_CHAR_LIMIT || next.length <= previous.length) return next
   if (previous.length > FREE_NOTE_CHAR_LIMIT) return previous
   return next.slice(0, FREE_NOTE_CHAR_LIMIT)
+}
+
+/** Calm tones. The first one is free. */
+export const CALM_SOUND_IDS = ['soft-bell', 'rain-hush', 'bowl', 'night-chime'] as const
+
+/** Alert tones. The first one is free. */
+export const ALERT_SOUND_IDS = ['clear-ping', 'double-tap', 'bright-chime', 'steady-pulse'] as const
+
+export const FREE_CALM_SOUND_ID = CALM_SOUND_IDS[0]
+export const FREE_ALERT_SOUND_ID = ALERT_SOUND_IDS[0]
+
+export function canUseSound(pro: boolean, soundId: string, kind: 'calm' | 'alert'): boolean {
+  const allowed = kind === 'calm' ? CALM_SOUND_IDS : ALERT_SOUND_IDS
+  const freeId = kind === 'calm' ? FREE_CALM_SOUND_ID : FREE_ALERT_SOUND_ID
+  if (!(allowed as readonly string[]).includes(soundId)) return false
+  return pro || soundId === freeId
 }
