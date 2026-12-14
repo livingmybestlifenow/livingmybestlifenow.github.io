@@ -7,6 +7,9 @@ import {
   assertRoutineSave,
   chainCue,
   cleanPlace,
+  cuePhrase,
+  cuePicks,
+  fillCueBlank,
   consistency,
   consistencyLabel,
   cueForSave,
@@ -260,5 +263,22 @@ describe('step cue template', () => {
     expect(nextBracket(STEP_CUE_TEMPLATE, 0)).toEqual({ start: 8, end: 23 })
     const time = STEP_CUE_TEMPLATE.indexOf('[time]')
     expect(nextBracket(STEP_CUE_TEMPLATE, time + 2)?.start).toBe(time)
+  })
+
+  it('fills the current habit from the previous step and leaves the sentence as text', () => {
+    expect(cuePhrase('Pray')).toBe('pray')
+    expect(cuePhrase('Make the bed')).toBe('make the bed')
+    expect(fillCueBlank(STEP_CUE_TEMPLATE, 'current habit', 'pray')).toBe('After I pray, I will [this] at [time] in [place]')
+    const steps = [
+      { id: 'pray', label: 'Pray' },
+      { id: 'stretch', label: 'Stretch' },
+      { id: 'read', label: '' },
+    ]
+    const picks = cuePicks(steps, 2, [{ id: 'walk', label: 'Walk' }])
+    expect(picks.map((pick) => pick.group)).toEqual(['suggestion', 'earlier', 'other'])
+    expect(picks[0]).toMatchObject({ name: 'Stretch', phrase: 'stretch' })
+    expect(picks[1]).toMatchObject({ name: 'Pray', phrase: 'pray' })
+    expect(picks[2]).toMatchObject({ name: 'Walk', phrase: 'walk' })
+    expect(cuePicks(steps, 0, [])).toEqual([])
   })
 })

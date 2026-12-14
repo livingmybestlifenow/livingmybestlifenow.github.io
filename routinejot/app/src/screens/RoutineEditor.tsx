@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
-import { byOrder, chainCue, cueBrackets, cueForSave, editorCue, habitRoom, moveIndex, nextBracket, STEP_CUE_TEMPLATE } from '../logic'
+import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
 import { ALL_DAYS, DAY_LABELS, type Routine, type RoutineStep } from '../types'
 import { Button, message, ProNote } from '../ui'
@@ -189,6 +189,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
             <CueField
               stepNumber={index + 1}
               value={step.cue}
+              picks={cuePicks(draft.steps, index, trackedHabits(store.routines, draft.id))}
               onChange={(cue) => patchStep(step.id, { cue })}
             />
             <label className="flex min-h-12 items-center gap-3">
@@ -284,15 +285,66 @@ function editorDraft(routine: Routine): Routine {
   return { ...copy, steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })) }
 }
 
-function focusBracket(input: HTMLTextAreaElement, cursor = input.selectionStart ?? 0) {
+function focusBracket(input: HTMLTextAreaElement, cursor = input.selectionStart ?? 0): string | null {
   const span = nextBracket(input.value, cursor)
-  if (!span) return
+  if (!span) return null
   input.setSelectionRange(span.start, span.end)
+  return input.value.slice(span.start, span.end)
 }
 
-function CueField({ stepNumber, value, onChange }: { stepNumber: number; value: string; onChange: (cue: string) => void }) {
+function trackedHabits(routines: Routine[], currentId: string): { id: string; label: string }[] {
+  return byOrder(routines)
+    .filter((routine) => routine.id !== currentId)
+    .flatMap((routine) => routine.steps.filter((step) => step.tracked))
+}
+
+function CueField({
+  stepNumber,
+  value,
+  picks,
+  onChange,
+}: {
+  stepNumber: number
+  value: string
+  picks: CuePick[]
+  onChange: (cue: string) => void
+}) {
   const ref = useRef<HTMLTextAreaElement>(null)
+  const picksRef = useRef<HTMLDivElement>(null)
+  const advance = useRef(false)
+  const [picking, setPicking] = useState(false)
   const blanks = cueBrackets(value)
+  const showPicks = picking && blanks.some((blank) => blank.label === 'current habit') && picks.length > 0
+
+  useEffect(() => {
+    if (!advance.current) return
+    advance.current = false
+    const input = ref.current
+    if (!input) return
+    input.focus()
+    focusBracket(input, 0)
+  }, [value])
+
+  useEffect(() => {
+    if (!showPicks) return
+    picksRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [showPicks])
+
+  function choose(phrase: string) {
+    advance.current = true
+    setPicking(false)
+    onChange(fillCueBlank(value, 'current habit', phrase))
+  }
+
+  function selectBlank(input: HTMLTextAreaElement, cursor?: number) {
+    const selected = focusBracket(input, cursor)
+    setPicking(selected === '[current habit]')
+  }
+
+  const suggestion = picks.find((pick) => pick.group === 'suggestion')
+  const earlier = picks.filter((pick) => pick.group === 'earlier')
+  const others = picks.filter((pick) => pick.group === 'other')
+
   return (
     <div className="grid gap-2">
       <label className="grid gap-2">
@@ -306,11 +358,11 @@ function CueField({ stepNumber, value, onChange }: { stepNumber: number; value: 
           onChange={(event) => onChange(event.target.value)}
           onFocus={(event) => {
             const input = event.currentTarget
-            window.requestAnimationFrame(() => focusBracket(input))
+            window.requestAnimationFrame(() => selectBlank(input))
           }}
           onClick={(event) => {
             const input = event.currentTarget
-            window.requestAnimationFrame(() => focusBracket(input, input.selectionStart ?? 0))
+            window.requestAnimationFrame(() => selectBlank(input, input.selectionStart ?? 0))
           }}
         />
       </label>
@@ -327,6 +379,7 @@ function CueField({ stepNumber, value, onChange }: { stepNumber: number; value: 
                 if (!input) return
                 input.focus()
                 input.setSelectionRange(blank.start, blank.end)
+                setPicking(blank.label === 'current habit')
               }}
             >
               {blank.label}
@@ -334,7 +387,39 @@ function CueField({ stepNumber, value, onChange }: { stepNumber: number; value: 
           ))}
         </div>
       ) : null}
+      {showPicks ? (
+        <div ref={picksRef} className="grid gap-2" data-testid={`cue-picks-${stepNumber}`}>
+          {suggestion ? <PickButton pick={suggestion} suggested onChoose={choose} /> : null}
+          {earlier.length ? <p className="text-sm font-semibold text-mist">Earlier in this routine</p> : null}
+          {earlier.map((pick) => (
+            <PickButton key={pick.id} pick={pick} onChoose={choose} />
+          ))}
+          {others.length ? <p className="text-sm font-semibold text-mist">Other habits</p> : null}
+          {others.map((pick) => (
+            <PickButton key={pick.id} pick={pick} onChoose={choose} />
+          ))}
+        </div>
+      ) : null}
     </div>
+  )
+}
+
+function PickButton({ pick, suggested, onChoose }: { pick: CuePick; suggested?: boolean; onChoose: (phrase: string) => void }) {
+  return (
+    <button
+      type="button"
+      data-testid={suggested ? 'cue-pick-suggestion' : `cue-pick-${pick.id}`}
+      className={
+        suggested
+          ? 'min-h-12 rounded-2xl border-2 border-accent bg-paper px-4 py-3 text-left'
+          : 'min-h-12 rounded-2xl border border-line bg-paper px-4 py-3 text-left'
+      }
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onChoose(pick.phrase)}
+    >
+      {suggested ? <span className="block text-xs font-semibold uppercase tracking-wide text-mist">Suggestion</span> : null}
+      <span className="block font-semibold">{pick.name}</span>
+    </button>
   )
 }
 

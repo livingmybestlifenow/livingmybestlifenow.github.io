@@ -245,6 +245,51 @@ export function editorCue(saved: string): string {
   return saved.trim() ? saved : STEP_CUE_TEMPLATE
 }
 
+export type CuePick = {
+  id: string
+  name: string
+  phrase: string
+  group: 'suggestion' | 'earlier' | 'other'
+}
+
+const OTHER_HABIT_LIMIT = 6
+
+export function cuePhrase(label: string): string {
+  const trimmed = label.trim().replace(/\s+/g, ' ')
+  if (!trimmed) return ''
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1)
+}
+
+export function fillCueBlank(cue: string, blank: string, phrase: string): string {
+  const target = cueBrackets(cue).find((item) => item.label === blank)
+  if (!target || !phrase) return cue
+  return `${cue.slice(0, target.start)}${phrase}${cue.slice(target.end)}`
+}
+
+export function cuePicks(
+  steps: { id: string; label: string }[],
+  index: number,
+  otherHabits: { id: string; label: string }[],
+): CuePick[] {
+  const earlier = steps.slice(0, index).filter((step) => step.label.trim())
+  const picks: CuePick[] = []
+  const seen = new Set<string>()
+  function add(step: { id: string; label: string }, group: CuePick['group']) {
+    const phrase = cuePhrase(step.label)
+    if (!phrase || seen.has(phrase.toLowerCase())) return
+    seen.add(phrase.toLowerCase())
+    picks.push({ id: step.id, name: step.label.trim(), phrase, group })
+  }
+  const previous = earlier.at(-1)
+  if (previous) add(previous, 'suggestion')
+  for (const step of earlier.slice(0, -1).reverse()) add(step, 'earlier')
+  for (const habit of otherHabits) {
+    if (picks.filter((item) => item.group === 'other').length >= OTHER_HABIT_LIMIT) break
+    add(habit, 'other')
+  }
+  return picks
+}
+
 export function chainCue(previousLabel: string, label: string): string {
   const previous = previousLabel.trim() || 'the previous step'
   const next = label.trim() || 'this'
