@@ -3,7 +3,8 @@ import { useNav } from '../App'
 import { formatClock } from '../format'
 import { byOrder, dayNames, trackedSteps } from '../logic'
 import { useStore } from '../store'
-import { canAddRoutine, FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT, routineLimitMessage } from '../tiers'
+import { usePrint } from '../print'
+import { canAddRoutine, canPrint, FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT, routineLimitMessage } from '../tiers'
 import { Button } from '../ui'
 
 export function RoutinesScreen() {
@@ -12,11 +13,29 @@ export function RoutinesScreen() {
   const routines = byOrder(store.routines)
   const tracked = trackedSteps(routines)
   const room = canAddRoutine(store.settings.pro, routines.length)
+  const { request } = usePrint()
   const [notice, setNotice] = useState<string | null>(null)
+  const [printNotice, setPrintNotice] = useState<string | null>(null)
 
   return (
     <div className="mx-auto grid max-w-xl gap-4">
       <h1 className="text-3xl font-semibold tracking-tight">Routines</h1>
+      <button
+        type="button"
+        data-testid="print-routines"
+        className="no-print min-h-12 justify-self-start font-semibold text-accenttext"
+        onClick={() => {
+          if (!canPrint(store.settings.pro, 'routines')) {
+            setPrintNotice('Printing routines is part of Pro.')
+            return
+          }
+          setPrintNotice(null)
+          request({ kind: 'routines' })
+        }}
+      >
+        Print routines
+      </button>
+      {printNotice ? <p className="no-print text-sm text-mist">{printNotice} Turn Pro on in More to try it. Nothing is charged.</p> : null}
       <p className="leading-relaxed text-mist">
         A routine is an ordered checklist. Chain a step onto the one before it, and mark the ones you want to track.
       </p>

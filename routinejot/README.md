@@ -19,6 +19,7 @@ Free:
 - 3 routines (`FREE_ROUTINE_LIMIT` in `app/src/tiers.ts`).
 - 5 tracked habits (`FREE_HABIT_LIMIT`). A tracked habit is a routine step you mark for the progress count.
 - CSV export, JSON backup, and restore.
+- Printing the daily page.
 
 Pro (local flag only):
 
@@ -28,6 +29,7 @@ Pro (local flag only):
 - A closer look at the last 7 days.
 - Light and dark themes. Free stays on the paper theme.
 - A calendar file (`.ics`) of routines that have a clock time.
+- Printing the week, the plan, routines, and a date range (`PRINT_VIEWS` in `app/src/tiers.ts`).
 
 ## Known limits
 
@@ -39,3 +41,4 @@ Pro (local flag only):
 - **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
 - **Calendar times.** Only routines with a clock time are included. The event uses the device’s local time, with no time zone in the file, so it stays on the clock you exported.
+- **Printing.** Print uses the browser’s print dialog, laid out for US Letter. The daily page is Free. A website cannot print while it is closed. Timed routines are listed as appointments because the planner has no separate appointment list.

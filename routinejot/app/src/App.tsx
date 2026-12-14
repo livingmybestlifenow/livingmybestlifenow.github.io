@@ -9,6 +9,7 @@ import { ProgressScreen } from './screens/ProgressScreen'
 import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutinesScreen } from './screens/RoutinesScreen'
 import { TodayScreen } from './screens/TodayScreen'
+import { PrintProvider } from './print'
 import { StoreProvider, useStore } from './store'
 import { DISCLAIMER } from './types'
 import { Wordmark } from './ui'
@@ -45,7 +46,9 @@ const TABS: { id: Tab; label: string }[] = [
 export function App() {
   return (
     <StoreProvider>
-      <Shell />
+      <PrintProvider>
+        <Shell />
+      </PrintProvider>
     </StoreProvider>
   )
 }
@@ -95,7 +98,7 @@ function Shell() {
 
   return (
     <NavContext.Provider value={nav}>
-      <div className="mx-auto min-h-dvh max-w-5xl md:grid md:grid-cols-[220px_minmax(0,1fr)]" data-testid="app-ready">
+      <div className="no-print mx-auto min-h-dvh max-w-5xl md:grid md:grid-cols-[220px_minmax(0,1fr)]" data-testid="app-ready">
         <aside className="hidden px-4 pt-8 md:block">
           <Wordmark className="text-2xl" />
           <p className="mt-2 text-sm leading-relaxed text-mist">A paper planner for routines, on this device.</p>

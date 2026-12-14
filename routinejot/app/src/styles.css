@@ -207,6 +207,161 @@ textarea.ruled {
   }
 }
 
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 0.6in;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Outfit Variable", system-ui, sans-serif;
+      font-size: 10pt;
+      color: #000;
+    }
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .no-print,
+  .tabbar,
+  aside,
+  nav,
+  button {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-only,
+  .print-only * {
+    overflow: visible !important;
+    max-height: none !important;
+    color: #000 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .print-sheet {
+    width: 100%;
+    border-collapse: collapse;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-sheet tbody,
+  .print-sheet tr,
+  .print-sheet td {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-sheet thead {
+    display: table-header-group;
+  }
+
+  .print-running {
+    margin: 0 0 0.4rem;
+    font-size: 10pt;
+    font-weight: 600;
+  }
+
+  .print-dayhead h1,
+  .print-only h1 {
+    margin: 0 0 0.4rem;
+    font-size: 18pt;
+    line-height: 1.2;
+  }
+
+  .print-kicker {
+    margin: 0;
+    font-size: 9pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .print-only h2 {
+    margin: 0.8rem 0 0.25rem;
+    font-size: 13pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-only h3 {
+    margin: 0.4rem 0 0.15rem;
+    font-size: 11pt;
+  }
+
+  .print-only p,
+  .print-only li {
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  .print-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .print-list li {
+    margin: 0.15rem 0;
+  }
+
+  .print-identity,
+  .print-routine,
+  .keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-notes {
+    white-space: pre-wrap;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .print-empty,
+  .print-meta {
+    font-size: 10pt;
+  }
+
+  .print-time {
+    display: inline-block;
+    min-width: 4.2rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .box {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.35rem;
+    border: 1px solid #000;
+    vertical-align: -0.05rem;
+    background: #fff !important;
+  }
+
+  .box.done::after {
+    content: "✓";
+    font-size: 0.7rem;
+    line-height: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

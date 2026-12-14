@@ -16,6 +16,7 @@ export const PRO_FLAGS = {
   advancedStats: 'A closer look at the last few weeks',
   themes: 'Light and dark themes',
   calendarExport: 'Calendar file for routine reminders',
+  printExtras: 'Print the week, the plan, routines, and a date range',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS
@@ -38,4 +39,19 @@ export function routineLimitMessage(): string {
 
 export function habitLimitMessage(): string {
   return `Free includes ${FREE_HABIT_LIMIT} tracked habits. Pro removes the cap. Nothing is charged in this test.`
+}
+
+/** Daily page printing is Free. The other print views are Pro. */
+export const PRINT_VIEWS = {
+  day: { label: 'Daily page', free: true },
+  week: { label: 'Week', free: false },
+  plan: { label: 'Plan', free: false },
+  routines: { label: 'Routines', free: false },
+  range: { label: 'Date range', free: false },
+} as const
+
+export type PrintView = keyof typeof PRINT_VIEWS
+
+export function canPrint(pro: boolean, view: PrintView): boolean {
+  return PRINT_VIEWS[view].free || pro
 }

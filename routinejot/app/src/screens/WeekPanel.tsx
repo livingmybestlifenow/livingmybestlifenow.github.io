@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { formatShortDate, formatWeekday } from '../format'
 import { addDays, byOrder, focusFor, localDate, priorityCode, reviewFor, tasksInWeek, weekDates, weekStart } from '../logic'
 import { useStore } from '../store'
-import { allows } from '../tiers'
+import { usePrint } from '../print'
+import { allows, canPrint } from '../tiers'
 import { REVIEW_PROMPTS } from '../types'
 import { message, ProNote } from '../ui'
 
@@ -10,6 +11,8 @@ export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
   const store = useStore()
   const [anchor, setAnchor] = useState(() => localDate())
   const start = weekStart(anchor)
+  const { request } = usePrint()
+  const [printNotice, setPrintNotice] = useState<string | null>(null)
   const unlocked = allows(store.settings.pro, 'weeklyPlan')
   const dates = weekDates(start)
   const week = store.weeks.find((item) => item.weekStart === start)
@@ -29,6 +32,22 @@ export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
           →
         </button>
       </div>
+      <button
+        type="button"
+        data-testid="print-week"
+        className="no-print min-h-12 font-semibold text-accenttext"
+        onClick={() => {
+          if (!canPrint(store.settings.pro, 'week')) {
+            setPrintNotice('Printing the week is part of Pro.')
+            return
+          }
+          setPrintNotice(null)
+          request({ kind: 'week', start })
+        }}
+      >
+        Print this week
+      </button>
+      {printNotice ? <p className="no-print text-sm text-mist">{printNotice} Turn Pro on in More to try it. Nothing is charged.</p> : null}
       {!unlocked ? (
         <ProNote>
           {part === 'plan'

@@ -4,9 +4,12 @@ import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
+import { usePrint } from '../print'
+import { canPrint } from '../tiers'
+import { rangeTooLong } from './PrintDocument'
 import { allows } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
-import { message } from '../ui'
+import { message, ProNote } from '../ui'
 import { TaskBoard } from './TaskBoard'
 
 export function TodayScreen() {
@@ -75,6 +78,7 @@ export function TodayScreen() {
           <RoutineCard key={routine.id} routine={routine} date={date} viewingToday={viewingToday} />
         ))}
       </section>
+      <PrintDayControls date={date} />
       <section className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Tasks</h2>
@@ -211,6 +215,48 @@ function DailyNotes({ date }: { date: string }) {
         }}
       />
     </section>
+  )
+}
+
+function PrintDayControls({ date }: { date: string }) {
+  const store = useStore()
+  const { request } = usePrint()
+  const [from, setFrom] = useState(date)
+  const [to, setTo] = useState(date)
+  const [notice, setNotice] = useState<string | null>(null)
+  const range = canPrint(store.settings.pro, 'range')
+
+  return (
+    <div className="no-print grid gap-2">
+      <button type="button" data-testid="print-day" className="min-h-12 font-semibold text-accenttext" onClick={() => request({ kind: 'day', date })}>
+        Print this day
+      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <input data-testid="print-from" className="field" type="date" aria-label="Print from" value={from} onChange={(event) => setFrom(event.target.value)} />
+        <input data-testid="print-to" className="field" type="date" aria-label="Print to" value={to} onChange={(event) => setTo(event.target.value)} />
+      </div>
+      <button
+        type="button"
+        data-testid="print-range"
+        className="min-h-12 font-semibold text-accenttext"
+        onClick={() => {
+          if (!range) {
+            setNotice('Printing a range of days is part of Pro.')
+            return
+          }
+          if (!from || !to) return
+          if (rangeTooLong(from, to)) {
+            setNotice('Print up to 62 days at a time.')
+            return
+          }
+          setNotice(null)
+          request({ kind: 'range', from, to })
+        }}
+      >
+        Print these days
+      </button>
+      {notice ? <ProNote>{notice}</ProNote> : null}
+    </div>
   )
 }
 
