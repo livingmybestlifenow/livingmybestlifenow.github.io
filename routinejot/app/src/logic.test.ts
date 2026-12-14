@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup, exportBackup } from './backup'
+import { PRO_FLAGS } from './tiers'
 import { snapshotToCsv } from './csv'
 import { routinesToIcs } from './ics'
 import {
@@ -247,6 +248,12 @@ describe('export', () => {
     expect(ics).toContain('BEGIN:VALARM')
     expect(ics).toContain('TRIGGER:-PT0M')
     expect(ics).toContain('DTSTART:20261215T070000')
+  })
+})
+
+describe('free tier', () => {
+  it('keeps the calendar file off the Pro list', () => {
+    expect(Object.keys(PRO_FLAGS)).not.toContain('calendarExport')
   })
 })
 

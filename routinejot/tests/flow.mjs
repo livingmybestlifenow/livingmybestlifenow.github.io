@@ -195,7 +195,7 @@ try {
   await page.getByRole('button', { name: /Morning/ }).click()
   await page.getByTestId('routine-name').waitFor()
   await page.getByTestId('add-step').click()
-  await page.getByLabel('Step 4', { exact: true }).fill('Open the curtains')
+  await page.getByLabel('Step 4 name', { exact: true }).fill('Open the curtains')
   await page.getByTestId('step-chain-3').click()
   const chained = await page.getByLabel('Cue for step 4', { exact: true }).inputValue()
   assert(chained.startsWith('After I '), chained)
@@ -207,13 +207,13 @@ try {
   await page.getByTestId('add-routine').click()
   await page.getByTestId('routine-name').fill('Midday')
   await page.getByTestId('add-step').click()
-  await page.getByLabel('Step 1', { exact: true }).fill('Stretch')
+  await page.getByLabel('Step 1 name', { exact: true }).fill('Stretch')
   await page.getByTestId('routine-save').click()
   await page.getByText('Midday').waitFor()
   await page.getByTestId('add-routine').click()
   await page.getByTestId('routine-name').fill('Night')
   await page.getByTestId('add-step').click()
-  await page.getByLabel('Step 1', { exact: true }).fill('Read a page')
+  await page.getByLabel('Step 1 name', { exact: true }).fill('Read a page')
   await page.getByTestId('routine-save').click()
   await page.getByText('Night').waitFor()
   await expectDisabled(page.getByTestId('add-routine'))
@@ -224,7 +224,7 @@ try {
   for (const label of ['Drink water', 'Look outside', 'Note one thing', 'One extra']) {
     await page.getByTestId('add-step').click()
     stepNo += 1
-    await page.getByLabel(`Step ${stepNo}`, { exact: true }).fill(label)
+    await page.getByLabel(`Step ${stepNo} name`, { exact: true }).fill(label)
     await page.getByRole('checkbox', { name: 'Track as a habit' }).last().click()
     if (label !== 'One extra') {
       assert(await page.getByRole('checkbox', { name: 'Track as a habit' }).last().isChecked(), `${label} was not tracked`)
@@ -284,12 +284,8 @@ try {
   await page.getByTestId('restore-file').setInputFiles(badPath)
   await page.getByText('That file is not a RoutineJot backup.').waitFor()
 
-  await page.getByTestId('pro-toggle').click()
-  await page.getByText('On for this test').waitFor()
-  await page.getByTestId('theme-toggle').click()
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
-  await page.screenshot({ path: path.join(SHOTS, 'more.png'), fullPage: true })
-
+  assert((await page.getByText('Calendar file for routine reminders').count()) === 0, 'calendar file is still listed as Pro')
+  assert((await page.getByText('The calendar file is part of Pro.').count()) === 0, 'calendar file still has an upsell')
   const icsDownload = page.waitForEvent('download')
   await page.getByTestId('export-ics').click()
   const icsFile = await icsDownload
@@ -299,6 +295,12 @@ try {
   assert(ics.includes('BEGIN:VALARM'), 'ics missing alarm')
   assert(ics.includes('RRULE:'), 'ics missing recurrence')
   assert(ics.includes('SUMMARY:Morning'), 'ics missing routine')
+
+  await page.getByTestId('pro-toggle').click()
+  await page.getByText('On for this test').waitFor()
+  await page.getByTestId('theme-toggle').click()
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+  await page.screenshot({ path: path.join(SHOTS, 'more.png'), fullPage: true })
 
   await page.getByTestId('tab-plan').click()
   await page.getByTestId('week-open').waitFor()

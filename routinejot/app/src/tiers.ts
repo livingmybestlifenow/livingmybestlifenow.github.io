@@ -6,7 +6,7 @@ export const FREE_HABIT_LIMIT = 5
 
 /**
  * What the Pro flag unlocks. One local switch turns all of these on for the sandbox test.
- * Payments are not wired up. Daily tasks, notes, pillars, and CSV export stay free.
+ * Payments are not wired up. Daily tasks, notes, pillars, CSV export, and the calendar file stay free.
  */
 export const PRO_FLAGS = {
   unlimitedRoutines: 'Unlimited routines',
@@ -15,7 +15,6 @@ export const PRO_FLAGS = {
   weeklyPlan: 'Weekly plan and review',
   advancedStats: 'A closer look at the last few weeks',
   themes: 'Light and dark themes',
-  calendarExport: 'Calendar file for routine reminders',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS

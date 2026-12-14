@@ -20,7 +20,7 @@ export function AboutScreen() {
       </p>
       <h2 className="text-xl font-semibold">Reminders</h2>
       <p className="leading-relaxed">
-        A website cannot reliably schedule a notification for later, especially on iPhone, and it cannot ring while the app is closed. {APP_NAME} shows what is due when you open it. Pro can download a calendar file of your routines, with a reminder on each event, so the phone’s calendar app does the ringing. Whether that alarm actually fires depends on the calendar app.
+        A website cannot reliably schedule a notification for later, especially on iPhone, and it cannot ring while the app is closed. {APP_NAME} shows what is due when you open it. Download a calendar file of your routines, with a reminder on each event, so the phone’s calendar app does the ringing. Whether that alarm actually fires depends on the calendar app.
       </p>
       <h2 className="text-xl font-semibold">Your data</h2>
       <p className="leading-relaxed">
