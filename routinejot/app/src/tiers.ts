@@ -23,6 +23,7 @@ export const PRO_FLAGS = {
   advancedStats: 'A closer look at the last few weeks',
   themes: 'Night themes and the other soft themes',
   sounds: 'The full set of calm and alert tones',
+  printing: 'Week, plan, routines, and date-range printing',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS
@@ -99,4 +100,17 @@ export function canUseSound(pro: boolean, soundId: string, kind: 'calm' | 'alert
   const freeId = kind === 'calm' ? FREE_CALM_SOUND_ID : FREE_ALERT_SOUND_ID
   if (!(allowed as readonly string[]).includes(soundId)) return false
   return pro || soundId === freeId
+}
+
+/** The day page. Longer printouts are not in this list. */
+export const FREE_PRINT_KIND = 'day' as const
+
+/** Needs the Pro sandbox switch. */
+export const PRO_PRINT_KINDS = ['week', 'plan', 'routines', 'range'] as const
+
+export type PrintKind = typeof FREE_PRINT_KIND | (typeof PRO_PRINT_KINDS)[number]
+
+export function canPrint(pro: boolean, kind: string): boolean {
+  if (kind === FREE_PRINT_KIND) return true
+  return pro && (PRO_PRINT_KINDS as readonly string[]).includes(kind)
 }

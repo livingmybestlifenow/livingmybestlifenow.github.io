@@ -4,6 +4,7 @@ import { formatClock } from '../format'
 import { byOrder, dayNames, trackedSteps } from '../logic'
 import { useStore } from '../store'
 import { canAddRoutine, FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT, routineLimitMessage } from '../tiers'
+import { PrintButton } from '../PrintControls'
 import { Button } from '../ui'
 
 export function RoutinesScreen() {
@@ -20,6 +21,7 @@ export function RoutinesScreen() {
       <p className="leading-relaxed text-mist">
         A routine is an ordered checklist. Chain a step onto the one before it, and mark the ones you want to track.
       </p>
+      <PrintButton kind="routines" label="Print routines" testId="print-routines" request={{ kind: 'routines' }} />
       <p className="text-sm leading-relaxed text-mist" data-testid="routine-count">
         {store.settings.pro
           ? `${routines.length} routines · ${tracked} tracked habits`

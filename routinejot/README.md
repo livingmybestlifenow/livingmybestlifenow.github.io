@@ -45,3 +45,4 @@ The home-screen icon opens the same page. The service worker takes control witho
 - **Forwarding.** Forwarding a task moves it to the day you pick. The new day notes where it came from. The original day does not keep a second copy.
 - **Calendar times.** Only routines with a clock time are included. The event uses the device’s local time, with no time zone in the file, so it stays on the clock you exported.
 - **Sounds.** Tones are synthesized in the app. They play only while the page is open. Save to phone writes a WAV file you can set as an Android alarm or calendar tone. The phone, not RoutineJot, rings after you leave. Free includes one calm tone and one alert tone.
+- **Printing.** The day page prints on US Letter paper. Week, plan, routines, and a date range are part of Pro. The printout hides the navigation and uses black text with light borders so it uses less ink.

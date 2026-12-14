@@ -4,6 +4,7 @@ import { App } from './App'
 import { requestPersistentStorage } from './db'
 import './styles.css'
 import './theme-palettes.css'
+import './print.css'
 
 void requestPersistentStorage()
 
