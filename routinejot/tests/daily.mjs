@@ -40,6 +40,31 @@ async function waitUp() {
   throw new Error('server did not start')
 }
 
+async function hideAfterAnHour(page) {
+  await page.evaluate(async () => {
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open('routinejot-daily')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('days', 'readwrite')
+        const store = tx.objectStore('days')
+        const read = store.getAll()
+        read.onsuccess = () => {
+          for (const row of read.result) store.put({ ...row, savedAt: Date.now() - 2 * 60 * 60 * 1000 })
+        }
+        tx.oncomplete = () => {
+          db.close()
+          resolve(undefined)
+        }
+        tx.onerror = () => reject(tx.error)
+      }
+    })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
 async function waitForCopy(page, date) {
   await page.waitForFunction(async (wanted) => {
     const rows = await new Promise((resolve, reject) => {
@@ -83,7 +108,22 @@ try {
   await page.getByTestId('task-title').fill('Call the shop')
   await page.getByTestId('task-add').click()
   await page.getByText('Call the shop').waitFor()
-  await waitForCopy(page, today)
+  await hideAfterAnHour(page)
+  await page.waitForFunction(async (day) => {
+    const fresh = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('routinejot-daily')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const read = db.transaction('days').objectStore('days').get(day)
+        read.onsuccess = () => {
+          db.close()
+          resolve(read.result && read.result.savedAt > Date.now() - 30_000)
+        }
+      }
+    })
+    return fresh
+  }, today)
   await page.getByTestId('tab-more').click()
   await page.getByTestId(`daily-copy-${today}`).waitFor()
   await page.getByTestId('daily-backups').scrollIntoViewIfNeeded()
@@ -131,16 +171,16 @@ try {
   await page.getByTestId('task-title').fill('Later errand')
   await page.getByTestId('task-add').click()
   await page.getByText('Later errand', { exact: true }).waitFor()
-  await waitForCopy(page, today)
   await page.getByTestId('tab-more').click()
   await page.getByTestId(`daily-copy-${yesterday}`).waitFor()
   assert((await page.getByTestId(`daily-copy-${stale}`).count()) === 0, 'a copy older than 30 days was kept')
-  await page.getByTestId(`daily-restore-${yesterday}`).click()
-  await page.getByRole('button', { name: 'Replace the plan with this day' }).click()
-  await page.getByText(/Restored the copy/).waitFor()
+  await page.getByTestId('gap-preview').click()
+  await page.getByTestId('gap-preview-list').waitFor()
+  await page.getByTestId('gap-apply').click()
+  await page.getByTestId('merge-summary').waitFor()
   await page.getByTestId('tab-today').click()
   await page.getByText('Call the shop', { exact: true }).waitFor()
-  await page.getByText('Later errand', { exact: true }).waitFor({ state: 'detached' })
+  await page.getByText('Later errand', { exact: true }).waitFor()
   assert(errors.length === 0, errors.join('\n'))
   console.log('daily check ok')
 } finally {
