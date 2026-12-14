@@ -1,7 +1,7 @@
 import { formatBytes } from './format'
 import { cleanSettings, moveItem } from './logic'
 import { chooseSnapshot, readMirror, writeMirror } from './mirror'
-import { DEFAULT_PILLAR_NAMES, DEFAULT_SETTINGS, type Pillar, type Settings, type Snapshot } from './types'
+import { DEFAULT_PILLAR_NAMES, DEFAULT_SETTINGS, type Pillar, type Routine, type ScreenPlace, type Settings, type Snapshot } from './types'
 
 const DB_NAME = 'routinejot'
 const DB_VERSION = 1
@@ -147,7 +147,7 @@ export async function loadAll(): Promise<Snapshot> {
   const mirror = readMirror()
   const choice = chooseSnapshot(existing, mirror)
   if (choice === 'mirror' && mirror) {
-    await replaceAll(mirror.snapshot)
+    await replaceAll(mirror.snapshot, ['place', 'routine-draft'])
     return mirror.snapshot
   }
   if (choice === 'idb') {
@@ -287,8 +287,48 @@ export async function putSettings(settings: Settings): Promise<void> {
   await putIn('meta', { key: 'settings', value: settings }, 'Settings could not be saved.')
 }
 
-export async function replaceAll(snapshot: Snapshot): Promise<void> {
+async function readMeta(key: string): Promise<unknown> {
   const db = await openDb()
+  const tx = db.transaction('meta', 'readonly')
+  const row = await requestOf(tx.objectStore('meta').get(key), 'The open screen could not be read.')
+  await finish(tx, 'The open screen could not be read.')
+  if (row && typeof row === 'object' && 'value' in row) return (row as { value: unknown }).value
+  return null
+}
+
+export async function readPlace(): Promise<unknown> {
+  return readMeta('place')
+}
+
+export async function writePlace(place: ScreenPlace): Promise<void> {
+  await putIn('meta', { key: 'place', value: place }, 'The open screen could not be saved.')
+}
+
+export async function readRoutineDraft(): Promise<unknown> {
+  return readMeta('routine-draft')
+}
+
+export async function writeRoutineDraft(routine: Routine): Promise<void> {
+  await putIn('meta', { key: 'routine-draft', value: routine }, 'The routine draft could not be saved.')
+}
+
+export async function clearRoutineDraft(): Promise<void> {
+  const db = await openDb()
+  const tx = writeTx(db, 'meta')
+  tx.objectStore('meta').delete('routine-draft')
+  await finish(tx, 'The routine draft could not be cleared.')
+}
+
+export async function replaceAll(snapshot: Snapshot, preserve: string[] = []): Promise<void> {
+  const db = await openDb()
+  const preserved: unknown[] = []
+  if (preserve.length) {
+    const read = db.transaction('meta', 'readonly')
+    for (const key of preserve) {
+      preserved.push(await requestOf(read.objectStore('meta').get(key), 'The open screen could not be read.'))
+    }
+    await finish(read, 'The open screen could not be read.')
+  }
   const tx = writeTx(db, [...STORES])
   for (const name of STORES) tx.objectStore(name).clear()
   for (const pillar of snapshot.pillars) tx.objectStore('pillars').put(pillar)
@@ -300,6 +340,9 @@ export async function replaceAll(snapshot: Snapshot): Promise<void> {
   for (const completion of snapshot.completions) tx.objectStore('completions').put(completion)
   for (const week of snapshot.weeks) tx.objectStore('weeks').put(week)
   tx.objectStore('meta').put({ key: 'settings', value: snapshot.settings })
+  for (const row of preserved) {
+    if (row && typeof row === 'object' && 'key' in row) tx.objectStore('meta').put(row)
+  }
   await finish(tx, 'The backup could not be restored.')
 }
 

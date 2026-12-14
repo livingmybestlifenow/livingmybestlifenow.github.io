@@ -111,6 +111,17 @@ export type Settings = {
   onboarded: boolean
 }
 
+export type ScreenTab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
+export type ScreenOverlay = 'master' | 'identity' | 'about' | 'routine'
+
+/** Where the planner was when it last closed. Stored beside settings, not in a backup file. */
+export type ScreenPlace = {
+  tab: ScreenTab
+  overlay: ScreenOverlay | null
+  routineId: string | null
+  date: string
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   pro: false,

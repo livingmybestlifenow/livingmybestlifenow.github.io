@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
+import type { ScreenPlace } from './types'
 import { AboutScreen } from './screens/AboutScreen'
 import { IdentityScreen } from './screens/IdentityScreen'
 import { MasterScreen } from './screens/MasterScreen'
@@ -24,6 +25,14 @@ type NavValue = {
   openAbout: () => void
   openRoutine: (id: string | null) => void
   back: () => void
+}
+
+function overlayFrom(place: ScreenPlace): Overlay {
+  if (place.overlay === 'master') return { kind: 'master' }
+  if (place.overlay === 'identity') return { kind: 'identity' }
+  if (place.overlay === 'about') return { kind: 'about' }
+  if (place.overlay === 'routine') return { kind: 'routine', id: place.routineId }
+  return null
 }
 
 const NavContext = createContext<NavValue | null>(null)
@@ -52,8 +61,6 @@ export function App() {
 
 function Shell() {
   const { ready, error, settings } = useStore()
-  const [tab, setTab] = useState<Tab>('today')
-  const [overlay, setOverlay] = useState<Overlay>(null)
   if (!ready) {
     return (
       <p className="px-4 pt-8 text-lg" role="alert">
@@ -68,18 +75,45 @@ function Shell() {
       </div>
     )
   }
+  return <ReadyShell />
+}
+
+function ReadyShell() {
+  const store = useStore()
+  const { error, place, rememberPlace, forgetRoutineDraft } = store
+  const tab = place.tab
+  const overlay = overlayFrom(place)
+
+  function leaveRoutine() {
+    if (place.overlay === 'routine') forgetRoutineDraft()
+  }
 
   const nav: NavValue = {
     tab,
     setTab: (next) => {
-      setTab(next)
-      setOverlay(null)
+      leaveRoutine()
+      rememberPlace({ ...place, tab: next, overlay: null, routineId: null })
     },
-    openMaster: () => setOverlay({ kind: 'master' }),
-    openIdentity: () => setOverlay({ kind: 'identity' }),
-    openAbout: () => setOverlay({ kind: 'about' }),
-    openRoutine: (id) => setOverlay({ kind: 'routine', id }),
-    back: () => setOverlay(null),
+    openMaster: () => {
+      leaveRoutine()
+      rememberPlace({ ...place, overlay: 'master', routineId: null })
+    },
+    openIdentity: () => {
+      leaveRoutine()
+      rememberPlace({ ...place, overlay: 'identity', routineId: null })
+    },
+    openAbout: () => {
+      leaveRoutine()
+      rememberPlace({ ...place, overlay: 'about', routineId: null })
+    },
+    openRoutine: (id) => {
+      if (place.overlay === 'routine' && place.routineId !== id) forgetRoutineDraft()
+      rememberPlace({ ...place, tab: 'routines', overlay: 'routine', routineId: id })
+    },
+    back: () => {
+      leaveRoutine()
+      rememberPlace({ ...place, overlay: null, routineId: null })
+    },
   }
 
   let body: ReactNode

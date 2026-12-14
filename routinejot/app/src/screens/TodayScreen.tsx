@@ -13,7 +13,10 @@ import { TaskBoard } from './TaskBoard'
 export function TodayScreen() {
   const store = useStore()
   const nav = useNav()
-  const [date, setDate] = useState(() => localDate())
+  const date = store.place.date || localDate()
+  function setDate(next: string) {
+    store.rememberPlace({ ...store.place, date: next })
+  }
   const today = localDate()
   const routines = routinesForDate(store.routines, date)
   const viewingToday = date === today

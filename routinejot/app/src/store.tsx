@@ -18,22 +18,30 @@ import {
   putTask,
   putTasks,
   putWeek,
+  readPlace,
+  readRoutineDraft,
   replaceAll,
   requestPersistentStorage,
   storageUsageLabel,
+  writePlace,
+  writeRoutineDraft,
+  clearRoutineDraft,
 } from './db'
 import {
   assertRoutineSave,
   byOrder,
   changePriority,
+  cleanPlace,
   completionId,
   effectiveTheme,
   emptyWeek,
+  localDate,
   identityRest,
   moveItem,
   moveRank,
   moveTaskToDate,
   nextRank,
+  routineFromDraft,
   setStatus,
   weekStart,
   withFocus,
@@ -52,6 +60,7 @@ import {
   type Pillar,
   type Priority,
   type Routine,
+  type ScreenPlace,
   type Settings,
   type Snapshot,
   type Task,
@@ -92,21 +101,58 @@ type StoreValue = Snapshot & {
   finishOnboarding: (template: TemplateId) => Promise<void>
   restoreBackup: (snapshot: Snapshot) => Promise<void>
   wipe: () => Promise<void>
+  place: ScreenPlace
+  routineDraft: Routine | null
+  rememberPlace: (place: ScreenPlace) => void
+  rememberRoutineDraft: (routine: Routine) => void
+  forgetRoutineDraft: () => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [place, setPlace] = useState<ScreenPlace | null>(null)
+  const [routineDraft, setRoutineDraft] = useState<Routine | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [storageLabel, setStorageLabel] = useState<string | null>(null)
   const snapRef = useRef<Snapshot | null>(null)
+  const placeRef = useRef<ScreenPlace | null>(null)
+  const draftRef = useRef<Routine | null>(null)
   const queue = useRef(Promise.resolve())
+  const placeChain = useRef(Promise.resolve())
+  const draftChain = useRef(Promise.resolve())
   snapRef.current = snapshot
+  placeRef.current = place
+  draftRef.current = routineDraft
+
+  function queuePlaceWrite() {
+    placeChain.current = placeChain.current.then(async () => {
+      const latest = placeRef.current
+      if (latest) await writePlace(latest)
+    }, async () => {
+      const latest = placeRef.current
+      if (latest) await writePlace(latest)
+    })
+  }
+
+  function queueDraftWrite() {
+    draftChain.current = draftChain.current.then(async () => {
+      const latest = draftRef.current
+      if (latest) await writeRoutineDraft(latest)
+      else await clearRoutineDraft()
+    }, async () => {
+      const latest = draftRef.current
+      if (latest) await writeRoutineDraft(latest)
+      else await clearRoutineDraft()
+    })
+  }
 
   useEffect(() => {
     const flush = () => {
       if (snapRef.current) writeMirror(snapRef.current)
+      queuePlaceWrite()
+      queueDraftWrite()
       void requestPersistentStorage()
     }
     const onHide = () => {
@@ -132,6 +178,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const next = { ...loaded, settings }
         writeMirror(next)
         snapRef.current = next
+        const [storedPlace, storedDraft] = await Promise.all([
+          readPlace().catch(() => null),
+          readRoutineDraft().catch(() => null),
+        ])
+        if (cancel) return
+        const opened = cleanPlace(storedPlace, localDate())
+        const draft = routineFromDraft(storedDraft)
+        placeRef.current = opened
+        draftRef.current = draft
+        setPlace(opened)
+        setRoutineDraft(draft)
         setSnapshot(next)
       })
       .catch((caught: unknown) => {
@@ -147,6 +204,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StoreValue | null>(() => {
     if (!snapshot && !error) return null
+    if (snapshot && !place) return null
     const base = snapshot ?? {
       pillars: [],
       goals: [],
@@ -474,6 +532,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit(next)
         await refreshStorage()
       },
+      place: place ?? cleanPlace(null, localDate()),
+      routineDraft,
+      rememberPlace: (next) => {
+        const cleaned = cleanPlace(next, localDate())
+        placeRef.current = cleaned
+        setPlace(cleaned)
+        queuePlaceWrite()
+      },
+      rememberRoutineDraft: (routine) => {
+        draftRef.current = routine
+        setRoutineDraft(routine)
+        queueDraftWrite()
+      },
+      forgetRoutineDraft: () => {
+        draftRef.current = null
+        setRoutineDraft(null)
+        queueDraftWrite()
+      },
     }
     const mutations: (keyof StoreValue)[] = [
       'addPillar',
@@ -510,7 +586,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       api[key] = ((...args: never[]) => enqueue(() => call(...args))) as never
     }
     return api
-  }, [snapshot, error, storageLabel])
+  }, [snapshot, error, storageLabel, place, routineDraft])
 
   if (!value) return <p className="px-4 pt-8 text-lg">Opening RoutineJot on this device…</p>
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
