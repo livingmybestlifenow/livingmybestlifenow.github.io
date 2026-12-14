@@ -43,6 +43,14 @@ Saying each statement more than once is part of the mixed file, and the pause st
 
 Playing the whole session 2, 3, or 5 times, or until you stop, replays the same file. Those extra passes are not copied into a download. Music loops with a short crossfade, and you can play the music alone.
 
+## When the music ends
+
+On Listen, **When statements finish** is free.
+
+**Fade out** is the default. The bed fades shortly after the last line.
+
+**Let the song finish** keeps the music going until the end of the loop that is already playing, then stops with a very short fade so it does not click. A 5 minute session with a 2 minute song that is halfway through its third loop waits about 1 more minute. The extra time is never more than one song, and the whole pass stays within 20 minutes. The length of that pass is shown on Listen after you play. Ducking lets the music come back up during the wait. Bundled pads, generated beds, and a file you imported all use the same rule. Each time you replay the session, that ending is included, because it is part of the file. Saying a statement more than once is already inside the file, before this ending.
+
 ## Install
 
 Open `/intentjot/` in Chrome or Edge, then install the app. On iPhone, open it in Safari and use Share → Add to Home Screen. After the first load it works offline. Voice models are downloaded only when you ask, and then they stay on the device.
