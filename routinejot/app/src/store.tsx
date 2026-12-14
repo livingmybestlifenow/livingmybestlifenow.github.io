@@ -48,6 +48,8 @@ import {
   withReview,
   withTask,
 } from './logic'
+import { captureSnapshot } from './dailyBackup'
+import { mergeSnapshots, type MergeMode, type MergeSummary } from './merge'
 import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
 import { boundedNote, habitLimitMessage, routineLimitMessage } from './tiers'
@@ -100,6 +102,7 @@ type StoreValue = Snapshot & {
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   finishOnboarding: (template: TemplateId) => Promise<void>
   restoreBackup: (snapshot: Snapshot) => Promise<void>
+  mergeInto: (snapshot: Snapshot, mode: MergeMode) => Promise<MergeSummary>
   wipe: () => Promise<void>
   place: ScreenPlace
   routineDraft: Routine | null
@@ -190,6 +193,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setPlace(opened)
         setRoutineDraft(draft)
         setSnapshot(next)
+        void captureSnapshot(next, 'open')
       })
       .catch((caught: unknown) => {
         if (!cancel) setError(caught instanceof Error ? caught.message : 'RoutineJot could not open on this device.')
@@ -200,6 +204,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       cancel = true
     }
+  }, [])
+
+  useEffect(() => {
+    const onVisibility = () => {
+      const snap = snapRef.current
+      if (!snap) return
+      void captureSnapshot(snap, document.visibilityState === 'hidden' ? 'hidden' : 'visible')
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
   const value = useMemo<StoreValue | null>(() => {
@@ -528,6 +542,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit(next)
         await refreshStorage()
       },
+      mergeInto: async (incoming, mode) => {
+        const snap = current()
+        const merged = mergeSnapshots(snap, incoming, mode)
+        const next = { ...merged.snapshot, settings: snap.settings }
+        await replaceAll(next)
+        commit(next)
+        await refreshStorage()
+        return merged.summary
+      },
       wipe: async () => {
         const next = await deleteAllData()
         applyTheme('light')
@@ -579,6 +602,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       'updateSettings',
       'finishOnboarding',
       'restoreBackup',
+      'mergeInto',
       'wipe',
     ]
     for (const key of mutations) {

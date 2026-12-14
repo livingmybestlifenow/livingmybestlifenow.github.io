@@ -5,6 +5,7 @@ import { csvFilename, snapshotToCsv } from '../csv'
 import { localDate } from '../logic'
 import { icsFilename, routinesToIcs } from '../ics'
 import { InstallCard } from '../install'
+import { DailyBackups } from './DailyBackups'
 import { deliverFile } from '../share'
 import { useStore } from '../store'
 import { applyTheme } from '../theme'
@@ -97,6 +98,7 @@ export function MoreScreen() {
           Download routine calendar
         </Button>
       </section>
+      <DailyBackups />
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Your data</h2>
         <p className="text-sm leading-relaxed text-mist">CSV is tasks, routines, steps, and completions. The backup is JSON you can restore on this device.</p>
@@ -154,7 +156,7 @@ export function MoreScreen() {
         </Button>
         {wipeArmed ? (
           <div className="grid gap-2">
-            <p className="text-sm leading-relaxed">Type delete to erase routines, tasks, and notes on this device. This starts the setup again.</p>
+            <p className="text-sm leading-relaxed">Type delete to erase routines, tasks, and notes on this device. This starts the setup again. Daily copies from the last 30 days stay under Automatic backups.</p>
             <input data-testid="wipe-text" className="field" value={wipeText} onChange={(event) => setWipeText(event.target.value)} />
             <Button
               data-testid="wipe-confirm"
