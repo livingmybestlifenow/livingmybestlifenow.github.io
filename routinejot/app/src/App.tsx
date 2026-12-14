@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { LinkBanner, LinkDialogs } from './screens/LinkPanel'
 import { AboutScreen } from './screens/AboutScreen'
 import { IdentityScreen } from './screens/IdentityScreen'
 import { MasterScreen } from './screens/MasterScreen'
@@ -117,6 +118,9 @@ function Shell() {
           </nav>
         </aside>
         <main className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:pb-10">
+          <div className="mx-auto mb-4 grid max-w-xl gap-3">
+            <LinkBanner />
+          </div>
           {error ? (
             <p role="alert" className="mb-4 text-bad">
               {error}
@@ -142,6 +146,7 @@ function Shell() {
             </button>
           ))}
         </nav>
+        <LinkDialogs />
       </div>
     </NavContext.Provider>
   )

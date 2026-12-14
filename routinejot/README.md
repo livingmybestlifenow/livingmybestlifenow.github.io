@@ -19,6 +19,7 @@ Free:
 - 3 routines (`FREE_ROUTINE_LIMIT` in `app/src/tiers.ts`).
 - 5 tracked habits (`FREE_HABIT_LIMIT`). A tracked habit is a routine step you mark for the progress count.
 - CSV export, JSON backup, and restore.
+- Link a phone and a computer. The phone keeps the plan. The same relay the mileage app uses only introduces the two browsers.
 
 Pro (local flag only):
 
@@ -33,7 +34,8 @@ Pro (local flag only):
 
 - **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.
 - **Step timer.** It counts only while the page is open. Leaving the page stops it. There is no background timer.
-- **One device.** There is no account and no sync. A JSON backup is how you move a copy.
+- **Phone and computer.** There is no account. While both are open they stay in step over a direct encrypted connection. The relay only forwards the introduction (session descriptions, network candidates, and the pairing handshake). It does not see the plan. A change made on the computer stays on the computer until the phone has saved it. Unlink stops the connection. A JSON backup is still how you keep a file copy.
+- **Same Wi-Fi.** If the phone and the computer cannot connect directly, use the same Wi-Fi and try again. There is no relay of the plan itself.
 - **Browser storage.** Data lives in IndexedDB on this device. Browsers can still delete site data when storage is low. Export a backup if the plan matters.
 - **Offline.** The app shell is cached after the first successful load. The first visit needs a network.
 - **Themes.** Dark mode is part of the Pro test switch. Turning Pro off returns to the paper theme.

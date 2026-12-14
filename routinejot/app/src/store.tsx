@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { attachStore, bootLink, noteLocalSnapshot } from './link/session'
 import {
   deleteAllData,
   deleteGoal,
@@ -100,6 +101,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [storageLabel, setStorageLabel] = useState<string | null>(null)
   const snapRef = useRef<Snapshot | null>(null)
   const queue = useRef(Promise.resolve())
+  const quietRef = useRef(false)
+  const booted = useRef(false)
   snapRef.current = snapshot
 
   useEffect(() => {
@@ -143,6 +146,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     function commit(next: Snapshot) {
       snapRef.current = next
       setSnapshot(next)
+      if (!quietRef.current) noteLocalSnapshot(next)
     }
 
     function current(): Snapshot {
@@ -488,6 +492,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     return api
   }, [snapshot, error, storageLabel])
+
+  useEffect(() => {
+    attachStore({
+      current: () => snapRef.current,
+      replace: async (next) => {
+        await replaceAll(next)
+        quietRef.current = true
+        snapRef.current = next
+        setSnapshot(next)
+        quietRef.current = false
+      },
+    })
+    if (snapRef.current && !booted.current) {
+      booted.current = true
+      bootLink()
+    }
+  })
 
   if (!value) return <p className="px-4 pt-8 text-lg">Opening RoutineJot on this device…</p>
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

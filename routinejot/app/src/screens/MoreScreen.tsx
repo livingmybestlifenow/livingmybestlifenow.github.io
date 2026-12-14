@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import { applyTheme } from '../theme'
 import { allows, PRO_FLAGS } from '../tiers'
 import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
+import { LinkSection } from './LinkPanel'
 import { Button, message, ProNote } from '../ui'
 
 export function MoreScreen() {
@@ -35,6 +36,7 @@ export function MoreScreen() {
   return (
     <div className="mx-auto grid max-w-xl gap-4">
       <h1 className="text-3xl font-semibold tracking-tight">More</h1>
+      <LinkSection />
       <section className="page grid gap-3 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Pro</h2>
