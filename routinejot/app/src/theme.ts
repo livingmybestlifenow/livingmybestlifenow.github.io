@@ -1,17 +1,15 @@
 import type { ThemeName } from './types'
-
-const COLORS: Record<ThemeName, string> = {
-  light: '#f4efe6',
-  dark: '#1c1814',
-}
+import { themeById } from './themes'
 
 export function applyTheme(theme: ThemeName) {
-  document.documentElement.dataset.theme = theme
+  const spec = themeById(theme) ?? themeById('light')
+  const id = spec?.id ?? 'light'
+  document.documentElement.dataset.theme = id
   try {
-    localStorage.setItem('routinejot-theme', theme)
+    localStorage.setItem('routinejot-theme', id)
   } catch {
     /* private mode */
   }
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', COLORS[theme])
+  if (meta && spec) meta.setAttribute('content', spec.themeColor)
 }

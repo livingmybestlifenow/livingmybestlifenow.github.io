@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { requestPersistentStorage } from './db'
 import './styles.css'
+import './theme-palettes.css'
 
 void requestPersistentStorage()
 

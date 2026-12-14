@@ -1,4 +1,4 @@
-import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, habitLimitMessage, routineLimitMessage } from './tiers'
+import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, canUseTheme, habitLimitMessage, isKnownThemeId, routineLimitMessage } from './tiers'
 import {
   ALL_DAYS,
   DAY_LABELS,
@@ -428,7 +428,7 @@ export function routineFromDraft(value: unknown): Routine | null {
 export function cleanSettings(value: unknown): Settings {
   const row = value && typeof value === 'object' ? (value as Partial<Settings>) : {}
   return {
-    theme: row.theme === 'dark' ? 'dark' : 'light',
+    theme: isKnownThemeId(row.theme) ? row.theme : 'light',
     pro: row.pro === true,
     onboarded: row.onboarded === true,
   }
@@ -518,5 +518,5 @@ export function recentDots(routine: Routine, stepId: string, completions: Comple
 }
 
 export function effectiveTheme(settings: Settings): Settings['theme'] {
-  return settings.pro ? settings.theme : 'light'
+  return canUseTheme(settings.pro, settings.theme) ? settings.theme : 'light'
 }

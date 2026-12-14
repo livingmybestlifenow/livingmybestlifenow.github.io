@@ -8,9 +8,9 @@ import { InstallCard } from '../install'
 import { DailyBackups } from './DailyBackups'
 import { deliverFile } from '../share'
 import { useStore } from '../store'
-import { applyTheme } from '../theme'
-import { allows, FREE_HABIT_LIMIT, FREE_NOTE_CHAR_LIMIT, FREE_ROUTINE_LIMIT, PRO_FLAGS } from '../tiers'
-import { Button, message, ProNote } from '../ui'
+import { ThemePicker } from '../ThemePicker'
+import { FREE_HABIT_LIMIT, FREE_NOTE_CHAR_LIMIT, FREE_ROUTINE_LIMIT, PRO_FLAGS } from '../tiers'
+import { Button, message } from '../ui'
 
 export function MoreScreen() {
   const store = useStore()
@@ -20,7 +20,6 @@ export function MoreScreen() {
   const [error, setError] = useState<string | null>(null)
   const [wipeArmed, setWipeArmed] = useState(false)
   const [wipeText, setWipeText] = useState('')
-  const themes = allows(settings.pro, 'themes')
 
   async function run(work: () => Promise<void>) {
     setError(null)
@@ -55,30 +54,10 @@ export function MoreScreen() {
           ))}
         </ul>
         <p className="text-sm leading-relaxed text-mist">
-          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_CHAR_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, and a calendar file of your routines.
+          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_CHAR_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, a calendar file of your routines, and the paper, floral, bold, and soft themes.
         </p>
       </section>
-      <section className="page grid gap-3 p-4">
-        <h2 className="text-xl font-semibold">Appearance</h2>
-        {themes ? (
-          <Button
-            data-testid="theme-toggle"
-            variant="secondary"
-            onClick={() => {
-              const theme = settings.theme === 'dark' ? 'light' : 'dark'
-              applyTheme(theme)
-              void updateSettings({ theme })
-            }}
-          >
-            {settings.theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-          </Button>
-        ) : (
-          <>
-            <p className="text-sm leading-relaxed text-mist">The page is using the paper theme.</p>
-            <ProNote>Light and dark themes are part of Pro.</ProNote>
-          </>
-        )}
-      </section>
+      <ThemePicker />
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Reminders</h2>
         <p className="text-sm leading-relaxed text-mist">

@@ -1,3 +1,5 @@
+import type { ThemeName } from './types'
+
 /** Free routine cap. Pro removes it. */
 export const FREE_ROUTINE_LIMIT = 3
 
@@ -19,13 +21,31 @@ export const PRO_FLAGS = {
   stepTimers: 'Step timers',
   weeklyPlan: 'Weekly plan and review',
   advancedStats: 'A closer look at the last few weeks',
-  themes: 'Light and dark themes',
+  themes: 'Night themes and the rest of each color family',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS
 
 export function allows(pro: boolean, flag: ProFlag): boolean {
   return pro && Object.prototype.hasOwnProperty.call(PRO_FLAGS, flag)
+}
+
+/** Paper, plus one theme from each family. Night versions are not in this list. */
+export const FREE_THEME_IDS = ['light', 'floral', 'bold', 'soft'] as const
+
+/** Needs the Pro sandbox switch. */
+export const PRO_THEME_IDS = ['dark', 'floral-dark', 'bold-dark', 'soft-dark'] as const
+
+const ALL_THEME_IDS: ReadonlySet<string> = new Set([...FREE_THEME_IDS, ...PRO_THEME_IDS])
+
+export function isKnownThemeId(value: unknown): value is ThemeName {
+  return typeof value === 'string' && ALL_THEME_IDS.has(value)
+}
+
+export function canUseTheme(pro: boolean, themeId: string): boolean {
+  if ((FREE_THEME_IDS as readonly string[]).includes(themeId)) return true
+  if (!pro) return false
+  return (PRO_THEME_IDS as readonly string[]).includes(themeId)
 }
 
 export function canAddRoutine(pro: boolean, routineCount: number): boolean {
