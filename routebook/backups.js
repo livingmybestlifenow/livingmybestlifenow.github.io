@@ -160,6 +160,72 @@ export async function recordAutoSnapshot(db, reason, opts = {}) {
   if (typeof window !== "undefined" && window.routebookPaintBackups) window.routebookPaintBackups();
 }
 
+export const HIDDEN_GAP_MS = 60 * 60 * 1000;
+
+export function sameLocalDay(a, b) {
+  const left = new Date(a);
+  const right = new Date(b);
+  return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
+}
+
+export function shouldTakeHiddenSnapshot(latestAt, now) {
+  if (typeof latestAt !== "number" || !Number.isFinite(latestAt)) return true;
+  return now - latestAt >= HIDDEN_GAP_MS;
+}
+
+export function hasSnapshotToday(rows, now) {
+  return (rows || []).some((row) => row && typeof row.at === "number" && sameLocalDay(row.at, now));
+}
+
+export function snapshotDigest(payload) {
+  return (payload.entries || [])
+    .map((row) => {
+      const id = row && row.id ? row.id : "";
+      const updated = row && row.updatedAt ? row.updatedAt : 0;
+      const start = row && row.startOdometer != null ? row.startOdometer : "";
+      const end = row && row.endOdometer != null ? row.endOdometer : "";
+      return `${id}:${updated}:${start}:${end}`;
+    })
+    .sort()
+    .join("|");
+}
+
+async function latestSnapshot(database) {
+  let rows = [];
+  try { rows = await database.getAll(AUTO_STORE); } catch { return null; }
+  return rows.filter((row) => row && typeof row.at === "number").sort((a, b) => b.at - a.at)[0] || null;
+}
+
+export async function maybeDailySnapshot(database, now = Date.now()) {
+  const flag = await database.get("prefs", "autoSnapshots");
+  if (flag === false) return false;
+  const [rows, entries] = await Promise.all([
+    database.getAll(AUTO_STORE).catch(() => []),
+    database.getAll("entries").catch(() => []),
+  ]);
+  if (!entries.length || hasSnapshotToday(rows, now)) return false;
+  await recordAutoSnapshot(database, "daily", { skipDrive: true });
+  return true;
+}
+
+export async function maybeHiddenSnapshot(database, now = Date.now()) {
+  const flag = await database.get("prefs", "autoSnapshots");
+  if (flag === false) return false;
+  const latest = await latestSnapshot(database);
+  if (!shouldTakeHiddenSnapshot(latest && latest.at, now)) return false;
+  const entries = await database.getAll("entries").catch(() => []);
+  if (!entries.length) return false;
+  if (latest) {
+    try {
+      const previous = await unpackPayload(latest);
+      const current = await readDb(database);
+      if (snapshotDigest(previous) === snapshotDigest(current)) return false;
+    } catch { /* a copy that cannot be read is replaced by a fresh one */ }
+  }
+  await recordAutoSnapshot(database, "hidden", { skipDrive: true });
+  return true;
+}
+
 export async function purgeAutoSnapshots(db, now = Date.now()) {
   let rows = [];
   try { rows = await db.getAll(AUTO_STORE); } catch { return; }
@@ -513,5 +579,10 @@ if (typeof window !== "undefined") {
     window.addEventListener("routebook-screen", onScreen);
     paintBackups();
     if (window.routebookPrimeBackup) window.routebookPrimeBackup();
+    db().then((database) => maybeDailySnapshot(database)).catch(() => {});
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "hidden") return;
+      db().then((database) => maybeHiddenSnapshot(database)).catch(() => {});
+    });
   });
 }

@@ -30,7 +30,7 @@ export const STEPS = [
   {
     id: "csv",
     title: "Backup, CSV, and the report",
-    body: "Save a backup on this phone. Export a CSV, or import one from More → Import CSV. Undo last import removes only that file. On Summary, enter your odometer at the start and end of the year. TripLog figures out personal miles for you. You type the IRS rate yourself. It is an estimate, not tax advice.",
+    body: "Save a backup on this phone. Export a CSV, or import one from More → Import CSV. Undo last import removes only that file. Recover data can combine backup files, CSVs, and copies saved on this phone. The newest copy of each trip is kept, and nothing is deleted. A copy is saved on this phone each day you open the app. On Summary, enter your odometer at the start and end of the year. TripLog figures out personal miles for you. You type the IRS rate yourself. It is an estimate, not tax advice.",
     primary: "Next",
     next: "Open Backup & restore",
     jump: "backup",

@@ -35,6 +35,9 @@ test("guide copy keeps the approved titles and buttons", () => {
   assert.match(STEPS[5].body, /home screen/);
   assert.match(STEPS[5].body, /clear older photos/);
   assert.match(STEPS[4].body, /Import CSV/);
+  assert.match(STEPS[4].body, /Recover data/);
+  assert.match(STEPS[4].body, /nothing is deleted/);
+  assert.match(STEPS[4].body, /each day you open the app/);
 });
 
 test("guide colors stay readable in every theme", () => {
