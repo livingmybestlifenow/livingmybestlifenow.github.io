@@ -19,6 +19,7 @@ import {
   putTasks,
   putWeek,
   replaceAll,
+  requestPersistentStorage,
   storageUsageLabel,
 } from './db'
 import {
@@ -39,6 +40,7 @@ import {
   withReview,
   withTask,
 } from './logic'
+import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
 import { habitLimitMessage, routineLimitMessage } from './tiers'
 import { routineFromTemplate } from './templates'
@@ -103,6 +105,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   snapRef.current = snapshot
 
   useEffect(() => {
+    const flush = () => {
+      if (snapRef.current) writeMirror(snapRef.current)
+      void requestPersistentStorage()
+    }
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [])
+
+  useEffect(() => {
     let cancel = false
     loadAll()
       .then(async (loaded) => {
@@ -112,6 +130,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (settings !== loaded.settings) await putSettings(settings)
         applyTheme(settings.theme)
         const next = { ...loaded, settings }
+        writeMirror(next)
         snapRef.current = next
         setSnapshot(next)
       })
@@ -141,6 +160,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
 
     function commit(next: Snapshot) {
+      writeMirror(next)
       snapRef.current = next
       setSnapshot(next)
     }
@@ -434,8 +454,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (tracked > 5 && !snap.settings.pro) throw new Error(habitLimitMessage())
         await putRoutine(routine)
         const settings = { ...snap.settings, onboarded: true }
+        const next = { ...current(), routines: [...current().routines, routine], settings }
+        writeMirror(next)
+        clearSetup()
         await putSettings(settings)
-        commit({ ...current(), routines: [...current().routines, routine], settings })
+        commit(next)
       },
       restoreBackup: async (incoming) => {
         const settings = { ...incoming.settings, theme: effectiveTheme(incoming.settings) }
