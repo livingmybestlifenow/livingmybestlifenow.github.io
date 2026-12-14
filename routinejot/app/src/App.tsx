@@ -11,6 +11,8 @@ import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutinesScreen } from './screens/RoutinesScreen'
 import { TodayScreen } from './screens/TodayScreen'
 import { PrintRoot } from './PrintRoot'
+import { LinkProvider } from './link/context'
+import { LinkChrome } from './screens/LinkChrome'
 import { StoreProvider, useStore } from './store'
 import { DISCLAIMER } from './types'
 import { Wordmark } from './ui'
@@ -55,12 +57,12 @@ const TABS: { id: Tab; label: string }[] = [
 export function App() {
   return (
     <StoreProvider>
-      <Shell />
+      <Root />
     </StoreProvider>
   )
 }
 
-function Shell() {
+function Root() {
   const { ready, error, settings } = useStore()
   if (!ready) {
     return (
@@ -76,7 +78,12 @@ function Shell() {
       </div>
     )
   }
-  return <ReadyShell />
+  return (
+    <LinkProvider>
+      <ReadyShell />
+      <LinkChrome />
+    </LinkProvider>
+  )
 }
 
 function ReadyShell() {

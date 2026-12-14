@@ -197,6 +197,36 @@ textarea.ruled {
   font-family: var(--font-mono);
 }
 
+.link-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #2c261f66;
+}
+
+.link-card {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100dvh - 2rem));
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.link-scan-stage {
+  position: relative;
+}
+
+.link-scan-guide {
+  pointer-events: none;
+  position: absolute;
+  inset: 12%;
+  border: 3px solid #fffaf3;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 999px #1c181488;
+}
+
 @media (min-width: 768px) {
   html {
     scroll-padding-bottom: 0;
