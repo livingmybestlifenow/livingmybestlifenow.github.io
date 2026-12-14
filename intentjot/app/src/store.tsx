@@ -16,11 +16,11 @@ import {
   storageUsageLabel,
   type Snapshot,
 } from './db'
-import { editStatement, localDate, reorder } from './logic'
+import { editStatement, isBlankWording, localDate, reorder } from './logic'
 import { applyTheme } from './theme'
 import { flushVoices } from './voice/piper'
 import { allows, canAddStatement, FREE_STATEMENTS_PER_AREA } from './tiers'
-import { INTENT_PREFIX, type Area, type DailyAction, type ListenDay, type PauseChoice, type Settings, type Statement, type StatementVoice } from './types'
+import type { Area, DailyAction, ListenDay, PauseChoice, Settings, Statement, StatementVoice } from './types'
 
 type StoreValue = Snapshot & {
   ready: boolean
@@ -31,7 +31,11 @@ type StoreValue = Snapshot & {
   renameArea: (id: string, name: string) => Promise<void>
   removeArea: (id: string) => Promise<void>
   moveArea: (id: string, direction: -1 | 1) => Promise<void>
-  createStatement: (areaId: string) => Promise<Statement>
+  createStatement: (
+    areaId: string,
+    text: string,
+    extra?: { voice?: StatementVoice; pause?: PauseChoice | null; repeats?: number | null },
+  ) => Promise<Statement>
   saveStatement: (previous: Statement, patch: { text?: string; voice?: StatementVoice; pause?: PauseChoice | null; repeats?: number | null }) => Promise<Statement>
   importRows: (rows: { areaId: string | null; newArea: string | null; text: string; source: string }[]) => Promise<number>
   removeStatement: (id: string) => Promise<void>
@@ -119,8 +123,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await putAreas(areas)
         setSnapshot({ ...snapshot, areas })
       },
-      createStatement: async (areaId) => {
+      createStatement: async (areaId, text, extra) => {
         if (!snapshot) throw new Error('IntentJot is still opening.')
+        if (isBlankWording(text)) throw new Error('Write the statement before saving.')
+        if (extra?.voice?.kind === 'recording' && !allows(snapshot.settings.pro, 'recordVoice')) {
+          throw new Error('Recording your own voice is part of Pro.')
+        }
         const siblings = snapshot.statements.filter((statement) => statement.areaId === areaId)
         if (!canAddStatement(snapshot.settings.pro, siblings.length)) {
           throw new Error(`Free includes ${FREE_STATEMENTS_PER_AREA} statements in each area. Pro removes the cap.`)
@@ -129,11 +137,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const statement: Statement = {
           id: crypto.randomUUID(),
           areaId,
-          text: INTENT_PREFIX,
+          text: text.trim(),
           versions: [],
-          voice: { kind: 'none' },
-          pause: null,
-          repeats: null,
+          voice: extra?.voice ?? { kind: 'none' },
+          pause: extra?.pause ?? null,
+          repeats: extra?.repeats ?? null,
           order: siblings.length,
           createdAt: now,
           updatedAt: now,
@@ -144,6 +152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       saveStatement: async (previous, patch) => {
         if (!snapshot) throw new Error('IntentJot is still opening.')
+        if (patch.text != null && isBlankWording(patch.text)) throw new Error('Write the statement before saving.')
         const next = editStatement(previous, patch, Date.now())
         if (next.voice.kind === 'recording' && !allows(snapshot.settings.pro, 'recordVoice')) {
           const kept = previous.voice.kind === 'recording' && previous.voice.blobId === next.voice.blobId
@@ -191,7 +200,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const madeStatements: Statement[] = []
         for (const row of rows) {
           const text = row.text.trim()
-          if (!text) continue
+          if (isBlankWording(text)) continue
           let area = row.areaId ? areas.find((item) => item.id === row.areaId) : undefined
           if (!area && row.newArea) {
             const key = row.newArea.trim().toLowerCase()

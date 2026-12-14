@@ -5,6 +5,8 @@ import { statementsToCsv } from './csv'
 import {
   activeRepeats,
   buildTimeline,
+  isBlankWording,
+  statementCardText,
   cacheKey,
   editStatement,
   effectivePause,
@@ -45,6 +47,14 @@ function statement(patch: Partial<Statement> = {}): Statement {
 }
 
 describe('intention practice', () => {
+  it('treats a bare intention opening as empty', () => {
+    expect(isBlankWording('')).toBe(true)
+    expect(isBlankWording('  It is my intention to  ')).toBe(true)
+    expect(isBlankWording('It is my intention to notice one good thing')).toBe(false)
+    expect(statementCardText('It is my intention to')).toBe('(empty, tap to write)')
+    expect(statementCardText('It is my intention to rest')).toBe('It is my intention to rest')
+  })
+
   it('keeps a dated wording history when the text changes', () => {
     const next = editStatement(statement(), { text: `${INTENT_PREFIX}walk` }, 50)
     expect(next.text).toBe(`${INTENT_PREFIX}walk`)

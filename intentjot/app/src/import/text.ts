@@ -151,7 +151,7 @@ export function buildDrafts(blocks: RawBlock[], areas: AreaChoice[], defaultArea
       continue
     }
     const source = block.text.trim()
-    if (source.length < MIN_STATEMENT_CHARS) continue
+    if (source.length < MIN_STATEMENT_CHARS || source.toLowerCase() === 'it is my intention to') continue
     const rewritten = rewrite ? intentionRewrite(source) : null
     const text = rewritten ?? source
     const key = statementKey(text)
