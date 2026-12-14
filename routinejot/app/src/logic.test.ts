@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest'
+import { parseBackup, exportBackup } from './backup'
+import { snapshotToCsv } from './csv'
+import { routinesToIcs } from './ics'
+import {
+  addDays,
+  assertRoutineSave,
+  chainCue,
+  consistency,
+  consistencyLabel,
+  identitySentence,
+  localDate,
+  missCopy,
+  missState,
+  moveTaskToDate,
+  nextRank,
+  plannedDates,
+  priorityCode,
+  sortTasks,
+  weekStart,
+} from './logic'
+import { canAddRoutine, canTrackHabit, FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from './tiers'
+import { DEFAULT_SETTINGS, type Completion, type Routine, type Snapshot, type Task } from './types'
+
+const created = Date.parse('2026-01-01T12:00:00')
+
+function routine(days: number[] = [0, 1, 2, 3, 4, 5, 6], when = created): Routine {
+  return {
+    id: 'morning',
+    name: 'Morning',
+    time: '07:00',
+    cue: 'After I get up',
+    days,
+    pillarId: 'health',
+    goalId: 'walk',
+    steps: [
+      { id: 'bed', label: 'Make the bed', minutes: 2, twoMinute: 'Straighten the blanket.', cue: '', tracked: true },
+      { id: 'quiet', label: 'A quiet minute', minutes: 2, twoMinute: 'Three breaths.', cue: 'After I make the bed, I will sit', tracked: true },
+    ],
+    order: 0,
+    createdAt: when,
+    updatedAt: when,
+  }
+}
+
+function done(dates: string[], stepId = 'bed'): Completion[] {
+  return dates.map((date) => ({
+    id: `${date}|morning|${stepId}`,
+    date,
+    routineId: 'morning',
+    stepId,
+    done: true,
+    at: 1,
+  }))
+}
+
+function task(partial: Partial<Task> & Pick<Task, 'id' | 'title' | 'priority' | 'rank'>): Task {
+  return {
+    status: 'open',
+    date: '2026-12-14',
+    pillarId: null,
+    goalId: null,
+    delegate: '',
+    forwardedFrom: null,
+    createdAt: 1,
+    updatedAt: 1,
+    ...partial,
+  }
+}
+
+describe('priorities and forwarding', () => {
+  it('numbers tasks A1, A2, B1 inside a day', () => {
+    const tasks = [
+      task({ id: '1', title: 'Call', priority: 'A', rank: 1 }),
+      task({ id: '2', title: 'File', priority: 'A', rank: 2 }),
+      task({ id: '3', title: 'Water', priority: 'B', rank: 1 }),
+    ]
+    expect(sortTasks(tasks).map((item) => priorityCode(item.priority, item.rank))).toEqual(['A1', 'A2', 'B1'])
+    expect(nextRank(tasks, '2026-12-14', 'A')).toBe(3)
+    expect(nextRank(tasks, '2026-12-15', 'A')).toBe(1)
+  })
+
+  it('moves a task onto the chosen day and remembers where it came from', () => {
+    const tasks = [
+      task({ id: '1', title: 'Call', priority: 'A', rank: 1 }),
+      task({ id: '2', title: 'File', priority: 'A', rank: 2 }),
+      task({ id: '3', title: 'Already', priority: 'A', rank: 1, date: '2026-12-15' }),
+    ]
+    const moved = moveTaskToDate(tasks, '1', '2026-12-15', 50)
+    const call = moved.find((item) => item.id === '1')
+    expect(call?.date).toBe('2026-12-15')
+    expect(call?.forwardedFrom).toBe('2026-12-14')
+    expect(call?.status).toBe('open')
+    expect(moved.filter((item) => item.date === '2026-12-14').map((item) => item.title)).toEqual(['File'])
+    expect(priorityCode(call!.priority, call!.rank)).toBe('A2')
+    expect(moved.find((item) => item.id === '2')?.rank).toBe(1)
+  })
+})
+
+describe('consistency', () => {
+  it('counts done days in the last 30 without resetting to zero after one miss', () => {
+    const today = '2026-02-01'
+    const planned = plannedDates([0, 1, 2, 3, 4, 5, 6], addDays(today, -29), today, '2026-01-01')
+    expect(planned).toHaveLength(30)
+    const hit = planned.filter((_, index) => index % 30 < 22)
+    expect(hit).toHaveLength(22)
+    const stat = consistency(routine(), 'bed', done(hit), today)
+    expect(stat).toEqual({ done: 22, planned: 30, daily: true })
+    expect(consistencyLabel(stat)).toBe('Done 22 of the last 30 days')
+  })
+
+  it('uses a gentle never-miss-twice signal', () => {
+    const item = routine()
+    const today = '2026-02-01'
+    expect(missState(item, 'bed', [], today)).toBe('twice')
+    expect(missCopy('twice')).toMatch(/Two planned days/)
+    const yesterday = addDays(today, -1)
+    const before = addDays(today, -2)
+    expect(missState(item, 'bed', done([before]), today)).toBe('once')
+    expect(missCopy('once')).toMatch(/Today still counts/)
+    expect(missState(item, 'bed', done([yesterday, today]), today)).toBe('clear')
+    expect(missState(item, 'bed', done([today]), today)).toBe('recovered')
+    expect(missCopy('recovered')).toMatch(/came back/)
+  })
+
+  it('does not count days before the routine existed', () => {
+    const when = Date.parse('2026-12-14T09:00:00')
+    const today = localDate(when)
+    const stat = consistency(routine([0, 1, 2, 3, 4, 5, 6], when), 'bed', [], today)
+    expect(stat.planned).toBe(1)
+    expect(consistencyLabel(stat)).toBe('Done 0 of the last 1 days')
+  })
+
+  it('phrases partial weeks as planned days', () => {
+    const item = routine([1, 3, 5], Date.parse('2026-11-01T09:00:00'))
+    const stat = consistency(item, 'bed', [], '2026-12-14')
+    expect(stat.daily).toBe(false)
+    expect(stat.planned).toBeGreaterThan(0)
+    expect(consistencyLabel(stat)).toMatch(/days it was planned/)
+  })
+})
+
+describe('plan helpers', () => {
+  it('starts the week on Monday', () => {
+    expect(weekStart('2026-12-14')).toBe('2026-12-14')
+    expect(weekStart('2026-12-13')).toBe('2026-12-07')
+    expect(weekStart('2026-12-20')).toBe('2026-12-14')
+  })
+
+  it('builds a stacking cue and an identity sentence', () => {
+    expect(chainCue('make the bed', 'sit for a quiet minute')).toBe('After I make the bed, I will sit for a quiet minute')
+    expect(identitySentence('I am the kind of person who makes the bed')).toBe('I am the kind of person who makes the bed')
+    expect(identitySentence('makes the bed')).toBe('I am the kind of person who makes the bed')
+  })
+})
+
+describe('free limits', () => {
+  it('keeps the caps in one place', () => {
+    expect(FREE_ROUTINE_LIMIT).toBe(3)
+    expect(FREE_HABIT_LIMIT).toBe(5)
+    expect(canAddRoutine(false, 2)).toBe(true)
+    expect(canAddRoutine(false, 3)).toBe(false)
+    expect(canAddRoutine(true, 9)).toBe(true)
+    expect(canTrackHabit(false, 4)).toBe(true)
+    expect(canTrackHabit(false, 5)).toBe(false)
+  })
+
+  it('rejects a fourth routine and a sixth tracked habit on free', () => {
+    const existing = [routine(), routine(), routine()]
+    expect(() => assertRoutineSave(false, existing, routine(), true)).toThrow(/3 routines/)
+    const crowded = routine()
+    crowded.steps = Array.from({ length: 6 }, (_, index) => ({
+      id: `s${index}`,
+      label: `Step ${index}`,
+      minutes: null,
+      twoMinute: '',
+      cue: '',
+      tracked: true,
+    }))
+    expect(() => assertRoutineSave(false, [], crowded, true)).toThrow(/5 tracked habits/)
+    expect(() => assertRoutineSave(true, existing, crowded, true)).not.toThrow()
+  })
+})
+
+describe('export', () => {
+  const snapshot: Snapshot = {
+    pillars: [{ id: 'health', name: 'Health', value: 'Care for the body', order: 0, createdAt: 1 }],
+    goals: [{ id: 'walk', pillarId: 'health', text: 'Walk most days', targetDate: '2026-12-31', order: 0, createdAt: 1 }],
+    identities: [],
+    routines: [routine()],
+    tasks: [task({ id: '1', title: 'Call the "shop"', priority: 'A', rank: 1 })],
+    notes: [{ date: '2026-12-14', text: 'Market', updatedAt: 1 }],
+    completions: done(['2026-12-14']),
+    weeks: [],
+    settings: { ...DEFAULT_SETTINGS, onboarded: true },
+  }
+
+  it('writes a csv with tasks, routines, and completions', () => {
+    const csv = snapshotToCsv(snapshot)
+    expect(csv).toContain('Call the ""shop""')
+    expect(csv).toContain('Make the bed')
+    expect(csv).toContain('Health')
+    expect(csv.split('\r\n').some((line) => line.startsWith('completion,'))).toBe(true)
+  })
+
+  it('round-trips a json backup and rejects anything else', () => {
+    const raw = exportBackup(snapshot, '2026-12-14T00:00:00.000Z')
+    const parsed = parseBackup(raw)
+    expect(parsed.tasks[0]?.title).toBe('Call the "shop"')
+    expect(parsed.routines[0]?.steps).toHaveLength(2)
+    expect(parsed.settings.onboarded).toBe(true)
+    expect(() => parseBackup('{"hello":1}')).toThrow(/not a RoutineJot backup/)
+    expect(() => parseBackup('not json')).toThrow(/not a RoutineJot backup/)
+  })
+
+  it('builds a recurring calendar event with an alarm', () => {
+    const ics = routinesToIcs([routine()], new Date(2026, 11, 14, 12, 0, 0))
+    expect(ics).toContain('BEGIN:VEVENT')
+    expect(ics).toContain('SUMMARY:Morning')
+    expect(ics).toContain('RRULE:FREQ=DAILY')
+    expect(ics).toContain('BEGIN:VALARM')
+    expect(ics).toContain('TRIGGER:-PT0M')
+    expect(ics).toContain('DTSTART:20261215T070000')
+  })
+})

@@ -1,0 +1,205 @@
+import { useState } from 'react'
+import { useNav } from '../App'
+import { parseBackup, backupFilename, exportBackup, pickSnapshot } from '../backup'
+import { csvFilename, snapshotToCsv } from '../csv'
+import { localDate } from '../logic'
+import { icsFilename, routinesToIcs } from '../ics'
+import { InstallCard } from '../install'
+import { deliverFile } from '../share'
+import { useStore } from '../store'
+import { applyTheme } from '../theme'
+import { allows, PRO_FLAGS } from '../tiers'
+import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
+import { Button, message, ProNote } from '../ui'
+
+export function MoreScreen() {
+  const store = useStore()
+  const nav = useNav()
+  const { settings, updateSettings, storageLabel, refreshStorage } = store
+  const [note, setNote] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [wipeArmed, setWipeArmed] = useState(false)
+  const [wipeText, setWipeText] = useState('')
+  const calendar = allows(settings.pro, 'calendarExport')
+  const themes = allows(settings.pro, 'themes')
+
+  async function run(work: () => Promise<void>) {
+    setError(null)
+    try {
+      await work()
+    } catch (caught) {
+      setError(message(caught))
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-xl gap-4">
+      <h1 className="text-3xl font-semibold tracking-tight">More</h1>
+      <section className="page grid gap-3 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Pro</h2>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.pro}
+            data-testid="pro-toggle"
+            className={settings.pro ? 'min-h-12 rounded-full bg-accent px-4 font-semibold text-ink' : 'min-h-12 rounded-full border border-line px-4 font-semibold'}
+            onClick={() => void updateSettings({ pro: !settings.pro })}
+          >
+            {settings.pro ? 'On for this test' : 'Off'}
+          </button>
+        </div>
+        <p className="leading-relaxed text-mist">Nothing is charged. This switch is the sandbox unlock. Payments are not part of this test.</p>
+        <ul className="grid gap-2 text-sm leading-relaxed">
+          {Object.values(PRO_FLAGS).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <p className="text-sm leading-relaxed text-mist">
+          Free includes every pillar, unlimited daily tasks and notes, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, and CSV export.
+        </p>
+      </section>
+      <section className="page grid gap-3 p-4">
+        <h2 className="text-xl font-semibold">Appearance</h2>
+        {themes ? (
+          <Button
+            data-testid="theme-toggle"
+            variant="secondary"
+            onClick={() => {
+              const theme = settings.theme === 'dark' ? 'light' : 'dark'
+              applyTheme(theme)
+              void updateSettings({ theme })
+            }}
+          >
+            {settings.theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
+          </Button>
+        ) : (
+          <>
+            <p className="text-sm leading-relaxed text-mist">The page is using the paper theme.</p>
+            <ProNote>Light and dark themes are part of Pro.</ProNote>
+          </>
+        )}
+      </section>
+      <section className="page grid gap-3 p-4">
+        <h2 className="text-xl font-semibold">Reminders</h2>
+        <p className="text-sm leading-relaxed text-mist">
+          A website cannot reliably ring while it is closed, especially on iPhone. Open RoutineJot and the day shows what is due. A calendar file is the dependable reminder: your calendar app sends it. That alarm only works if the calendar honors it.
+        </p>
+        {calendar ? (
+          <Button
+            data-testid="export-ics"
+            variant="secondary"
+            onClick={() => {
+              void run(async () => {
+                const ics = routinesToIcs(store.routines)
+                const result = await deliverFile(icsFilename(localDate()), new Blob([ics], { type: 'text/calendar' }))
+                if (result !== 'canceled') setNote('Calendar file downloaded. Add it in your calendar app. Routines without a clock time are left out.')
+              })
+            }}
+          >
+            Download routine calendar
+          </Button>
+        ) : (
+          <ProNote>The calendar file is part of Pro.</ProNote>
+        )}
+      </section>
+      <section className="page grid gap-3 p-4">
+        <h2 className="text-xl font-semibold">Your data</h2>
+        <p className="text-sm leading-relaxed text-mist">CSV is tasks, routines, steps, and completions. The backup is JSON you can restore on this device.</p>
+        <Button
+          data-testid="export-csv"
+          variant="secondary"
+          onClick={() => {
+            void run(async () => {
+              const result = await deliverFile(csvFilename(localDate()), new Blob([snapshotToCsv(pickSnapshot(store))], { type: 'text/csv;charset=utf-8' }))
+              if (result !== 'canceled') setNote('CSV saved.')
+            })
+          }}
+        >
+          Export CSV
+        </Button>
+        <Button
+          data-testid="export-backup"
+          variant="secondary"
+          onClick={() => {
+            void run(async () => {
+              const result = await deliverFile(
+                backupFilename(localDate()),
+                new Blob([exportBackup(pickSnapshot(store))], { type: 'application/json' }),
+              )
+              if (result !== 'canceled') setNote('Backup saved.')
+            })
+          }}
+        >
+          Download backup
+        </Button>
+        <label className="grid gap-2">
+          <span className="text-sm font-semibold text-mist">Restore a backup</span>
+          <input
+            data-testid="restore-file"
+            className="field"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (!file) return
+              void run(async () => {
+                const snapshot = parseBackup(await file.text())
+                await store.restoreBackup(snapshot)
+                setNote('Backup restored on this device.')
+              })
+            }}
+          />
+        </label>
+        <p data-testid="storage-used" className="text-sm text-mist">
+          Storage used on this device: {storageLabel ?? 'unavailable'}
+        </p>
+        <Button variant="quiet" onClick={() => void refreshStorage()}>
+          Refresh storage
+        </Button>
+        {wipeArmed ? (
+          <div className="grid gap-2">
+            <p className="text-sm leading-relaxed">Type delete to erase routines, tasks, and notes on this device. This starts the setup again.</p>
+            <input data-testid="wipe-text" className="field" value={wipeText} onChange={(event) => setWipeText(event.target.value)} />
+            <Button
+              data-testid="wipe-confirm"
+              variant="danger"
+              disabled={wipeText.trim().toLowerCase() !== 'delete'}
+              onClick={() => {
+                void store
+                  .wipe()
+                  .then(() => {
+                    setWipeArmed(false)
+                    setWipeText('')
+                    setNote('Everything in RoutineJot was deleted on this device.')
+                  })
+                  .catch((caught: unknown) => setError(message(caught)))
+              }}
+            >
+              Delete all data
+            </Button>
+          </div>
+        ) : (
+          <Button data-testid="wipe" variant="danger" onClick={() => setWipeArmed(true)}>
+            Delete all data
+          </Button>
+        )}
+      </section>
+      <InstallCard />
+      <Button data-testid="open-about" variant="secondary" onClick={nav.openAbout}>
+        About
+      </Button>
+      {note ? (
+        <p role="status" className="text-mist">
+          {note}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-bad">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
