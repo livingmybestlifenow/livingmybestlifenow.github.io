@@ -34,6 +34,7 @@ function statement(patch: Partial<Statement> = {}): Statement {
     versions: [],
     voice: { kind: 'builtin' },
     pause: null,
+    repeats: null,
     order: 0,
     createdAt: 1,
     updatedAt: 1,

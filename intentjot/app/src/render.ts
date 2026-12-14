@@ -1,6 +1,7 @@
 import { musicGainAt, type GainOptions, type TimelineSegment } from './logic'
 import { buildTimeline, type TimelineItem } from './logic'
 import { normalizePeak } from './audio'
+import { crossfadeLoop } from './music'
 import { wavBlob } from './wav'
 
 export type RenderedMix = {
@@ -40,8 +41,9 @@ export async function renderMix(input: {
     source.start(segment.start)
   })
   if (input.music && input.music.length) {
-    const musicBuffer = context.createBuffer(1, input.music.length, input.sampleRate)
-    musicBuffer.getChannelData(0).set(input.music)
+    const looped = crossfadeLoop(input.music, Math.floor(input.sampleRate * 0.06))
+    const musicBuffer = context.createBuffer(1, looped.length, input.sampleRate)
+    musicBuffer.getChannelData(0).set(looped)
     const source = context.createBufferSource()
     source.buffer = musicBuffer
     source.loop = true

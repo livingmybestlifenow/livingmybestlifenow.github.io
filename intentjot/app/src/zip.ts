@@ -87,14 +87,17 @@ export function zipStore(entries: ZipEntry[]): Uint8Array {
   return out
 }
 
-export function unzipStore(bytes: Uint8Array): ZipEntry[] {
+export type ZipSlice = { name: string; method: number; data: Uint8Array }
+
+/** Local-file headers only. Method 0 is stored bytes. Method 8 is still compressed. */
+export function readZipSlices(bytes: Uint8Array): ZipSlice[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const entries: ZipEntry[] = []
+  const entries: ZipSlice[] = []
   let offset = 0
   while (offset + 30 <= bytes.length) {
     const signature = view.getUint32(offset, true)
     if (signature === 0x02014b50 || signature === 0x06054b50) break
-    if (signature !== 0x04034b50) throw new Error('This file is not an IntentJot backup.')
+    if (signature !== 0x04034b50) throw new Error('This file could not be read. Save it as .docx or paste the text.')
     const flags = view.getUint16(offset + 6, true)
     const method = view.getUint16(offset + 8, true)
     const compressed = view.getUint32(offset + 18, true)
@@ -103,12 +106,30 @@ export function unzipStore(bytes: Uint8Array): ZipEntry[] {
     const nameStart = offset + 30
     const name = new TextDecoder().decode(bytes.subarray(nameStart, nameStart + nameLength))
     const dataStart = nameStart + nameLength + extraLength
-    if (method !== 0) throw new Error('This backup uses compression IntentJot cannot read. Export a new backup from IntentJot.')
-    if (flags & 0x08) throw new Error('This backup is missing sizes IntentJot needs.')
+    if (dataStart + compressed > bytes.length) throw new Error('This file is missing part of its contents. Save it again or paste the text.')
+    if (method !== 0 && method !== 8) throw new Error('This file uses a compression IntentJot cannot read. Save it as .docx or paste the text.')
+    if (flags & 0x08) throw new Error('This file is missing sizes IntentJot needs. Save it again as .docx or paste the text.')
     const data = bytes.subarray(dataStart, dataStart + compressed)
-    if (!name.endsWith('/')) entries.push({ name, data: new Uint8Array(data) })
+    if (!name.endsWith('/')) entries.push({ name, method, data: new Uint8Array(data) })
     offset = dataStart + compressed
   }
-  if (!entries.length) throw new Error('This backup is empty.')
+  if (!entries.length) throw new Error('This file had no readable text.')
   return entries
+}
+
+export function unzipStore(bytes: Uint8Array): ZipEntry[] {
+  let slices: ZipSlice[]
+  try {
+    slices = readZipSlices(bytes)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    if (message.includes('compression')) throw new Error('This backup uses compression IntentJot cannot read. Export a new backup from IntentJot.')
+    if (message.includes('sizes')) throw new Error('This backup is missing sizes IntentJot needs.')
+    if (message.includes('missing part')) throw new Error('This file is not an IntentJot backup.')
+    throw new Error('This file is not an IntentJot backup.')
+  }
+  if (slices.some((slice) => slice.method !== 0)) {
+    throw new Error('This backup uses compression IntentJot cannot read. Export a new backup from IntentJot.')
+  }
+  return slices.map((slice) => ({ name: slice.name, data: slice.data }))
 }

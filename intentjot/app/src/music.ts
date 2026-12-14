@@ -54,6 +54,19 @@ export function renderPad(id: PadId, sampleRate: number, seconds = PAD_SECONDS):
   return out
 }
 
+/** Overlap the end of a loop onto its start so the join does not click. */
+export function crossfadeLoop(samples: Float32Array, fadeSamples: number): Float32Array {
+  const fade = Math.min(Math.max(0, Math.floor(fadeSamples)), Math.floor(samples.length / 3))
+  if (fade < 8) return samples
+  const outLength = samples.length - fade
+  const out = samples.slice(0, outLength)
+  for (let index = 0; index < fade; index += 1) {
+    const mix = index / fade
+    out[index] = samples[index] * mix + samples[outLength + index] * (1 - mix)
+  }
+  return out
+}
+
 function noiseTable(): Float32Array {
   const table = new Float32Array(2205)
   let seed = 99

@@ -27,6 +27,22 @@ Pricing copy, marked coming soon: about $2.99/mo, $24.99/yr, or a lifetime optio
 
 CSV export and the backup zip stay available either way. Those are your data, not the session mix.
 
+## Import from a document
+
+On Words or More, choose **Import from document**. Parsing happens on this device. Nothing is uploaded.
+
+Supported: `.docx` (Word, or Google Docs downloaded as Word), `.odt`, `.rtf`, `.txt`, `.md`, and text you paste. Lines shorter than 8 characters are skipped. Headings that match a life area, or a short line ending in a colon, group the lines that follow. Other lines use the area you pick. You see every line, and any “I am / I will / I have” rewrite, before it is saved.
+
+Not supported: old Word `.doc` and PDF. Save as `.docx` or paste. Files over 5 MB are refused.
+
+Free still stops at 3 statements in an area. Extra lines stay visible and are marked; Pro removes the cap. A rewritten line keeps the original wording in that statement’s history.
+
+## Repeats
+
+Saying each statement more than once is part of the mixed file, and the pause still follows every time. A single statement can override that count.
+
+Playing the whole session 2, 3, or 5 times, or until you stop, replays the same file. Those extra passes are not copied into a download. Music loops with a short crossfade, and you can play the music alone.
+
 ## Install
 
 Open `/intentjot/` in Chrome or Edge, then install the app. On iPhone, open it in Safari and use Share → Add to Home Screen. After the first load it works offline. Voice models are downloaded only when you ask, and then they stay on the device.

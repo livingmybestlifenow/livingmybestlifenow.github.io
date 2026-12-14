@@ -32,7 +32,8 @@ type StoreValue = Snapshot & {
   removeArea: (id: string) => Promise<void>
   moveArea: (id: string, direction: -1 | 1) => Promise<void>
   createStatement: (areaId: string) => Promise<Statement>
-  saveStatement: (previous: Statement, patch: { text?: string; voice?: StatementVoice; pause?: PauseChoice | null }) => Promise<Statement>
+  saveStatement: (previous: Statement, patch: { text?: string; voice?: StatementVoice; pause?: PauseChoice | null; repeats?: number | null }) => Promise<Statement>
+  importRows: (rows: { areaId: string | null; newArea: string | null; text: string; source: string }[]) => Promise<number>
   removeStatement: (id: string) => Promise<void>
   moveStatement: (id: string, direction: -1 | 1) => Promise<void>
   saveAction: (text: string) => Promise<void>
@@ -132,6 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           versions: [],
           voice: { kind: 'none' },
           pause: null,
+          repeats: null,
           order: siblings.length,
           createdAt: now,
           updatedAt: now,
@@ -178,6 +180,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await putStatements(moved)
         const statements = snapshot.statements.map((item) => moved.find((row) => row.id === item.id) ?? item)
         setSnapshot({ ...snapshot, statements })
+      },
+      importRows: async (rows) => {
+        if (!snapshot) throw new Error('IntentJot is still opening.')
+        let areas = snapshot.areas.slice()
+        let statements = snapshot.statements.slice()
+        const now = Date.now()
+        const areaByName = new Map(areas.map((area) => [area.name.trim().toLowerCase(), area]))
+        const madeAreas: Area[] = []
+        const madeStatements: Statement[] = []
+        for (const row of rows) {
+          const text = row.text.trim()
+          if (!text) continue
+          let area = row.areaId ? areas.find((item) => item.id === row.areaId) : undefined
+          if (!area && row.newArea) {
+            const key = row.newArea.trim().toLowerCase()
+            area = areaByName.get(key)
+            if (!area) {
+              area = { id: crypto.randomUUID(), name: row.newArea.trim(), order: areas.length, createdAt: now }
+              areas = [...areas, area]
+              areaByName.set(key, area)
+              madeAreas.push(area)
+            }
+          }
+          if (!area) continue
+          const count = statements.filter((item) => item.areaId === area.id).length
+          if (!canAddStatement(snapshot.settings.pro, count)) continue
+          const source = row.source.trim()
+          const statement: Statement = {
+            id: crypto.randomUUID(),
+            areaId: area.id,
+            text,
+            versions: source && source !== text ? [{ text: source, at: now }] : [],
+            voice: { kind: 'none' },
+            pause: null,
+            repeats: null,
+            order: count,
+            createdAt: now,
+            updatedAt: now,
+          }
+          statements = [...statements, statement]
+          madeStatements.push(statement)
+        }
+        if (madeAreas.length) await putAreas(madeAreas)
+        if (madeStatements.length) await putStatements(madeStatements)
+        setSnapshot({ ...snapshot, areas, statements })
+        return madeStatements.length
       },
       saveAction: async (text) => {
         if (!snapshot) return

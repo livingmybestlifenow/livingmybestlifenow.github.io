@@ -57,6 +57,16 @@ export function activeRepeats(repeats: number): number {
   return Math.min(5, Math.max(1, count))
 }
 
+export function utteranceRepeats(statement: Statement, settings: Settings): number {
+  return activeRepeats(statement.repeats == null ? settings.repeats : statement.repeats)
+}
+
+export function cleanPlayRounds(value: unknown): number {
+  const number = Number(value)
+  if (number === 0 || number === 1 || number === 2 || number === 3 || number === 5) return number
+  return 1
+}
+
 export function streakCount(dates: string[], today = localDate()): number {
   const have = new Set(dates)
   let cursor = have.has(today) ? today : previousDate(today)
@@ -89,7 +99,7 @@ function nextDate(iso: string): string {
 
 export function editStatement(
   previous: Statement,
-  patch: { text?: string; voice?: Statement['voice']; pause?: PauseChoice | null },
+  patch: { text?: string; voice?: Statement['voice']; pause?: PauseChoice | null; repeats?: number | null },
   now: number,
 ): Statement {
   let next: Statement = { ...previous, versions: previous.versions.slice() }
@@ -99,6 +109,7 @@ export function editStatement(
   }
   if (patch.voice) next = { ...next, voice: patch.voice, updatedAt: now }
   if (patch.pause !== undefined) next = { ...next, pause: patch.pause, updatedAt: now }
+  if (patch.repeats !== undefined) next = { ...next, repeats: patch.repeats, updatedAt: now }
   return next
 }
 
@@ -209,6 +220,7 @@ export function cleanSettings(value: Partial<Settings> | null | undefined): Sett
     fadeSec: clampNumber(value.fadeSec, 0, 8, 2),
     pause: cleanPause(value.pause),
     repeats: clampNumber(value.repeats, 1, 5, 1),
+    playRounds: cleanPlayRounds(value.playRounds),
     shuffle: value.shuffle === true,
     music:
       value.music?.kind === 'file' && typeof value.music.blobId === 'string'
