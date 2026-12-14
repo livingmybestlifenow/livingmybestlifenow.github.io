@@ -1,5 +1,6 @@
-import { musicGainAt, type GainOptions, type TimelineSegment } from './logic'
+import { musicGainAt, musicTailSeconds, type GainOptions, type TimelineSegment } from './logic'
 import { buildTimeline, type TimelineItem } from './logic'
+import type { MusicEnding } from './types'
 import { normalizePeak } from './audio'
 import { crossfadeLoop } from './music'
 import { wavBlob } from './wav'
@@ -21,9 +22,18 @@ export async function renderMix(input: {
   musicVolume: number
   duck: boolean
   fadeSec: number
+  musicEnding?: MusicEnding
 }): Promise<RenderedMix> {
-  const tail = input.music ? Math.max(input.fadeSec, 1.2) : 0
-  const timeline = buildTimeline(input.items, tail)
+  const looped = input.music && input.music.length ? crossfadeLoop(input.music, Math.floor(input.sampleRate * 0.06)) : null
+  const statementsEnd = input.items.reduce((sum, item) => sum + Math.max(0, item.duration) + Math.max(0, item.pause), 0)
+  const songLength = looped ? looped.length / input.sampleRate : 0
+  const ending = musicTailSeconds({
+    statementsEnd,
+    songLength,
+    ending: input.musicEnding ?? 'fade',
+    fadeSec: input.fadeSec,
+  })
+  const timeline = buildTimeline(input.items, ending.tail)
   if (timeline.total < 0.05) throw new Error('Nothing to play yet.')
   const length = Math.ceil(timeline.total * input.sampleRate)
   const context = new OfflineAudioContext(1, length, input.sampleRate)
@@ -40,8 +50,7 @@ export async function renderMix(input: {
     source.connect(voiceGain)
     source.start(segment.start)
   })
-  if (input.music && input.music.length) {
-    const looped = crossfadeLoop(input.music, Math.floor(input.sampleRate * 0.06))
+  if (looped && looped.length) {
     const musicBuffer = context.createBuffer(1, looped.length, input.sampleRate)
     musicBuffer.getChannelData(0).set(looped)
     const source = context.createBufferSource()
@@ -54,7 +63,7 @@ export async function renderMix(input: {
       duck: input.duck,
       duckLevel: 0.22,
       fadeIn: input.fadeSec,
-      fadeOut: input.fadeSec,
+      fadeOut: ending.endFade,
       attack: 0.12,
       release: 0.45,
     }

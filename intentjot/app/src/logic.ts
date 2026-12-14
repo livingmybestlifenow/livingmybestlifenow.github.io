@@ -1,6 +1,6 @@
 import { isPadId } from './music'
 import { allows } from './tiers'
-import type { Area, ListenDay, PauseChoice, Settings, Statement, StatementVersion } from './types'
+import type { Area, ListenDay, MusicEnding, PauseChoice, Settings, Statement, StatementVersion } from './types'
 import { DEFAULT_SETTINGS, MAX_SESSION_SEC } from './types'
 
 export function localDate(time = Date.now()): string {
@@ -141,6 +141,33 @@ export type TimelineItem = { id: string; text: string; duration: number; pause: 
 
 export type TimelineSegment = { statementId: string; text: string; start: number; voiceEnd: number; end: number }
 
+/** A click-free stop when the song is allowed to reach its own end. */
+export const CLICK_FADE_SEC = 0.15
+
+export function musicTailSeconds(input: {
+  statementsEnd: number
+  songLength: number
+  ending: MusicEnding
+  fadeSec: number
+  maxTotal?: number
+}): { tail: number; total: number; endFade: number } {
+  const maxTotal = input.maxTotal ?? MAX_SESSION_SEC
+  const statementsEnd = Math.max(0, input.statementsEnd)
+  const room = Math.max(0, maxTotal - statementsEnd)
+  const song = Math.max(0, input.songLength)
+  if (input.ending !== 'finish' || song <= 0) {
+    const wanted = song > 0 ? Math.max(input.fadeSec, 1.2) : 0
+    const tail = Math.min(wanted, room)
+    return { tail, total: statementsEnd + tail, endFade: Math.min(Math.max(0, input.fadeSec), tail) }
+  }
+  const into = statementsEnd % song
+  const atBoundary = into < 0.05 || song - into < 0.05
+  const remaining = atBoundary ? 0 : Math.min(song - into, song)
+  let tail = Math.min(remaining, room)
+  if (tail < CLICK_FADE_SEC) tail = Math.min(CLICK_FADE_SEC, room)
+  return { tail, total: statementsEnd + tail, endFade: Math.min(CLICK_FADE_SEC, tail) }
+}
+
 export function buildTimeline(items: TimelineItem[], tail: number): { segments: TimelineSegment[]; total: number } {
   let cursor = 0
   const segments = items.map((item) => {
@@ -218,6 +245,7 @@ export function cleanSettings(value: Partial<Settings> | null | undefined): Sett
     musicVolume: clampUnit(value.musicVolume, 0.35),
     duck: value.duck !== false,
     fadeSec: clampNumber(value.fadeSec, 0, 8, 2),
+    musicEnding: value.musicEnding === 'finish' ? 'finish' : 'fade',
     pause: cleanPause(value.pause),
     repeats: clampNumber(value.repeats, 1, 5, 1),
     playRounds: cleanPlayRounds(value.playRounds),

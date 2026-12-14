@@ -28,6 +28,7 @@ export function ListenScreen() {
   const [askAction, setAskAction] = useState(false)
   const [round, setRound] = useState(1)
   const [musicOnly, setMusicOnly] = useState(false)
+  const [passSeconds, setPassSeconds] = useState<number | null>(null)
   const [actionText, setActionText] = useState('')
   const audio = useRef<HTMLAudioElement | null>(null)
   const marked = useRef(false)
@@ -115,6 +116,7 @@ export function ListenScreen() {
         musicVolume: settings.musicVolume,
         duck: settings.duck,
         fadeSec: settings.fadeSec,
+        musicEnding: settings.musicEnding,
       })
       if (sessionTooLong(mixed.duration)) throw new Error('That session is over 20 minutes. Shorten it and try again.')
       if (mixUrl) URL.revokeObjectURL(mixUrl)
@@ -122,6 +124,7 @@ export function ListenScreen() {
       setMixUrl(url)
       setSamples(mixed.samples)
       setSegments(mixed.segments)
+      setPassSeconds(mixed.duration)
       if (player) {
         player.loop = settings.playRounds === 0
         player.src = url
@@ -348,6 +351,33 @@ export function ListenScreen() {
           </span>
           <input type="range" min={0} max={8} step={1} value={settings.fadeSec} onChange={(event) => void updateSettings({ fadeSec: Number(event.target.value) })} />
         </label>
+        <p className="text-sm font-semibold">When statements finish</p>
+        <div className="grid gap-2">
+          <Button
+            data-testid="music-end-fade"
+            variant={settings.musicEnding === 'fade' ? 'primary' : 'secondary'}
+            onClick={() => void updateSettings({ musicEnding: 'fade' })}
+          >
+            Fade out
+          </Button>
+          <Button
+            data-testid="music-end-finish"
+            variant={settings.musicEnding === 'finish' ? 'primary' : 'secondary'}
+            onClick={() => void updateSettings({ musicEnding: 'finish' })}
+          >
+            Let the song finish
+          </Button>
+        </div>
+        <p className="text-sm leading-relaxed text-mist">
+          {settings.musicEnding === 'finish'
+            ? 'After the last line, the music keeps going until this loop ends, then stops. That extra time is at most one song, and the whole pass stays within 20 minutes. Each replay of the session includes it. The download does too. Playing the session several times does not copy those extra rounds into the file.'
+            : 'Music fades out shortly after the last line. That is the default.'}
+        </p>
+        <p className="text-sm font-semibold" data-testid="session-length">
+          {passSeconds == null
+            ? 'The length of this pass shows here after you play.'
+            : `This pass is ${formatClock(passSeconds)}.`}
+        </p>
       </Panel>
       <Button data-testid="render-session" disabled={busy || chosen.length === 0} onClick={() => void renderSession()}>
         {busy ? 'Mixing…' : 'Play session'}
