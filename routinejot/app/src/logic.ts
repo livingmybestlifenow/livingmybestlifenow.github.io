@@ -407,7 +407,7 @@ export function cleanDays(value: unknown): number[] {
 }
 
 const SCREEN_TABS: ScreenTab[] = ['today', 'routines', 'plan', 'progress', 'more']
-const SCREEN_OVERLAYS: ScreenOverlay[] = ['master', 'identity', 'about', 'routine']
+const SCREEN_OVERLAYS: ScreenOverlay[] = ['master', 'identity', 'about', 'learn', 'routine']
 
 export function cleanPlace(value: unknown, today: string): ScreenPlace {
   const row = value && typeof value === 'object' ? (value as Partial<ScreenPlace>) : {}

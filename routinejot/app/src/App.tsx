@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { ScreenPlace } from './types'
 import { AboutScreen } from './screens/AboutScreen'
+import { LearnScreen } from './screens/LearnScreen'
 import { IdentityScreen } from './screens/IdentityScreen'
 import { MasterScreen } from './screens/MasterScreen'
 import { MoreScreen } from './screens/MoreScreen'
@@ -18,7 +19,7 @@ import { DISCLAIMER } from './types'
 import { Wordmark } from './ui'
 
 type Tab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
-type Overlay = null | { kind: 'master' } | { kind: 'identity' } | { kind: 'about' } | { kind: 'routine'; id: string | null }
+type Overlay = null | { kind: 'master' } | { kind: 'identity' } | { kind: 'about' } | { kind: 'learn' } | { kind: 'routine'; id: string | null }
 
 type NavValue = {
   tab: Tab
@@ -26,6 +27,7 @@ type NavValue = {
   openMaster: () => void
   openIdentity: () => void
   openAbout: () => void
+  openLearn: () => void
   openRoutine: (id: string | null) => void
   back: () => void
 }
@@ -34,6 +36,7 @@ function overlayFrom(place: ScreenPlace): Overlay {
   if (place.overlay === 'master') return { kind: 'master' }
   if (place.overlay === 'identity') return { kind: 'identity' }
   if (place.overlay === 'about') return { kind: 'about' }
+  if (place.overlay === 'learn') return { kind: 'learn' }
   if (place.overlay === 'routine') return { kind: 'routine', id: place.routineId }
   return null
 }
@@ -118,6 +121,10 @@ function ReadyShell() {
       if (place.overlay === 'routine' && place.routineId !== id) forgetRoutineDraft()
       rememberPlace({ ...place, tab: 'routines', overlay: 'routine', routineId: id })
     },
+    openLearn: () => {
+      leaveRoutine()
+      rememberPlace({ ...place, overlay: 'learn', routineId: null })
+    },
     back: () => {
       leaveRoutine()
       rememberPlace({ ...place, overlay: null, routineId: null })
@@ -128,6 +135,7 @@ function ReadyShell() {
   if (overlay?.kind === 'master') body = <MasterScreen />
   else if (overlay?.kind === 'identity') body = <IdentityScreen />
   else if (overlay?.kind === 'about') body = <AboutScreen />
+  else if (overlay?.kind === 'learn') body = <LearnScreen />
   else if (overlay?.kind === 'routine') body = <RoutineEditor routineId={overlay.id} />
   else if (tab === 'today') body = <TodayScreen />
   else if (tab === 'routines') body = <RoutinesScreen />

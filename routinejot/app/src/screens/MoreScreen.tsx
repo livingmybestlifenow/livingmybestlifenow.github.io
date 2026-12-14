@@ -190,6 +190,13 @@ export function MoreScreen() {
         )}
       </section>
       <InstallCard />
+      <section className="page grid gap-3 p-4">
+        <h2 className="text-xl font-semibold">Learn</h2>
+        <p className="text-sm leading-relaxed text-mist">A short page on motivation and holding back. It is stored in the app, for Free and Pro.</p>
+        <Button data-testid="open-learn" variant="secondary" onClick={nav.openLearn}>
+          Gas and brakes
+        </Button>
+      </section>
       <Button data-testid="open-about" variant="secondary" onClick={nav.openAbout}>
         About
       </Button>

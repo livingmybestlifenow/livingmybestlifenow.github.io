@@ -94,6 +94,9 @@ export function TodayScreen() {
         <TaskBoard date={date} />
       </section>
       <DailyNotes date={date} />
+      <button type="button" data-testid="today-learn" className="min-h-12 justify-self-start text-sm font-semibold text-accenttext" onClick={nav.openLearn}>
+        Gas and brakes
+      </button>
     </div>
   )
 }
