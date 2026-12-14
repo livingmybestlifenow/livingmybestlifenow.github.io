@@ -29,6 +29,10 @@ Pro (local flag only):
 - Light and dark themes. Free stays on the paper theme.
 - A calendar file (`.ics`) of routines that have a clock time.
 
+## Installed app
+
+The home-screen icon opens the same page. The service worker takes control without navigating the window during startup. Navigating from inside service-worker activation leaves an installed Android app on the splash screen.
+
 ## Known limits
 
 - **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.

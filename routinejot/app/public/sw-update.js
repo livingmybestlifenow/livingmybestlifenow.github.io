@@ -1,24 +1,8 @@
-/* Claim the page immediately and reload windows that were already open on the live site. */
+/* Take control of open RoutineJot windows when this worker activates.
+   Do not navigate those windows from here. The navigation would wait for
+   the new document, and the new document would wait for activate to finish,
+   so an installed app stays on the splash screen. A window that was already
+   open reloads from sw-client.js when a later worker takes control. */
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      await self.clients.claim()
-      for (const client of clients) {
-        let url
-        try {
-          url = new URL(client.url)
-        } catch {
-          continue
-        }
-        if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') continue
-        if (!url.pathname.startsWith('/routinejot')) continue
-        try {
-          await client.navigate(client.url)
-        } catch {
-          /* the page script reloads on controllerchange */
-        }
-      }
-    })(),
-  )
+  event.waitUntil(self.clients.claim())
 })
