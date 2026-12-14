@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup, exportBackup } from './backup'
-import { boundedNote, PRO_FLAGS } from './tiers'
+import { boundedNote, FREE_NOTE_CHAR_LIMIT, PRO_FLAGS } from './tiers'
 import { snapshotToCsv } from './csv'
 import { routinesToIcs } from './ics'
 import {
@@ -249,6 +249,16 @@ describe('export', () => {
     expect(ics).toContain('TRIGGER:-PT0M')
     expect(ics).toContain('DTSTART:20261215T070000')
   })
+
+  it('exports a long note in csv and json without cutting it', () => {
+    const text = `Line one, "quoted"\n${'n'.repeat(800)}`
+    const withNote: Snapshot = { ...snapshot, notes: [{ date: '2026-12-14', text, updatedAt: 1 }] }
+    const csv = snapshotToCsv(withNote)
+    expect(csv).toContain('n'.repeat(800))
+    expect(csv).toContain('Line one, ""quoted""')
+    const parsed = parseBackup(exportBackup(withNote, '2026-12-14T00:00:00.000Z'))
+    expect(parsed.notes[0]?.text).toBe(text)
+  })
 })
 
 describe('free tier', () => {
@@ -256,13 +266,15 @@ describe('free tier', () => {
     expect(Object.keys(PRO_FLAGS)).not.toContain('calendarExport')
   })
 
-  it('stops a free note at 500 characters and keeps a longer one whole', () => {
+  it('stops a free note at 500 characters and does not cut a longer one', () => {
     const long = 'n'.repeat(800)
+    expect(FREE_NOTE_CHAR_LIMIT).toBe(500)
     expect(boundedNote(false, '', 'x'.repeat(600))).toHaveLength(500)
     expect(boundedNote(false, 'hello', 'hello')).toBe('hello')
-    expect(boundedNote(false, long, `${long} more`)).toBe(long)
+    expect(boundedNote(false, long, `Z${long}`)).toBe(long)
+    expect(boundedNote(false, long, long.slice(0, 620))).toHaveLength(620)
     expect(boundedNote(false, long, 'short')).toBe('short')
-    expect(boundedNote(true, '', 'x'.repeat(600))).toHaveLength(600)
+    expect(boundedNote(true, '', 'x'.repeat(900))).toHaveLength(900)
   })
 })
 

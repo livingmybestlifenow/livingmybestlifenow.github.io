@@ -106,6 +106,9 @@ export function snapshotToCsv(snapshot: Snapshot): string {
       )
     }
   }
+  for (const note of snapshot.notes) {
+    lines.push(row(['note', note.date, note.date, note.text, '', '', '', '', '', '', '', '', '', '', '', '', '', '']))
+  }
   for (const completion of snapshot.completions) {
     const routine = snapshot.routines.find((item) => item.id === completion.routineId)
     const step = routine?.steps.find((item) => item.id === completion.stepId)

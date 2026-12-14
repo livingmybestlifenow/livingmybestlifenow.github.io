@@ -4,7 +4,7 @@ import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
-import { allows, boundedNote, FREE_NOTE_LIMIT } from '../tiers'
+import { allows, boundedNote, FREE_NOTE_CHAR_LIMIT } from '../tiers'
 import type { Routine, RoutineStep } from '../types'
 import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
@@ -221,7 +221,7 @@ function DailyNotes({ date }: { date: string }) {
       document.removeEventListener('visibilitychange', onHide)
     }
   }, [date, store, text])
-  const over = !store.settings.pro && saved.length > FREE_NOTE_LIMIT
+  const near = !store.settings.pro && text.length >= FREE_NOTE_CHAR_LIMIT - 50
 
   return (
     <section className="grid gap-2">
@@ -241,13 +241,13 @@ function DailyNotes({ date }: { date: string }) {
           void store.saveNote(date, text)
         }}
       />
-      {store.settings.pro ? null : (
-        <p className="text-sm leading-relaxed text-mist" data-testid="note-limit">
-          {over
-            ? `This note is already past ${FREE_NOTE_LIMIT} characters, so it stays whole.`
-            : `${text.length} of ${FREE_NOTE_LIMIT}`}
+      {near ? (
+        <p className="text-sm text-faint" data-testid="note-limit">
+          {text.length > FREE_NOTE_CHAR_LIMIT
+            ? `${text.length} characters. Already past ${FREE_NOTE_CHAR_LIMIT}, so it stays. You can shorten it.`
+            : `${text.length} of ${FREE_NOTE_CHAR_LIMIT}`}
         </p>
-      )}
+      ) : null}
     </section>
   )
 }

@@ -4,13 +4,13 @@ export const FREE_ROUTINE_LIMIT = 3
 /** Free tracked-habit cap. A tracked habit is a routine step marked for consistency. Pro removes it. */
 export const FREE_HABIT_LIMIT = 5
 
-/** Free length of one day's note. Pro removes it. A note that is already longer is kept whole. */
-export const FREE_NOTE_LIMIT = 500
+/** Free length of one note. Pro removes it. A note that is already longer is kept whole. */
+export const FREE_NOTE_CHAR_LIMIT = 500
 
 /**
  * What the Pro flag unlocks. One local switch turns all of these on for the sandbox test.
  * Payments are not wired up. Daily tasks, pillars, CSV export, and the calendar file stay free.
- * Notes stay on Free, with FREE_NOTE_LIMIT.
+ * Notes stay on Free, with FREE_NOTE_CHAR_LIMIT.
  */
 export const PRO_FLAGS = {
   unlimitedRoutines: 'Unlimited routines',
@@ -44,8 +44,9 @@ export function habitLimitMessage(): string {
   return `Free includes ${FREE_HABIT_LIMIT} tracked habits. Pro removes the cap. Nothing is charged in this test.`
 }
 
-/** Keep a note that is already over the Free cap. Only extra new characters are left off. */
+/** Block additions past the Free cap. A note that is already longer is not shortened. */
 export function boundedNote(pro: boolean, previous: string, next: string): string {
-  if (allows(pro, 'unlimitedNotes') || next.length <= previous.length || next.length <= FREE_NOTE_LIMIT) return next
-  return next.slice(0, Math.max(FREE_NOTE_LIMIT, previous.length))
+  if (allows(pro, 'unlimitedNotes') || next.length <= FREE_NOTE_CHAR_LIMIT || next.length <= previous.length) return next
+  if (previous.length > FREE_NOTE_CHAR_LIMIT) return previous
+  return next.slice(0, FREE_NOTE_CHAR_LIMIT)
 }
