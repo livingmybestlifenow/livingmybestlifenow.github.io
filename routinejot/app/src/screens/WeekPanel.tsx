@@ -4,6 +4,7 @@ import { addDays, byOrder, focusFor, localDate, priorityCode, reviewFor, tasksIn
 import { useStore } from '../store'
 import { allows } from '../tiers'
 import { REVIEW_PROMPTS } from '../types'
+import { PrintButton } from '../PrintControls'
 import { message, ProNote } from '../ui'
 
 export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
@@ -29,6 +30,7 @@ export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
           →
         </button>
       </div>
+      <PrintButton kind="week" label="Print this week" testId="print-week" request={{ kind: 'week', weekStart: start }} />
       {!unlocked ? (
         <ProNote>
           {part === 'plan'

@@ -1,0 +1,119 @@
+/* US Letter printouts. The on-screen app stays as it is. */
+
+@media screen {
+  .print-root {
+    display: none !important;
+  }
+}
+
+@page {
+  size: letter portrait;
+  margin: 0.6in 0.65in 0.55in;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #1c1c1c !important;
+  }
+
+  .screen-ui {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block !important;
+    position: static;
+    width: 100%;
+    background: #fff;
+    color: #1c1c1c;
+    font-family: Georgia, 'Iowan Old Style', Palatino, 'Palatino Linotype', serif;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .print-root,
+  .print-root * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .print-sheet {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-sheet thead {
+    display: table-header-group;
+  }
+
+  .print-sheet td {
+    padding: 0;
+    vertical-align: top;
+  }
+
+  .print-kicker {
+    margin: 0;
+    font-size: 9pt;
+    color: #3a342c !important;
+  }
+
+  .print-root h1 {
+    margin: 0 0 10pt;
+    font-size: 18pt;
+    line-height: 1.2;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-root h2 {
+    margin: 0 0 4pt;
+    font-size: 13pt;
+    line-height: 1.25;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-root p {
+    margin: 0 0 4pt;
+  }
+
+  .print-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-card {
+    margin: 0 0 10pt;
+    border: 1px solid #b9b1a6;
+    border-radius: 0;
+    padding: 8pt 10pt;
+  }
+
+  .print-muted {
+    color: #3a342c !important;
+    font-size: 10pt;
+  }
+
+  .print-notes {
+    white-space: pre-wrap;
+    margin: 0;
+  }
+
+  .print-day + .print-day {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .print-foot {
+    margin-top: 12pt;
+    font-size: 9pt;
+    color: #3a342c !important;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
