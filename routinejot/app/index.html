@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'self'; form-action 'none'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="RoutineJot is a paper-style day planner for routines, habits, and tasks. Everything stays on this device."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="RoutineJot" />
+    <link rel="icon" href="/routinejot/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/routinejot/icons/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/routinejot/manifest.webmanifest" />
+    <title>RoutineJot</title>
+    <script src="/routinejot/theme-init.js"></script>
+    <script src="/routinejot/install-prompt.js"></script>
+    <script src="/routinejot/sw-client.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p>RoutineJot needs JavaScript. Your plan stays on this device — nothing is sent to a server.</p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

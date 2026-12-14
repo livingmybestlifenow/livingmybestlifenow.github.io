@@ -1,0 +1,40 @@
+{
+  "name": "RoutineJot",
+  "short_name": "RoutineJot",
+  "description": "A paper-style day planner for routines, habits, and tasks. Data stays on this device.",
+  "start_url": "/routinejot/",
+  "scope": "/routinejot/",
+  "id": "/routinejot/",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#f4efe6",
+  "lang": "en",
+  "orientation": "any",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    {
+      "src": "/routinejot/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/routinejot/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/routinejot/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/routinejot/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
