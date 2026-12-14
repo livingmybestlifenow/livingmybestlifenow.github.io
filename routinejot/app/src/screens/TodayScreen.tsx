@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
 import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../format'
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
+import { holdAudio, playTimerChime, releaseAudio } from '../sounds'
 import { allows, boundedNote, FREE_NOTE_CHAR_LIMIT } from '../tiers'
+import { useDueChime } from '../useDueChime'
 import type { Routine, RoutineStep } from '../types'
 import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
@@ -27,6 +29,7 @@ export function TodayScreen() {
         return routineTiming(routine.time, now) === 'due' && progress.total > 0 && progress.done < progress.total
       })
     : []
+  useDueChime(due.map((routine) => routine.id))
   const line = identityForToday(store.identities, routines, date)
 
   return (
@@ -64,7 +67,7 @@ export function TodayScreen() {
       )}
       {due.length ? (
         <p className="rounded-2xl bg-panel2 px-4 py-3 text-sm leading-relaxed" data-testid="due-now">
-          Due: {due.map((routine) => routine.name).join(', ')}. A website cannot ring on its own. What is due shows up here.
+          Due: {due.map((routine) => routine.name).join(', ')}. A short tone plays once while this page is open. A website cannot ring on its own.
         </p>
       ) : null}
       <section className="grid gap-3" aria-label="Routines">
@@ -163,12 +166,29 @@ function StepRow({ routine, step, date }: { routine: Routine; step: RoutineStep;
 }
 
 function StepTimer({ minutes }: { minutes: number }) {
+  const pro = useStore().settings.pro
   const [left, setLeft] = useState<number | null>(null)
+  const played = useRef(false)
+  const running = left != null && left > 0
   useEffect(() => {
     if (left == null || left <= 0) return
     const id = window.setTimeout(() => setLeft(left - 1), 1000)
     return () => window.clearTimeout(id)
   }, [left])
+  useEffect(() => {
+    if (!running) return
+    holdAudio()
+    return () => releaseAudio()
+  }, [running])
+  useEffect(() => {
+    if (left == null || left > 0) {
+      played.current = false
+      return
+    }
+    if (played.current) return
+    played.current = true
+    void playTimerChime(pro)
+  }, [left, pro])
   if (left == null) {
     return (
       <button type="button" data-testid="step-timer" className="min-h-12 justify-self-start rounded-2xl border border-line px-4 text-sm font-semibold" onClick={() => setLeft(minutes * 60)}>
