@@ -54,7 +54,7 @@ export function MoreScreen() {
           ))}
         </ul>
         <p className="text-sm leading-relaxed text-mist">
-          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_CHAR_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, a calendar file of your routines, and the paper, floral, bold, and soft themes.
+          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_CHAR_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, a calendar file of your routines, and the paper, floral, bold, and Dawn themes.
         </p>
       </section>
       <ThemePicker />

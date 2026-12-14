@@ -21,7 +21,7 @@ export const PRO_FLAGS = {
   stepTimers: 'Step timers',
   weeklyPlan: 'Weekly plan and review',
   advancedStats: 'A closer look at the last few weeks',
-  themes: 'Night themes and the rest of each color family',
+  themes: 'Night themes and the other soft themes',
 } as const
 
 export type ProFlag = keyof typeof PRO_FLAGS
@@ -30,11 +30,24 @@ export function allows(pro: boolean, flag: ProFlag): boolean {
   return pro && Object.prototype.hasOwnProperty.call(PRO_FLAGS, flag)
 }
 
-/** Paper, plus one theme from each family. Night versions are not in this list. */
-export const FREE_THEME_IDS = ['light', 'floral', 'bold', 'soft'] as const
+/** Paper, plus one theme from each family. Night versions and the other soft themes are not in this list. */
+export const FREE_THEME_IDS = ['light', 'floral', 'bold', 'dawn'] as const
 
 /** Needs the Pro sandbox switch. */
-export const PRO_THEME_IDS = ['dark', 'floral-dark', 'bold-dark', 'soft-dark'] as const
+export const PRO_THEME_IDS = [
+  'dark',
+  'floral-dark',
+  'bold-dark',
+  'dawn-dark',
+  'haze',
+  'haze-dark',
+  'glaze',
+  'glaze-dark',
+  'candle',
+  'candle-dark',
+  'pebble',
+  'pebble-dark',
+] as const
 
 const ALL_THEME_IDS: ReadonlySet<string> = new Set([...FREE_THEME_IDS, ...PRO_THEME_IDS])
 

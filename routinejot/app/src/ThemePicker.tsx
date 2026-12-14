@@ -25,7 +25,7 @@ export function ThemePicker() {
       <div className="grid gap-2">
         <h2 className="text-xl font-semibold">Appearance</h2>
         <p className="text-sm leading-relaxed text-mist">
-          Paper stays the default. Free includes one theme from each family. Night versions are part of Pro. Choosing an included theme updates this page immediately.
+          Paper stays the default. Free includes one theme from each family. Night versions, and the other soft themes, are part of Pro. Choosing an included theme updates this page immediately.
         </p>
       </div>
       <div className="page grid gap-2 p-3" data-testid="theme-live" aria-live="polite">

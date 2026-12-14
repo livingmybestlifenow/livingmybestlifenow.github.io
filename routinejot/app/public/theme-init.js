@@ -6,8 +6,16 @@
     'floral-dark': '#1c1418',
     bold: '#e7e2d8',
     'bold-dark': '#10141a',
-    soft: '#efeaf6',
-    'soft-dark': '#16141e',
+    dawn: '#f7ece8',
+    'dawn-dark': '#24181c',
+    haze: '#e7eef6',
+    'haze-dark': '#141c28',
+    glaze: '#e7f3ec',
+    'glaze-dark': '#121e18',
+    candle: '#f6f0e2',
+    'candle-dark': '#221c12',
+    pebble: '#ececee',
+    'pebble-dark': '#18191c',
   }
   var theme = 'light'
   try {

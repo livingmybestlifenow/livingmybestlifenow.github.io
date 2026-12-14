@@ -24,8 +24,16 @@ export type ThemeName =
   | 'floral-dark'
   | 'bold'
   | 'bold-dark'
-  | 'soft'
-  | 'soft-dark'
+  | 'dawn'
+  | 'dawn-dark'
+  | 'haze'
+  | 'haze-dark'
+  | 'glaze'
+  | 'glaze-dark'
+  | 'candle'
+  | 'candle-dark'
+  | 'pebble'
+  | 'pebble-dark'
 export type TemplateId = 'morning' | 'evening' | 'weekly'
 
 export type Pillar = {

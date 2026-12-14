@@ -49,12 +49,13 @@ function cssBlock(css: string, themeId: string): string {
 
 describe('color themes', () => {
   it('gives free one theme from each family, plus paper', () => {
-    expect([...FREE_THEME_IDS]).toEqual(['light', 'floral', 'bold', 'soft'])
-    expect([...PRO_THEME_IDS]).toEqual(['dark', 'floral-dark', 'bold-dark', 'soft-dark'])
+    expect([...FREE_THEME_IDS]).toEqual(['light', 'floral', 'bold', 'dawn'])
+    expect(THEMES.filter((theme) => theme.family === 'soft' && themeIsFree(theme.id)).map((theme) => theme.id)).toEqual(['dawn'])
     for (const theme of THEMES) {
-      expect(themeIsFree(theme.id)).toBe(theme.mode === 'light')
-      expect(canUseTheme(false, theme.id)).toBe(theme.mode === 'light')
-      expect(canUseTheme(true, theme.id)).toBe(true)
+      const free = (FREE_THEME_IDS as readonly string[]).includes(theme.id)
+      expect(themeIsFree(theme.id)).toBe(free)
+      expect(canUseTheme(false, theme.id)).toBe(free)
+      expect(canUseTheme(true, theme.id)).toBe((PRO_THEME_IDS as readonly string[]).includes(theme.id) || free)
     }
     expect(canUseTheme(true, 'nope')).toBe(false)
   })
@@ -87,7 +88,8 @@ describe('color themes', () => {
   it('keeps a free theme when Pro is off and drops a night theme', () => {
     expect(effectiveTheme({ ...DEFAULT_SETTINGS, theme: 'floral', pro: false })).toBe('floral')
     expect(effectiveTheme({ ...DEFAULT_SETTINGS, theme: 'bold-dark', pro: false })).toBe('light')
-    expect(effectiveTheme({ ...DEFAULT_SETTINGS, theme: 'soft-dark', pro: true })).toBe('soft-dark')
+    expect(effectiveTheme({ ...DEFAULT_SETTINGS, theme: 'dawn-dark', pro: true })).toBe('dawn-dark')
+    expect(effectiveTheme({ ...DEFAULT_SETTINGS, theme: 'haze', pro: false })).toBe('light')
     const cleaned = cleanSettings({ theme: 'bold', pro: false, onboarded: true })
     expect(cleaned.theme).toBe('bold')
     expect(cleanSettings({ theme: 'not-a-theme' }).theme).toBe<ThemeName>('light')
