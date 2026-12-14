@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup, exportBackup } from './backup'
+import { boundedNote, FREE_NOTE_CHAR_LIMIT, PRO_FLAGS } from './tiers'
 import { snapshotToCsv } from './csv'
 import { routinesToIcs } from './ics'
 import {
@@ -7,17 +8,24 @@ import {
   assertRoutineSave,
   chainCue,
   cleanPlace,
-  routineFromDraft,
+  cuePhrase,
+  cuePicks,
+  fillCueBlank,
   consistency,
   consistencyLabel,
+  cueForSave,
+  editorCue,
   identitySentence,
   localDate,
   missCopy,
   missState,
   moveTaskToDate,
+  nextBracket,
   nextRank,
   plannedDates,
   priorityCode,
+  routineFromDraft,
+  STEP_CUE_TEMPLATE,
   sortTasks,
   weekStart,
 } from './logic'
@@ -240,5 +248,65 @@ describe('export', () => {
     expect(ics).toContain('BEGIN:VALARM')
     expect(ics).toContain('TRIGGER:-PT0M')
     expect(ics).toContain('DTSTART:20261215T070000')
+  })
+
+  it('exports a long note in csv and json without cutting it', () => {
+    const text = `Line one, "quoted"\n${'n'.repeat(800)}`
+    const withNote: Snapshot = { ...snapshot, notes: [{ date: '2026-12-14', text, updatedAt: 1 }] }
+    const csv = snapshotToCsv(withNote)
+    expect(csv).toContain('n'.repeat(800))
+    expect(csv).toContain('Line one, ""quoted""')
+    const parsed = parseBackup(exportBackup(withNote, '2026-12-14T00:00:00.000Z'))
+    expect(parsed.notes[0]?.text).toBe(text)
+  })
+})
+
+describe('free tier', () => {
+  it('keeps the calendar file off the Pro list', () => {
+    expect(Object.keys(PRO_FLAGS)).not.toContain('calendarExport')
+  })
+
+  it('stops a free note at 500 characters and does not cut a longer one', () => {
+    const long = 'n'.repeat(800)
+    expect(FREE_NOTE_CHAR_LIMIT).toBe(500)
+    expect(boundedNote(false, '', 'x'.repeat(600))).toHaveLength(500)
+    expect(boundedNote(false, 'hello', 'hello')).toBe('hello')
+    expect(boundedNote(false, long, `Z${long}`)).toBe(long)
+    expect(boundedNote(false, long, long.slice(0, 620))).toHaveLength(620)
+    expect(boundedNote(false, long, 'short')).toBe('short')
+    expect(boundedNote(true, '', 'x'.repeat(900))).toHaveLength(900)
+  })
+})
+
+describe('step cue template', () => {
+  it('does not save the untouched sentence and keeps a real cue', () => {
+    expect(cueForSave(STEP_CUE_TEMPLATE)).toBe('')
+    expect(cueForSave(`  ${STEP_CUE_TEMPLATE}  `)).toBe('')
+    expect(cueForSave('After I pour coffee, I will stretch at 7:00 in the kitchen')).toBe('After I pour coffee, I will stretch at 7:00 in the kitchen')
+    expect(editorCue('')).toBe(STEP_CUE_TEMPLATE)
+    expect(editorCue('After I make the bed, I will sit for a quiet minute')).toBe('After I make the bed, I will sit for a quiet minute')
+  })
+
+  it('selects the next bracket', () => {
+    expect(nextBracket(STEP_CUE_TEMPLATE, 0)).toEqual({ start: 8, end: 23 })
+    const time = STEP_CUE_TEMPLATE.indexOf('[time]')
+    expect(nextBracket(STEP_CUE_TEMPLATE, time + 2)?.start).toBe(time)
+  })
+
+  it('fills the current habit from the previous step and leaves the sentence as text', () => {
+    expect(cuePhrase('Pray')).toBe('pray')
+    expect(cuePhrase('Make the bed')).toBe('make the bed')
+    expect(fillCueBlank(STEP_CUE_TEMPLATE, 'current habit', 'pray')).toBe('After I pray, I will [this] at [time] in [place]')
+    const steps = [
+      { id: 'pray', label: 'Pray' },
+      { id: 'stretch', label: 'Stretch' },
+      { id: 'read', label: '' },
+    ]
+    const picks = cuePicks(steps, 2, [{ id: 'walk', label: 'Walk' }])
+    expect(picks.map((pick) => pick.group)).toEqual(['suggestion', 'earlier', 'other'])
+    expect(picks[0]).toMatchObject({ name: 'Stretch', phrase: 'stretch' })
+    expect(picks[1]).toMatchObject({ name: 'Pray', phrase: 'pray' })
+    expect(picks[2]).toMatchObject({ name: 'Walk', phrase: 'walk' })
+    expect(cuePicks(steps, 0, [])).toEqual([])
   })
 })

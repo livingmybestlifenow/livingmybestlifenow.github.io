@@ -217,6 +217,79 @@ export function routineProgress(routine: Routine, completions: Completion[], dat
   return { done, total }
 }
 
+export const STEP_CUE_TEMPLATE = 'After I [current habit], I will [this] at [time] in [place]'
+
+const CUE_BRACKET = /\[[^[\]]+\]/g
+
+export function cueBrackets(cue: string): { start: number; end: number; label: string }[] {
+  return [...cue.matchAll(CUE_BRACKET)].map((match) => {
+    const start = match.index ?? 0
+    return { start, end: start + match[0].length, label: match[0].slice(1, -1) }
+  })
+}
+
+export function nextBracket(cue: string, cursor: number): { start: number; end: number } | null {
+  const brackets = cueBrackets(cue)
+  if (!brackets.length) return null
+  const inside = brackets.find((item) => cursor > item.start && cursor < item.end)
+  const chosen = inside ?? brackets.find((item) => item.start >= cursor) ?? brackets[0]
+  return chosen ? { start: chosen.start, end: chosen.end } : null
+}
+
+export function cueForSave(cue: string): string {
+  const trimmed = cue.trim()
+  return trimmed === STEP_CUE_TEMPLATE ? '' : trimmed
+}
+
+export function editorCue(saved: string): string {
+  return saved.trim() ? saved : STEP_CUE_TEMPLATE
+}
+
+export type CuePick = {
+  id: string
+  name: string
+  phrase: string
+  group: 'suggestion' | 'earlier' | 'other'
+}
+
+const OTHER_HABIT_LIMIT = 6
+
+export function cuePhrase(label: string): string {
+  const trimmed = label.trim().replace(/\s+/g, ' ')
+  if (!trimmed) return ''
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1)
+}
+
+export function fillCueBlank(cue: string, blank: string, phrase: string): string {
+  const target = cueBrackets(cue).find((item) => item.label === blank)
+  if (!target || !phrase) return cue
+  return `${cue.slice(0, target.start)}${phrase}${cue.slice(target.end)}`
+}
+
+export function cuePicks(
+  steps: { id: string; label: string }[],
+  index: number,
+  otherHabits: { id: string; label: string }[],
+): CuePick[] {
+  const earlier = steps.slice(0, index).filter((step) => step.label.trim())
+  const picks: CuePick[] = []
+  const seen = new Set<string>()
+  function add(step: { id: string; label: string }, group: CuePick['group']) {
+    const phrase = cuePhrase(step.label)
+    if (!phrase || seen.has(phrase.toLowerCase())) return
+    seen.add(phrase.toLowerCase())
+    picks.push({ id: step.id, name: step.label.trim(), phrase, group })
+  }
+  const previous = earlier.at(-1)
+  if (previous) add(previous, 'suggestion')
+  for (const step of earlier.slice(0, -1).reverse()) add(step, 'earlier')
+  for (const habit of otherHabits) {
+    if (picks.filter((item) => item.group === 'other').length >= OTHER_HABIT_LIMIT) break
+    add(habit, 'other')
+  }
+  return picks
+}
+
 export function chainCue(previousLabel: string, label: string): string {
   const previous = previousLabel.trim() || 'the previous step'
   const next = label.trim() || 'this'

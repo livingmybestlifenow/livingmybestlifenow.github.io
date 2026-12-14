@@ -15,19 +15,19 @@ There is no payment in this sandbox. **More** has a switch that turns Pro on for
 Free:
 
 - All life pillars. You can rename, reorder, add, and delete them.
-- Unlimited daily tasks and notes.
+- Unlimited daily tasks. Notes up to 500 characters each (`FREE_NOTE_CHAR_LIMIT`). A note that is already longer is kept whole.
 - 3 routines (`FREE_ROUTINE_LIMIT` in `app/src/tiers.ts`).
 - 5 tracked habits (`FREE_HABIT_LIMIT`). A tracked habit is a routine step you mark for the progress count.
 - CSV export, JSON backup, and restore.
+- A calendar file (`.ics`) of routines that have a clock time.
 
 Pro (local flag only):
 
-- Unlimited routines and tracked habits.
+- Unlimited routines, tracked habits, and notes.
 - Step timers.
 - The weekly plan and the weekly review.
 - A closer look at the last 7 days.
 - Light and dark themes. Free stays on the paper theme.
-- A calendar file (`.ics`) of routines that have a clock time.
 
 ## Installed app
 
@@ -35,7 +35,7 @@ The home-screen icon opens the same page. The service worker takes control witho
 
 ## Known limits
 
-- **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.
+- **Reminders.** A website cannot reliably schedule a notification for later, and it cannot ring while the app is closed. iPhone does not support scheduled notifications for a site. RoutineJot shows what is due when you open it. The calendar file is included on Free and asks the phone’s calendar app to ring. That alarm only happens if the calendar honors it.
 - **Step timer.** It counts only while the page is open. Leaving the page stops it. There is no background timer.
 - **One device.** There is no account and no sync. A JSON backup is how you move a copy.
 - **Browser storage.** The plan is written to IndexedDB as each change happens, and again when the app is hidden or closed. The screen you were on, and a routine you were editing, come back on the next open. A second copy of the plan is kept in the browser so a closed app can restore it. The phone is also asked to keep that storage. Browsers can still delete site data when storage is very low. Export a backup if the plan matters. The step you were checking stays; a running step timer does not keep counting after you leave.

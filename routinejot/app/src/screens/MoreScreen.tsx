@@ -8,8 +8,7 @@ import { InstallCard } from '../install'
 import { deliverFile } from '../share'
 import { useStore } from '../store'
 import { applyTheme } from '../theme'
-import { allows, PRO_FLAGS } from '../tiers'
-import { FREE_HABIT_LIMIT, FREE_ROUTINE_LIMIT } from '../tiers'
+import { allows, FREE_HABIT_LIMIT, FREE_NOTE_CHAR_LIMIT, FREE_ROUTINE_LIMIT, PRO_FLAGS } from '../tiers'
 import { Button, message, ProNote } from '../ui'
 
 export function MoreScreen() {
@@ -20,7 +19,6 @@ export function MoreScreen() {
   const [error, setError] = useState<string | null>(null)
   const [wipeArmed, setWipeArmed] = useState(false)
   const [wipeText, setWipeText] = useState('')
-  const calendar = allows(settings.pro, 'calendarExport')
   const themes = allows(settings.pro, 'themes')
 
   async function run(work: () => Promise<void>) {
@@ -56,7 +54,7 @@ export function MoreScreen() {
           ))}
         </ul>
         <p className="text-sm leading-relaxed text-mist">
-          Free includes every pillar, unlimited daily tasks and notes, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, and CSV export.
+          Free includes every pillar, unlimited daily tasks, notes up to {FREE_NOTE_CHAR_LIMIT} characters, {FREE_ROUTINE_LIMIT} routines, {FREE_HABIT_LIMIT} tracked habits, CSV export, and a calendar file of your routines.
         </p>
       </section>
       <section className="page grid gap-3 p-4">
@@ -85,23 +83,19 @@ export function MoreScreen() {
         <p className="text-sm leading-relaxed text-mist">
           A website cannot reliably ring while it is closed, especially on iPhone. Open RoutineJot and the day shows what is due. A calendar file is the dependable reminder: your calendar app sends it. That alarm only works if the calendar honors it.
         </p>
-        {calendar ? (
-          <Button
-            data-testid="export-ics"
-            variant="secondary"
-            onClick={() => {
-              void run(async () => {
-                const ics = routinesToIcs(store.routines)
-                const result = await deliverFile(icsFilename(localDate()), new Blob([ics], { type: 'text/calendar' }))
-                if (result !== 'canceled') setNote('Calendar file downloaded. Add it in your calendar app. Routines without a clock time are left out.')
-              })
-            }}
-          >
-            Download routine calendar
-          </Button>
-        ) : (
-          <ProNote>The calendar file is part of Pro.</ProNote>
-        )}
+        <Button
+          data-testid="export-ics"
+          variant="secondary"
+          onClick={() => {
+            void run(async () => {
+              const ics = routinesToIcs(store.routines)
+              const result = await deliverFile(icsFilename(localDate()), new Blob([ics], { type: 'text/calendar' }))
+              if (result !== 'canceled') setNote('Calendar file downloaded. Add it in your calendar app. Routines without a clock time are left out.')
+            })
+          }}
+        >
+          Download routine calendar
+        </Button>
       </section>
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Your data</h2>
