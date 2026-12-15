@@ -11,6 +11,7 @@ import type { Routine, RoutineStep } from '../types'
 import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
 import { DayPrintControls } from '../PrintControls'
+import { DailyQuote } from './DailyQuote'
 import { TaskBoard } from './TaskBoard'
 
 export function TodayScreen() {
@@ -51,6 +52,7 @@ export function TodayScreen() {
           →
         </button>
       </div>
+      <DailyQuote date={date} />
       <DayPrintControls date={date} />
       {!viewingToday ? (
         <button type="button" data-testid="day-today" className="min-h-12 font-semibold text-accenttext" onClick={() => setDate(today)}>

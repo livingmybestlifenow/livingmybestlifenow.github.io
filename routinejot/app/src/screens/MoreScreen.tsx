@@ -62,6 +62,22 @@ export function MoreScreen() {
       </section>
       <ThemePicker />
       <SoundSettings />
+      <section className="page grid gap-3 p-4" data-testid="bible-setting">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Include Bible verses</h2>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.bibleVerses}
+            data-testid="bible-toggle"
+            className={settings.bibleVerses ? 'min-h-12 shrink-0 rounded-full bg-accent px-4 font-semibold text-ink' : 'min-h-12 shrink-0 rounded-full border border-line px-4 font-semibold'}
+            onClick={() => void updateSettings({ bibleVerses: !settings.bibleVerses })}
+          >
+            {settings.bibleVerses ? 'On' : 'Off'}
+          </button>
+        </div>
+        <p className="text-sm leading-relaxed text-mist">On by default. Off skips King James lines and shows another of the same kind, gas or brakes.</p>
+      </section>
       <section className="page grid gap-3 p-4" data-testid="link-section">
         <h2 className="text-xl font-semibold">Phone and computer</h2>
         <p className="text-sm leading-relaxed text-mist">

@@ -1,0 +1,3367 @@
+{
+  "quotes": [
+    {
+      "day": 1,
+      "id": "Q075",
+      "mode": "gas",
+      "text": "I made haste, and delayed not to keep thy commandments.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 119:60, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 2,
+      "id": "Q076",
+      "mode": "brakes",
+      "text": "If passion drives, let reason hold the reins.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 3,
+      "id": "Q077",
+      "mode": "gas",
+      "text": "Thou must turn to profit the present by the aid of reason and justice.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book IV, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 4,
+      "id": "Q19",
+      "mode": "brakes",
+      "text": "Haste makes waste.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 5,
+      "id": "Q078",
+      "mode": "gas",
+      "text": "In the morning sow thy seed, and in the evening withhold not thine hand",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 11:6, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 6,
+      "id": "Q45",
+      "mode": "brakes",
+      "text": "To finish the moment, to find the journey's end in every step of the road, to live the greatest number of good hours, is wisdom.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: Second Series, “Experience”",
+      "url": "https://en.wikisource.org/wiki/Essays:_Second_Series/Experience"
+    },
+    {
+      "day": 7,
+      "id": "Q079",
+      "mode": "gas",
+      "text": "Go to the ant, thou sluggard; consider her ways, and be wise:",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 6:6, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 8,
+      "id": "Q080",
+      "mode": "brakes",
+      "text": "it matters not how long the action is spun out, but how good the acting is.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 77, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_77"
+    },
+    {
+      "day": 9,
+      "id": "Q081",
+      "mode": "gas",
+      "text": "From exertion come wisdom and purity; from sloth ignorance and sensuality.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Higher Laws”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 10,
+      "id": "Q082",
+      "mode": "brakes",
+      "text": "Do everything as perfectly as you can; but, once an action is performed, think no more of it, but rather of what there is to be done.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 241, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 11,
+      "id": "Q083",
+      "mode": "gas",
+      "text": "Act,—act in the living Present!",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 12,
+      "id": "Q11",
+      "mode": "brakes",
+      "text": "for I made no haste in my work, but rather made the most of it",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Economy”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 13,
+      "id": "Q01",
+      "mode": "gas",
+      "text": "While we are postponing, life speeds by.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 1, trans. Richard Mott Gummere (Loeb, 1917–1925), “On saving time”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_1"
+    },
+    {
+      "day": 14,
+      "id": "Q084",
+      "mode": "brakes",
+      "text": "Stand in awe, and sin not: commune with your own heart upon your bed, and be still.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 4:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 15,
+      "id": "Q085",
+      "mode": "gas",
+      "text": "The superior man is modest in his speech, but exceeds in his actions.",
+      "author": "Confucius",
+      "work": "Analects, Book XIV, ch. XXIX, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 16,
+      "id": "Q086",
+      "mode": "brakes",
+      "text": "Be slow to promise, but quick to perform.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 17,
+      "id": "Q087",
+      "mode": "gas",
+      "text": "He that waits upon fortune, is never sure of a dinner.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 18,
+      "id": "Q59",
+      "mode": "brakes",
+      "text": "Who can (make) the muddy water (clear)? Let it be still, and it will gradually become clear.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 15, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 19,
+      "id": "Q088",
+      "mode": "gas",
+      "text": "Industry is fortune's right hand and frugality her left.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 20,
+      "id": "Q60",
+      "mode": "brakes",
+      "text": "all the unhappiness of men arises from one single fact, that they cannot stay quietly in their own chamber.",
+      "author": "Blaise Pascal",
+      "work": "Pensées, “Diversion,” trans. W. F. Trotter (1904)",
+      "url": "https://en.wikisource.org/wiki/Blaise_Pascal/Thoughts/Section_2"
+    },
+    {
+      "day": 21,
+      "id": "Q089",
+      "mode": "gas",
+      "text": "Give not sleep to thine eyes, nor slumber to thine eyelids.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 6:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 22,
+      "id": "Q090",
+      "mode": "brakes",
+      "text": "Little by little, through patience and long-suffering, thou shalt conquer by the help of God, rather than by violence and thine own strength of will.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XIII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 23,
+      "id": "Q091",
+      "mode": "gas",
+      "text": "It is not ease, but effort—not facility, but difficulty, that makes men.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 24,
+      "id": "Q72",
+      "mode": "brakes",
+      "text": "And that ye study to be quiet, and to do your own business, and to work with your own hands, as we commanded you;",
+      "author": "1 Thessalonians (KJV)",
+      "work": "1 Thessalonians 4:11, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/1_Thessalonians"
+    },
+    {
+      "day": 25,
+      "id": "Q092",
+      "mode": "gas",
+      "text": "Sloth and silence are a fool's virtues.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 26,
+      "id": "Q093",
+      "mode": "brakes",
+      "text": "Men’s minds ought to have relaxation: they rise up better and more vigorous after rest.",
+      "author": "Seneca",
+      "work": "Of Peace of Mind, in Minor Dialogues, trans. Aubrey Stewart (1889)",
+      "url": "https://www.gutenberg.org/cache/epub/64576/pg64576.txt"
+    },
+    {
+      "day": 27,
+      "id": "Q094",
+      "mode": "gas",
+      "text": "It is a commandment at every moment and in every condition of life to do the duty of that moment and to abstain from doing the wrong.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“The Sovereignty of Ethics,” Lectures and Biographical Sketches (1883)",
+      "url": "https://www.gutenberg.org/cache/epub/75942/pg75942.txt"
+    },
+    {
+      "day": 28,
+      "id": "Q095",
+      "mode": "brakes",
+      "text": "Stay a little, that we may make an end the sooner.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Dispatch”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 29,
+      "id": "Q096",
+      "mode": "gas",
+      "text": "Duty: where a man loves what he commands himself to do.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 402, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 30,
+      "id": "Q49",
+      "mode": "brakes",
+      "text": "Time is but the stream I go a-fishing in.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 31,
+      "id": "Q097",
+      "mode": "gas",
+      "text": "Love work; hate lordship",
+      "author": "Pirkei Avot (Sayings of the Fathers)",
+      "work": "Pirkei Avot, Chapter I, 10 (Shemaiah)",
+      "url": "https://www.gutenberg.org/cache/epub/8548/pg8548.txt"
+    },
+    {
+      "day": 32,
+      "id": "Q098",
+      "mode": "brakes",
+      "text": "To every thing there is a season, and a time to every purpose under the heaven:",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 3:1, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 33,
+      "id": "Q099",
+      "mode": "gas",
+      "text": "Let us then up and be doing, and doing to the purpose: so by diligence shall we do more with less perplexity.",
+      "author": "Benjamin Franklin",
+      "work": "The Way to Wealth (preface to Poor Richard Improved, 1758)",
+      "url": "https://www.gutenberg.org/cache/epub/43855/pg43855.txt"
+    },
+    {
+      "day": 34,
+      "id": "Q35",
+      "mode": "brakes",
+      "text": "Better is an handful with quietness, than both the hands full with travail and vexation of spirit.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 4:6, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Ecclesiastes"
+    },
+    {
+      "day": 35,
+      "id": "Q100",
+      "mode": "gas",
+      "text": "Make use of time while it is present with you.",
+      "author": "Michel de Montaigne",
+      "work": "Essays, Book I, ch. XIX, “That to Study Philosophy Is to Learn to Die,” trans. Charles Cotton (1685–86)",
+      "url": "https://www.gutenberg.org/cache/epub/3600/pg3600.txt"
+    },
+    {
+      "day": 36,
+      "id": "Q16",
+      "mode": "brakes",
+      "text": "The cautious seldom err.",
+      "author": "Confucius",
+      "work": "Analects, Book IV, ch. XXIII, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 37,
+      "id": "Q101",
+      "mode": "gas",
+      "text": "Work, and therein have well-being.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. XII",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 38,
+      "id": "Q102",
+      "mode": "brakes",
+      "text": "Rome was not built in a day.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 39,
+      "id": "Q103",
+      "mode": "gas",
+      "text": "He that observeth the wind shall not sow; and he that regardeth the clouds shall not reap.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 11:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 40,
+      "id": "Q67",
+      "mode": "brakes",
+      "text": "nor in life be so busy as to have no leisure.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VIII.51, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 41,
+      "id": "Q104",
+      "mode": "gas",
+      "text": "'Tis the early bird catches the worm.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 42,
+      "id": "Q105",
+      "mode": "brakes",
+      "text": "I bid you be slow of speech.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 40, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_40"
+    },
+    {
+      "day": 43,
+      "id": "Q106",
+      "mode": "gas",
+      "text": "If you have time don't wait for time.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 44,
+      "id": "Q107",
+      "mode": "brakes",
+      "text": "But whoso hearkeneth unto me shall dwell safely, and shall be quiet from fear of evil.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 1:33, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 45,
+      "id": "Q108",
+      "mode": "gas",
+      "text": "According to our resolution so is the rate of our progress, and much diligence is needful for him who would make good progress.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XIX, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 46,
+      "id": "Q109",
+      "mode": "brakes",
+      "text": "Why should I hasten to solve every riddle which life offers me?",
+      "author": "Ralph Waldo Emerson",
+      "work": "The Conduct of Life, “Worship”",
+      "url": "https://www.gutenberg.org/cache/epub/39827/pg39827.txt"
+    },
+    {
+      "day": 47,
+      "id": "Q110",
+      "mode": "gas",
+      "text": "What is done in business must be well done; for it is better to accomplish perfectly a small amount of work, than to half-do ten times as much.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. IX",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 48,
+      "id": "Q111",
+      "mode": "brakes",
+      "text": "avoid hurry and anxiety, for there are no greater obstacles to our progress in perfection.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 1, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 49,
+      "id": "Q112",
+      "mode": "gas",
+      "text": "Practise thyself even in the things which thou despairest of accomplishing.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book XII.6, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 50,
+      "id": "Q113",
+      "mode": "brakes",
+      "text": "There are moments when all anxiety and stated toil are becalmed in the infinite leisure and repose of nature.",
+      "author": "Henry David Thoreau",
+      "work": "A Week on the Concord and Merrimack Rivers, “Monday”",
+      "url": "https://www.gutenberg.org/cache/epub/4232/pg4232.txt"
+    },
+    {
+      "day": 51,
+      "id": "Q114",
+      "mode": "gas",
+      "text": "You may delay, but time will not.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 52,
+      "id": "Q115",
+      "mode": "brakes",
+      "text": "All progress, of the best kind, is slow; but to him who works faithfully and zealously the reward will, doubtless, be vouchsafed in good time.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 53,
+      "id": "Q116",
+      "mode": "gas",
+      "text": "For time is the measure of business, as money is of wares",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Dispatch”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 54,
+      "id": "Q117",
+      "mode": "brakes",
+      "text": "It is good that a man should both hope and quietly wait for the salvation of the LORD.",
+      "author": "Lamentations (KJV)",
+      "work": "Lamentations 3:26, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 55,
+      "id": "Q118",
+      "mode": "gas",
+      "text": "We must therefore rouse ourselves to action and busy ourselves with interests that are good",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 56, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_56"
+    },
+    {
+      "day": 56,
+      "id": "Q30",
+      "mode": "brakes",
+      "text": "He that can take rest is greater than he that can take cities.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 57,
+      "id": "Q119",
+      "mode": "gas",
+      "text": "The mind endowed with active powers and keeping with a practical object to the task that lies nearest, is the worthiest there is on earth.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 342, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 58,
+      "id": "Q120",
+      "mode": "brakes",
+      "text": "With no desire, at rest and still, All things go right as of their will.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 37, trans. James Legge (1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 59,
+      "id": "Q121",
+      "mode": "gas",
+      "text": "Diligence is the mother of good luck.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 60,
+      "id": "Q122",
+      "mode": "brakes",
+      "text": "Good and quickly seldom meet.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 61,
+      "id": "Q123",
+      "mode": "gas",
+      "text": "now it is high time to awake out of sleep",
+      "author": "Romans (KJV)",
+      "work": "Romans 13:11, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 62,
+      "id": "Q124",
+      "mode": "brakes",
+      "text": "For that which toil has accumulated, rest can lighten.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 123, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_123"
+    },
+    {
+      "day": 63,
+      "id": "Q125",
+      "mode": "gas",
+      "text": "Many hands make light work.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 64,
+      "id": "Q126",
+      "mode": "brakes",
+      "text": "The LORD is good unto them that wait for him, to the soul that seeketh him.",
+      "author": "Lamentations (KJV)",
+      "work": "Lamentations 3:25, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 65,
+      "id": "Q127",
+      "mode": "gas",
+      "text": "Be not like dumb, driven cattle!",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 66,
+      "id": "Q128",
+      "mode": "brakes",
+      "text": "Thy peace shall be in much patience.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book III, ch. XXV, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 67,
+      "id": "Q129",
+      "mode": "gas",
+      "text": "Do your work, and you shall reinforce yourself.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: First Series, “Self-Reliance”",
+      "url": "https://www.gutenberg.org/cache/epub/2944/pg2944.txt"
+    },
+    {
+      "day": 68,
+      "id": "Q130",
+      "mode": "brakes",
+      "text": "Unqualified activity, of whatever kind, leads at last to bankruptcy.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 9, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 69,
+      "id": "Q131",
+      "mode": "gas",
+      "text": "Time enough always proves little enough.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 70,
+      "id": "Q64",
+      "mode": "brakes",
+      "text": "It is not enough to be industrious; so are the ants. What are you industrious about?",
+      "author": "Henry David Thoreau",
+      "work": "Letter to H. G. O. Blake, November 16, 1857, in Familiar Letters of Henry David Thoreau (1894)",
+      "url": "https://www.gutenberg.org/cache/epub/43523/pg43523.txt"
+    },
+    {
+      "day": 71,
+      "id": "Q132",
+      "mode": "gas",
+      "text": "Never think any portion of time, whatsoever, too short to be employed; something or other may always be done in it.",
+      "author": "Lord Chesterfield",
+      "work": "Letter to his son, Nov. 6, 1747, in Letters, Sentences and Maxims",
+      "url": "https://www.gutenberg.org/cache/epub/69855/pg69855.txt"
+    },
+    {
+      "day": 72,
+      "id": "Q23",
+      "mode": "brakes",
+      "text": "How poor are they that have not patience! What wound did ever heal but by degrees?",
+      "author": "William Shakespeare",
+      "work": "Othello, Act II, Scene 3",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 73,
+      "id": "Q133",
+      "mode": "gas",
+      "text": "It is idleness that is the curse of man--not labour.",
+      "author": "Samuel Smiles",
+      "work": "Character, ch. IV, “Work”",
+      "url": "https://www.gutenberg.org/cache/epub/2541/pg2541.txt"
+    },
+    {
+      "day": 74,
+      "id": "Q134",
+      "mode": "brakes",
+      "text": "He maketh the storm a calm, so that the waves thereof are still.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 107:29, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 75,
+      "id": "Q135",
+      "mode": "gas",
+      "text": "If you have great talents, industry will improve them: if you have but moderate abilities, industry will supply their deficiency.",
+      "author": "Sir Joshua Reynolds",
+      "work": "Quoted by William Hazlitt, Table-Talk, Essay XIII, “On Certain Inconsistencies in Sir Joshua Reynolds’s Discourses” (Reynolds, Discourse II)",
+      "url": "https://www.gutenberg.org/cache/epub/3020/pg3020.txt"
+    },
+    {
+      "day": 76,
+      "id": "Q41",
+      "mode": "brakes",
+      "text": "every man lives only this present time, which is an indivisible point, and that all the rest of his life is either past or it is uncertain.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book III.10, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 77,
+      "id": "Q136",
+      "mode": "gas",
+      "text": "He that resolves to mend hereafter, resolves not to mend now.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 78,
+      "id": "Q08",
+      "mode": "brakes",
+      "text": "Leave this military hurry and adopt the pace of Nature. Her secret is patience.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“Education,” Lectures and Biographical Sketches (1883)",
+      "url": "https://archive.org/stream/lecturesbiograph00emer_1/lecturesbiograph00emer_1_djvu.txt"
+    },
+    {
+      "day": 79,
+      "id": "Q137",
+      "mode": "gas",
+      "text": "In all labour there is profit: but the talk of the lips tendeth only to penury.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 14:23, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 80,
+      "id": "Q04",
+      "mode": "brakes",
+      "text": "he who reposes should act and he who acts should take repose.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 3, trans. Richard Mott Gummere (Loeb, 1917–1925), “On true and false friendship”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_3"
+    },
+    {
+      "day": 81,
+      "id": "Q138",
+      "mode": "gas",
+      "text": "Our doubts are traitors, And make us lose the good we oft might win By fearing to attempt.",
+      "author": "William Shakespeare",
+      "work": "Measure for Measure, Act I, Scene 4",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 82,
+      "id": "Q139",
+      "mode": "brakes",
+      "text": "At a great pennyworth, pause a while.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 83,
+      "id": "Q140",
+      "mode": "gas",
+      "text": "Blessed is he who has found his work; let him ask no other blessedness.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 84,
+      "id": "Q141",
+      "mode": "brakes",
+      "text": "The words of wise men are heard in quiet more than the cry of him that ruleth among fools.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 9:17, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 85,
+      "id": "Q142",
+      "mode": "gas",
+      "text": "Time and tide tarry for no man.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 86,
+      "id": "Q143",
+      "mode": "brakes",
+      "text": "Thus grows the fruit; first, the seed must be buried in the earth for a little space; there it must be hid and slowly grow, that it may reach maturity.",
+      "author": "Epictetus",
+      "work": "The Golden Sayings of Epictetus, CLV, trans. Hastings Crossley (1903)",
+      "url": "https://www.gutenberg.org/cache/epub/871/pg871.txt"
+    },
+    {
+      "day": 87,
+      "id": "Q144",
+      "mode": "gas",
+      "text": "By diligence and patience, the mouse bit in two the cable.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 88,
+      "id": "Q62",
+      "mode": "brakes",
+      "text": "Simplicity, simplicity, simplicity! I say, let your affairs be as two or three, and not a hundred or a thousand; instead of a million count half a dozen, and keep your accounts on your thumb nail.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 89,
+      "id": "Q145",
+      "mode": "gas",
+      "text": "Without care and diligence thou shalt never get virtue.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 90,
+      "id": "Q146",
+      "mode": "brakes",
+      "text": "Fools' haste is nae speed.",
+      "author": "Traditional proverb",
+      "work": "The Proverbs of Scotland (Hislop, 1862)",
+      "url": "https://www.gutenberg.org/cache/epub/26150/pg26150.txt"
+    },
+    {
+      "day": 91,
+      "id": "Q147",
+      "mode": "gas",
+      "text": "It is not thy duty to complete the work, but neither art thou free to desist from it",
+      "author": "Pirkei Avot (Sayings of the Fathers)",
+      "work": "Pirkei Avot, Chapter II, 21 (Rabbi Tarfon)",
+      "url": "https://www.gutenberg.org/cache/epub/8548/pg8548.txt"
+    },
+    {
+      "day": 92,
+      "id": "Q148",
+      "mode": "brakes",
+      "text": "Live wholly according to the Spirit, live quietly in peace",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 101, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 93,
+      "id": "Q149",
+      "mode": "gas",
+      "text": "But what is your duty? The claims of the day.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 3, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 94,
+      "id": "Q150",
+      "mode": "brakes",
+      "text": "Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath:",
+      "author": "James (KJV)",
+      "work": "James 1:19, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 95,
+      "id": "Q151",
+      "mode": "gas",
+      "text": "Work while it is called to-day, for you know not how much you may be hindered to-morrow.",
+      "author": "Benjamin Franklin",
+      "work": "The Way to Wealth (preface to Poor Richard Improved, 1758)",
+      "url": "https://www.gutenberg.org/cache/epub/43855/pg43855.txt"
+    },
+    {
+      "day": 96,
+      "id": "Q152",
+      "mode": "brakes",
+      "text": "Busy not thyself with the affairs of others, nor entangle thyself with the business of great men.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXI, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 97,
+      "id": "Q153",
+      "mode": "gas",
+      "text": "Work is the law of our being--the living principle that carries men and nations onward.",
+      "author": "Samuel Smiles",
+      "work": "Character, ch. IV, “Work”",
+      "url": "https://www.gutenberg.org/cache/epub/2541/pg2541.txt"
+    },
+    {
+      "day": 98,
+      "id": "Q06",
+      "mode": "brakes",
+      "text": "We break up life into little bits, and fritter it away.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 32, trans. Richard Mott Gummere (Loeb, 1917–1925), “On progress”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_32"
+    },
+    {
+      "day": 99,
+      "id": "Q154",
+      "mode": "gas",
+      "text": "Seest thou a man diligent in his business? he shall stand before kings; he shall not stand before mean men.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 22:29, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 100,
+      "id": "Q155",
+      "mode": "brakes",
+      "text": "Each day is a little life",
+      "author": "Arthur Schopenhauer",
+      "work": "Counsels and Maxims, trans. T. Bailey Saunders",
+      "url": "https://www.gutenberg.org/cache/epub/10715/pg10715.txt"
+    },
+    {
+      "day": 101,
+      "id": "Q156",
+      "mode": "gas",
+      "text": "We must wake up; unless we hasten, we shall be left behind.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 108, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_108"
+    },
+    {
+      "day": 102,
+      "id": "Q20",
+      "mode": "brakes",
+      "text": "Life seems neither long nor short, and we take no more heed to save time or make haste than do the trees and stars.",
+      "author": "John Muir",
+      "work": "My First Summer in the Sierra, entry for June 13",
+      "url": "https://www.gutenberg.org/cache/epub/32540/pg32540.txt"
+    },
+    {
+      "day": 103,
+      "id": "Q157",
+      "mode": "gas",
+      "text": "Leisure is time for doing something useful; this leisure the diligent man will obtain, but the lazy man never",
+      "author": "Benjamin Franklin",
+      "work": "The Way to Wealth (preface to Poor Richard Improved, 1758)",
+      "url": "https://www.gutenberg.org/cache/epub/43855/pg43855.txt"
+    },
+    {
+      "day": 104,
+      "id": "Q158",
+      "mode": "brakes",
+      "text": "Seest thou a man that is hasty in his words? there is more hope of a fool than of him.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 29:20, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 105,
+      "id": "Q159",
+      "mode": "gas",
+      "text": "It is as well to do it at once as to have it to do for a week to come.",
+      "author": "William Hazlitt",
+      "work": "Table-Talk, Essay X, “On Living to One’s-Self”",
+      "url": "https://www.gutenberg.org/cache/epub/3020/pg3020.txt"
+    },
+    {
+      "day": 106,
+      "id": "Q160",
+      "mode": "brakes",
+      "text": "coolness and absence of heat and haste indicate fine qualities.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: Second Series, “Manners”",
+      "url": "https://www.gutenberg.org/cache/epub/2945/pg2945.txt"
+    },
+    {
+      "day": 107,
+      "id": "Q161",
+      "mode": "gas",
+      "text": "A stitch in time saves nine.",
+      "author": "Traditional proverb",
+      "work": "The Proverbs of Scotland (Hislop, 1862)",
+      "url": "https://www.gutenberg.org/cache/epub/26150/pg26150.txt"
+    },
+    {
+      "day": 108,
+      "id": "Q61",
+      "mode": "brakes",
+      "text": "Our life is frittered away by detail. An honest man has hardly need to count more than his ten fingers, or in extreme cases he may add his ten toes, and lump the rest.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 109,
+      "id": "Q162",
+      "mode": "gas",
+      "text": "There is always a best way of doing everything, if it be to boil an egg.",
+      "author": "Ralph Waldo Emerson",
+      "work": "The Conduct of Life, “Behavior”",
+      "url": "https://www.gutenberg.org/cache/epub/39827/pg39827.txt"
+    },
+    {
+      "day": 110,
+      "id": "Q163",
+      "mode": "brakes",
+      "text": "A man in a passion rides a mad horse.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 111,
+      "id": "Q164",
+      "mode": "gas",
+      "text": "The heights by great men reached and kept Were not attained by sudden flight,",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“The Ladder of St. Augustine”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 112,
+      "id": "Q165",
+      "mode": "brakes",
+      "text": "Hasten leisurely.",
+      "author": "Traditional proverb",
+      "work": "A Polyglot of Foreign Proverbs (Bohn, 1857), French proverbs with English renderings",
+      "url": "https://www.gutenberg.org/cache/epub/51090/pg51090.txt"
+    },
+    {
+      "day": 113,
+      "id": "Q166",
+      "mode": "gas",
+      "text": "Dost thou love life? Then do not squander time; for that's the stuff life is made of.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 114,
+      "id": "Q167",
+      "mode": "brakes",
+      "text": "He that is slow to wrath is of great understanding: but he that is hasty of spirit exalteth folly.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 14:29, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 115,
+      "id": "Q168",
+      "mode": "gas",
+      "text": "In the morning when thou risest unwillingly, let this thought be present,--I am rising to the work of a human being.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book V, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 116,
+      "id": "Q52",
+      "mode": "brakes",
+      "text": "to enjoy the present without any anxious dependence upon the future.",
+      "author": "Seneca",
+      "work": "Seneca's Morals of a Happy Life (an abstract of Seneca), trans. Sir Roger L'Estrange (1678), “A Happy Life”",
+      "url": "https://www.gutenberg.org/cache/epub/56075/pg56075.txt"
+    },
+    {
+      "day": 117,
+      "id": "Q169",
+      "mode": "gas",
+      "text": "The hand of the diligent shall bear rule: but the slothful shall be under tribute.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 12:24, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 118,
+      "id": "Q43",
+      "mode": "brakes",
+      "text": "nowhere either with more quiet or more freedom from trouble does a man retire than into his own soul",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book IV.3, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 119,
+      "id": "Q170",
+      "mode": "gas",
+      "text": "The work is never done, it must be always recommenced; and recommenced with a good heart.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 73, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 120,
+      "id": "Q68",
+      "mode": "brakes",
+      "text": "It is better to leave a vessel unfilled, than to attempt to carry it when it is full.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 9, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 121,
+      "id": "Q171",
+      "mode": "gas",
+      "text": "No man e'er was glorious who was not laborious.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 122,
+      "id": "Q172",
+      "mode": "brakes",
+      "text": "There is surely no greater wisdom, than well to time the beginnings, and onsets, of things.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Delays”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 123,
+      "id": "Q173",
+      "mode": "gas",
+      "text": "Every noble work is at first impossible.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 124,
+      "id": "Q53",
+      "mode": "brakes",
+      "text": "Sufficient unto the day is the evil thereof.",
+      "author": "Gospel of Matthew (KJV)",
+      "work": "Matthew 6:34, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Matthew"
+    },
+    {
+      "day": 125,
+      "id": "Q174",
+      "mode": "gas",
+      "text": "The tree does not fall at the first stroke, but only by repeated strokes and after great labour.",
+      "author": "Samuel Smiles",
+      "work": "Character, ch. XII, “The Discipline of Experience”",
+      "url": "https://www.gutenberg.org/cache/epub/2541/pg2541.txt"
+    },
+    {
+      "day": 126,
+      "id": "Q175",
+      "mode": "brakes",
+      "text": "Make your little efforts sweetly, peacefully, and amiably",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 15, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 127,
+      "id": "Q176",
+      "mode": "gas",
+      "text": "Perseverance kills the game.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 128,
+      "id": "Q65",
+      "mode": "brakes",
+      "text": "Read not the Times. Read the Eternities.",
+      "author": "Henry David Thoreau",
+      "work": "“Life Without Principle” (1863)",
+      "url": "https://en.wikisource.org/wiki/Life_Without_Principle"
+    },
+    {
+      "day": 129,
+      "id": "Q177",
+      "mode": "gas",
+      "text": "Little strokes fell great oaks.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 130,
+      "id": "Q178",
+      "mode": "brakes",
+      "text": "This is great wisdom, not to be hasty in action, or stubborn in our own opinions.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. II, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 131,
+      "id": "Q179",
+      "mode": "gas",
+      "text": "Character in matters great and small consists in a man steadily pursuing the things of which he feels himself capable.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 367, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 132,
+      "id": "Q180",
+      "mode": "brakes",
+      "text": "Content is the philosopher's stone, that turns all it touches into gold.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 133,
+      "id": "Q181",
+      "mode": "gas",
+      "text": "he who goes on acting with energy has a (firm) will.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 33, trans. James Legge (1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 134,
+      "id": "Q29",
+      "mode": "brakes",
+      "text": "And he said unto them, Come ye yourselves apart into a desert place, and rest a while: for there were many coming and going, and they had no leisure so much as to eat.",
+      "author": "Gospel of Mark (KJV)",
+      "work": "Mark 6:31, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 135,
+      "id": "Q182",
+      "mode": "gas",
+      "text": "He acts before he speaks, and afterwards speaks according to his actions.",
+      "author": "Confucius",
+      "work": "Analects, Book II, ch. XIII, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 136,
+      "id": "Q183",
+      "mode": "brakes",
+      "text": "The present alone can make no man wretched.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 5, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_5"
+    },
+    {
+      "day": 137,
+      "id": "Q184",
+      "mode": "gas",
+      "text": "He also that is slothful in his work is brother to him that is a great waster.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 18:9, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 138,
+      "id": "Q185",
+      "mode": "brakes",
+      "text": "Hasty climbers have sudden falls.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 139,
+      "id": "Q186",
+      "mode": "gas",
+      "text": "Idleness is the Dead Sea, that swallows all virtues.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 140,
+      "id": "Q187",
+      "mode": "brakes",
+      "text": "The wise are active; the virtuous are tranquil.",
+      "author": "Confucius",
+      "work": "Analects, Book VI, ch. XXI, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 141,
+      "id": "Q188",
+      "mode": "gas",
+      "text": "hold every hour in your grasp.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 1, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_1"
+    },
+    {
+      "day": 142,
+      "id": "Q189",
+      "mode": "brakes",
+      "text": "Patience lies at the root of all pleasures, as well as of all powers.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. III",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 143,
+      "id": "Q190",
+      "mode": "gas",
+      "text": "We are miserable with inaction.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“The Transcendentalist,” a lecture (1842), in Nature, Addresses and Lectures",
+      "url": "https://www.gutenberg.org/cache/epub/71683/pg71683.txt"
+    },
+    {
+      "day": 144,
+      "id": "Q191",
+      "mode": "brakes",
+      "text": "Be not hasty in thy spirit to be angry: for anger resteth in the bosom of fools.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 7:9, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 145,
+      "id": "Q192",
+      "mode": "gas",
+      "text": "Work, work now, oh dearly beloved, work all that thou canst.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXIII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 146,
+      "id": "Q63",
+      "mode": "brakes",
+      "text": "Simplify, simplify.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 147,
+      "id": "Q193",
+      "mode": "gas",
+      "text": "The sleeping fox catches no poultry. Up! up!",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 148,
+      "id": "Q09",
+      "mode": "brakes",
+      "text": "Manners require time, as nothing is more vulgar than haste.",
+      "author": "Ralph Waldo Emerson",
+      "work": "The Conduct of Life, “Behavior”",
+      "url": "https://en.wikisource.org/wiki/The_Conduct_of_Life/Behavior"
+    },
+    {
+      "day": 149,
+      "id": "Q194",
+      "mode": "gas",
+      "text": "Take time by the forelock.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 150,
+      "id": "Q44",
+      "mode": "brakes",
+      "text": "I affirm that tranquillity is nothing else than the good ordering of the mind.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book IV.3, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 151,
+      "id": "Q195",
+      "mode": "gas",
+      "text": "But it is not tools that make the workman, but the trained skill and perseverance of the man himself.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 152,
+      "id": "Q74",
+      "mode": "brakes",
+      "text": "Everywhere means nowhere.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 2, trans. Richard Mott Gummere (Loeb, 1917–1925), “On discursiveness in reading”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_2"
+    },
+    {
+      "day": 153,
+      "id": "Q196",
+      "mode": "gas",
+      "text": "Generally then if you would make anything a habit, do it; if you would not make it a habit, do not do it",
+      "author": "Epictetus",
+      "work": "Discourses, “How we should struggle against appearances,” trans. George Long (1877)",
+      "url": "https://www.gutenberg.org/cache/epub/10661/pg10661.txt"
+    },
+    {
+      "day": 154,
+      "id": "Q197",
+      "mode": "brakes",
+      "text": "The finest achievement for a man of thought is to have fathomed what may be fathomed, and quietly to revere the unfathomable.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Science, no. 577, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 155,
+      "id": "Q198",
+      "mode": "gas",
+      "text": "Drive thy business, or it will drive thee.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 156,
+      "id": "Q36",
+      "mode": "brakes",
+      "text": "The sleep of a labouring man is sweet, whether he eat little or much: but the abundance of the rich will not suffer him to sleep.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 5:12, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Ecclesiastes"
+    },
+    {
+      "day": 157,
+      "id": "Q199",
+      "mode": "gas",
+      "text": "There is a tide in the affairs of men, Which, taken at the flood, leads on to fortune;",
+      "author": "William Shakespeare",
+      "work": "Julius Caesar, Act IV, Scene 3",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 158,
+      "id": "Q28",
+      "mode": "brakes",
+      "text": "people in their conduct of affairs are constantly ruining them when they are on the eve of success. If they were careful at the end, as (they should be) at the beginning, they would not so ruin them.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 64, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 159,
+      "id": "Q200",
+      "mode": "gas",
+      "text": "Something attempted, something done, Has earned a night's repose.",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“The Village Blacksmith”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 160,
+      "id": "Q201",
+      "mode": "brakes",
+      "text": "Forecast is better than work hard.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 161,
+      "id": "Q202",
+      "mode": "gas",
+      "text": "The man who is up and doing should see to it that what he does is right.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 77, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 162,
+      "id": "Q31",
+      "mode": "brakes",
+      "text": "A life of leisure, and a life of laziness, are two things.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 163,
+      "id": "Q203",
+      "mode": "gas",
+      "text": "On the other side, true dispatch is a rich thing.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Dispatch”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 164,
+      "id": "Q204",
+      "mode": "brakes",
+      "text": "Why should we be in such desperate haste to succeed, and in such desperate enterprises?",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Conclusion”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 165,
+      "id": "Q205",
+      "mode": "gas",
+      "text": "One to-day is worth two to-morrows.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 166,
+      "id": "Q54",
+      "mode": "brakes",
+      "text": "Be still, and know that I am God:",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 46:10, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Psalms"
+    },
+    {
+      "day": 167,
+      "id": "Q42",
+      "mode": "gas",
+      "text": "Attend to the matter which is before thee, whether it is an opinion or an act or a word.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VIII.22, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 168,
+      "id": "Q206",
+      "mode": "brakes",
+      "text": "It matters little how one begins, provided he be resolved to go on well, and end well.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 216, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 169,
+      "id": "Q207",
+      "mode": "gas",
+      "text": "Well begun is half done.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 170,
+      "id": "Q208",
+      "mode": "brakes",
+      "text": "Many men spend their lives in exactly the same fashion, which one may call a state of restless indolence.",
+      "author": "Seneca",
+      "work": "Of Peace of Mind, in Minor Dialogues, trans. Aubrey Stewart (1889)",
+      "url": "https://www.gutenberg.org/cache/epub/64576/pg64576.txt"
+    },
+    {
+      "day": 171,
+      "id": "Q209",
+      "mode": "gas",
+      "text": "The latest Gospel in this world is, Know thy work and do it.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 172,
+      "id": "Q210",
+      "mode": "brakes",
+      "text": "Thou shalt rest sweetly if thy heart condemn thee not.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book II, ch. VI, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 173,
+      "id": "Q211",
+      "mode": "gas",
+      "text": "O Lazy-bones! Dost thou think God would have given thee arms and legs if he had not design'd thou should'st use them.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 174,
+      "id": "Q212",
+      "mode": "brakes",
+      "text": "Ambition is of all others the most contrary humour to solitude; glory and repose are things that cannot possibly inhabit in one and the same place.",
+      "author": "Michel de Montaigne",
+      "work": "Essays, Book I, ch. XXXVIII, “Of Solitude,” trans. Charles Cotton (1685–86)",
+      "url": "https://en.wikisource.org/wiki/The_Essays_of_Montaigne/Book_I/Chapter_XXXVIII"
+    },
+    {
+      "day": 175,
+      "id": "Q213",
+      "mode": "gas",
+      "text": "The slothful man saith, There is a lion in the way; a lion is in the streets.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 22:13, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 176,
+      "id": "Q25",
+      "mode": "brakes",
+      "text": "He that can have patience can have what he will.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 177,
+      "id": "Q214",
+      "mode": "gas",
+      "text": "not learning but doing is the chief thing",
+      "author": "Pirkei Avot (Sayings of the Fathers)",
+      "work": "Pirkei Avot, Chapter I, 17 (Simeon)",
+      "url": "https://www.gutenberg.org/cache/epub/8548/pg8548.txt"
+    },
+    {
+      "day": 178,
+      "id": "Q215",
+      "mode": "brakes",
+      "text": "To climb steep hills Requires slow pace at first.",
+      "author": "William Shakespeare",
+      "work": "Henry VIII, Act I, Scene 1",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 179,
+      "id": "Q216",
+      "mode": "gas",
+      "text": "The desire must ripen into purpose and effort; and one energetic attempt is worth a thousand aspirations.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 180,
+      "id": "Q40",
+      "mode": "brakes",
+      "text": "Confine thyself to the present.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VII.29, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 181,
+      "id": "Q217",
+      "mode": "gas",
+      "text": "No gains without pains.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 182,
+      "id": "Q47",
+      "mode": "brakes",
+      "text": "I went to the woods because I wished to live deliberately",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 183,
+      "id": "Q50",
+      "mode": "gas",
+      "text": "Lay hold of to-day’s task, and you will not need to depend so much upon to-morrow’s.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 1, trans. Richard Mott Gummere (Loeb, 1917–1925), “On saving time”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_1"
+    },
+    {
+      "day": 184,
+      "id": "Q218",
+      "mode": "brakes",
+      "text": "Slow fire makes sweet malt.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 185,
+      "id": "Q219",
+      "mode": "gas",
+      "text": "attend your own work and already the evil begins to be repaired.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: First Series, “Self-Reliance”",
+      "url": "https://www.gutenberg.org/cache/epub/2944/pg2944.txt"
+    },
+    {
+      "day": 186,
+      "id": "Q220",
+      "mode": "brakes",
+      "text": "Wait on the LORD: be of good courage, and he shall strengthen thine heart: wait, I say, on the LORD.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 27:14, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 187,
+      "id": "Q221",
+      "mode": "gas",
+      "text": "Defer no time, delays have dangerous ends;",
+      "author": "William Shakespeare",
+      "work": "Henry VI, Part 1, Act III, Scene 2",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 188,
+      "id": "Q222",
+      "mode": "brakes",
+      "text": "Weighty questions ask for deliberate answers.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 189,
+      "id": "Q223",
+      "mode": "gas",
+      "text": "Never by thinking, but by doing.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 2, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 190,
+      "id": "Q51",
+      "mode": "brakes",
+      "text": "The primary indication, to my thinking, of a well-ordered mind is a man’s ability to remain in one place and linger in his own company.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 2, trans. Richard Mott Gummere (Loeb, 1917–1925), “On discursiveness in reading”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_2"
+    },
+    {
+      "day": 191,
+      "id": "Q224",
+      "mode": "gas",
+      "text": "To-morrow every fault is to be amended; but that to-morrow never comes.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 192,
+      "id": "Q26",
+      "mode": "brakes",
+      "text": "Patience and patience, we shall win at the last.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: Second Series, “Experience”",
+      "url": "https://en.wikisource.org/wiki/Essays:_Second_Series/Experience"
+    },
+    {
+      "day": 193,
+      "id": "Q225",
+      "mode": "gas",
+      "text": "Little by little the bird builds its nest.",
+      "author": "Traditional proverb",
+      "work": "A Polyglot of Foreign Proverbs (Bohn, 1857), French proverbs with English renderings",
+      "url": "https://www.gutenberg.org/cache/epub/51090/pg51090.txt"
+    },
+    {
+      "day": 194,
+      "id": "Q226",
+      "mode": "brakes",
+      "text": "For if you once gain time and delay, you will more easily master yourself.",
+      "author": "Epictetus",
+      "work": "The Enchiridion, XX, trans. George Long (1877)",
+      "url": "https://www.gutenberg.org/cache/epub/10661/pg10661.txt"
+    },
+    {
+      "day": 195,
+      "id": "Q227",
+      "mode": "gas",
+      "text": "Idleness is the greatest prodigality.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 196,
+      "id": "Q71",
+      "mode": "brakes",
+      "text": "But one thing is needful: and Mary hath chosen that good part, which shall not be taken away from her.",
+      "author": "Gospel of Luke (KJV)",
+      "work": "Luke 10:41–42, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 197,
+      "id": "Q228",
+      "mode": "gas",
+      "text": "Why wilt thou put off thy resolution?",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 198,
+      "id": "Q34",
+      "mode": "brakes",
+      "text": "I loafe and invite my soul,",
+      "author": "Walt Whitman",
+      "work": "Leaves of Grass, “Song of Myself,” section 1",
+      "url": "https://www.gutenberg.org/cache/epub/1322/pg1322.txt"
+    },
+    {
+      "day": 199,
+      "id": "Q229",
+      "mode": "gas",
+      "text": "Prodigality of time, produces poverty of mind as well as of estate.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 200,
+      "id": "Q230",
+      "mode": "brakes",
+      "text": "first to watch, and then to speed.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Delays”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 201,
+      "id": "Q231",
+      "mode": "gas",
+      "text": "But to act, that each to-morrow Find us farther than to-day.",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 202,
+      "id": "Q232",
+      "mode": "brakes",
+      "text": "God himself culminates in the present moment, and will never be more divine in the lapse of all the ages.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 203,
+      "id": "Q233",
+      "mode": "gas",
+      "text": "Nothing that is of real worth can be achieved without courageous working.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. VIII",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 204,
+      "id": "Q234",
+      "mode": "brakes",
+      "text": "First keep thyself in peace, and then shalt thou be able to be a peacemaker towards others.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book II, ch. III, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 205,
+      "id": "Q235",
+      "mode": "gas",
+      "text": "Know the true value of time; snatch, seize, and enjoy every moment of it.",
+      "author": "Lord Chesterfield",
+      "work": "Letter to his son, in Letters, Sentences and Maxims",
+      "url": "https://www.gutenberg.org/cache/epub/69855/pg69855.txt"
+    },
+    {
+      "day": 206,
+      "id": "Q236",
+      "mode": "brakes",
+      "text": "let patience have her perfect work, that ye may be perfect and entire, wanting nothing.",
+      "author": "James (KJV)",
+      "work": "James 1:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 207,
+      "id": "Q237",
+      "mode": "gas",
+      "text": "for it matters not how small the beginning may seem to be: what is once well done is done for ever.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Conclusion”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 208,
+      "id": "Q38",
+      "mode": "brakes",
+      "text": "Real tranquillity is the state reached by an unperverted mind when it is relaxed.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 56, trans. Richard Mott Gummere (Loeb, 1917–1925), “On quiet and study”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_56"
+    },
+    {
+      "day": 209,
+      "id": "Q238",
+      "mode": "gas",
+      "text": "God helps them that help themselves.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 210,
+      "id": "Q239",
+      "mode": "brakes",
+      "text": "He that goes softly goes surely.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 211,
+      "id": "Q240",
+      "mode": "gas",
+      "text": "We should always collect that _To-day_ comes only once, and never returns.",
+      "author": "Arthur Schopenhauer",
+      "work": "Counsels and Maxims, trans. T. Bailey Saunders",
+      "url": "https://www.gutenberg.org/cache/epub/10715/pg10715.txt"
+    },
+    {
+      "day": 212,
+      "id": "Q241",
+      "mode": "brakes",
+      "text": "We must have patience, and little by little, correct and overcome our bad habits",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 93, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 213,
+      "id": "Q242",
+      "mode": "gas",
+      "text": "be not weary in well doing",
+      "author": "2 Thessalonians (KJV)",
+      "work": "2 Thessalonians 3:13, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 214,
+      "id": "Q243",
+      "mode": "brakes",
+      "text": "Content makes poor men rich; discontent makes rich men poor.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 215,
+      "id": "Q244",
+      "mode": "gas",
+      "text": "Of idleness comes no goodness.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 216,
+      "id": "Q37",
+      "mode": "brakes",
+      "text": "It is vain for you to rise up early, to sit up late, to eat the bread of sorrows: for so he giveth his beloved sleep.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 127:2, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Psalms"
+    },
+    {
+      "day": 217,
+      "id": "Q245",
+      "mode": "gas",
+      "text": "Plough deep, while sluggards sleep.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 218,
+      "id": "Q246",
+      "mode": "brakes",
+      "text": "Purity and stillness give the correct law to all under heaven.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 45, trans. James Legge (1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 219,
+      "id": "Q247",
+      "mode": "gas",
+      "text": "Idleness is worst, Idleness alone is without hope: work earnestly at anything, you will by degrees learn to work at almost all things.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. II",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 220,
+      "id": "Q248",
+      "mode": "brakes",
+      "text": "Let not future things disturb thee",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VII.8, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 221,
+      "id": "Q249",
+      "mode": "gas",
+      "text": "So let us lengthen our lives; for the duty and the proof of life consist in action.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 122, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_122"
+    },
+    {
+      "day": 222,
+      "id": "Q10",
+      "mode": "brakes",
+      "text": "Why should we live with such hurry and waste of life?",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 223,
+      "id": "Q250",
+      "mode": "gas",
+      "text": "By doing his own work he unfolds himself.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: First Series, “Spiritual Laws”",
+      "url": "https://www.gutenberg.org/cache/epub/2944/pg2944.txt"
+    },
+    {
+      "day": 224,
+      "id": "Q251",
+      "mode": "brakes",
+      "text": "in waiting for the future it will lose the present blessings which it might enjoy.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 98, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_98"
+    },
+    {
+      "day": 225,
+      "id": "Q252",
+      "mode": "gas",
+      "text": "Have you somewhat to do to-morrow; do it to-day.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 226,
+      "id": "Q253",
+      "mode": "brakes",
+      "text": "But if we hope for that we see not, then do we with patience wait for it.",
+      "author": "Romans (KJV)",
+      "work": "Romans 8:25, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 227,
+      "id": "Q254",
+      "mode": "gas",
+      "text": "It is not enough to know, we must also apply; it is not enough to will, we must also do.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 324, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 228,
+      "id": "Q255",
+      "mode": "brakes",
+      "text": "The beginnings are slow and infirm, but it is an always-accelerated march.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“The Sovereignty of Ethics,” Lectures and Biographical Sketches (1883)",
+      "url": "https://www.gutenberg.org/cache/epub/75942/pg75942.txt"
+    },
+    {
+      "day": 229,
+      "id": "Q256",
+      "mode": "gas",
+      "text": "Without action, words are mere maundering.",
+      "author": "Samuel Smiles",
+      "work": "Thrift, ch. VI",
+      "url": "https://www.gutenberg.org/cache/epub/14418/pg14418.txt"
+    },
+    {
+      "day": 230,
+      "id": "Q257",
+      "mode": "brakes",
+      "text": "The reason why the ancients did not readily give utterance to their words, was that they feared lest their actions should not come up to them.",
+      "author": "Confucius",
+      "work": "Analects, Book IV, ch. XXII, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 231,
+      "id": "Q258",
+      "mode": "gas",
+      "text": "Indolence is a delightful but distressing state; we must be doing something to be happy.",
+      "author": "William Hazlitt",
+      "work": "Table-Talk, Essay I, “On the Pleasure of Painting”",
+      "url": "https://www.gutenberg.org/cache/epub/3020/pg3020.txt"
+    },
+    {
+      "day": 232,
+      "id": "Q259",
+      "mode": "brakes",
+      "text": "Fair and softly go far in a day.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 233,
+      "id": "Q260",
+      "mode": "gas",
+      "text": "He which soweth sparingly shall reap also sparingly; and he which soweth bountifully shall reap also bountifully.",
+      "author": "2 Corinthians (KJV)",
+      "work": "2 Corinthians 9:6, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 234,
+      "id": "Q261",
+      "mode": "brakes",
+      "text": "A disorderly man is always in a hurry.",
+      "author": "Samuel Smiles",
+      "work": "Thrift, ch. IX",
+      "url": "https://www.gutenberg.org/cache/epub/14418/pg14418.txt"
+    },
+    {
+      "day": 235,
+      "id": "Q262",
+      "mode": "gas",
+      "text": "None preaches better than the ant, and she says nothing.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 236,
+      "id": "Q263",
+      "mode": "brakes",
+      "text": "Return unto thy rest, O my soul; for the LORD hath dealt bountifully with thee.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 116:7, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 237,
+      "id": "Q264",
+      "mode": "gas",
+      "text": "Sloth is the mother of poverty.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 238,
+      "id": "Q265",
+      "mode": "brakes",
+      "text": "He that can compose himself, is wiser than he that composes books.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 239,
+      "id": "Q266",
+      "mode": "gas",
+      "text": "Let no act be done without a purpose, nor otherwise than according to the perfect principles of art.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book IV.2, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 240,
+      "id": "Q22",
+      "mode": "brakes",
+      "text": "All good abides with him who waiteth wisely; we shall sooner overtake the dawn by remaining here than by hurrying over the hills of the west.",
+      "author": "Henry David Thoreau",
+      "work": "A Week on the Concord and Merrimack Rivers, “Monday”",
+      "url": "https://www.gutenberg.org/cache/epub/4232/pg4232.txt"
+    },
+    {
+      "day": 241,
+      "id": "Q267",
+      "mode": "gas",
+      "text": "The day is short, the task is great",
+      "author": "Pirkei Avot (Sayings of the Fathers)",
+      "work": "Pirkei Avot, Chapter II, 20 (Rabbi Tarfon)",
+      "url": "https://www.gutenberg.org/cache/epub/8548/pg8548.txt"
+    },
+    {
+      "day": 242,
+      "id": "Q268",
+      "mode": "brakes",
+      "text": "Men get out of countenance with themselves and others because they treat the means as the end, and so, from sheer doing, do nothing",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 11, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 243,
+      "id": "Q269",
+      "mode": "gas",
+      "text": "Since thou art not sure of a minute, throw not away an hour.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 244,
+      "id": "Q270",
+      "mode": "brakes",
+      "text": "such restlessness is the sign of a disordered spirit.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 2, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_2"
+    },
+    {
+      "day": 245,
+      "id": "Q271",
+      "mode": "gas",
+      "text": "Trust no Future, howe’er pleasant!",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 246,
+      "id": "Q272",
+      "mode": "brakes",
+      "text": "A wrathful man stirreth up strife: but he that is slow to anger appeaseth strife.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 15:18, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 247,
+      "id": "Q273",
+      "mode": "gas",
+      "text": "A zealous and diligent man is ready for all things.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXV, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 248,
+      "id": "Q73",
+      "mode": "brakes",
+      "text": "Better is a little with content than much with contention.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 249,
+      "id": "Q274",
+      "mode": "gas",
+      "text": "Nothing is denied to well-directed labour; nothing is to be obtained without it.",
+      "author": "Sir Joshua Reynolds",
+      "work": "Quoted by William Hazlitt, Table-Talk, Essay XIII, “On Certain Inconsistencies in Sir Joshua Reynolds’s Discourses” (Reynolds, Discourse II)",
+      "url": "https://www.gutenberg.org/cache/epub/3020/pg3020.txt"
+    },
+    {
+      "day": 250,
+      "id": "Q275",
+      "mode": "brakes",
+      "text": "We must, then, correct our poor heart gently and quietly",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 242, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 251,
+      "id": "Q276",
+      "mode": "gas",
+      "text": "An egg today is better than a hen tomorrow.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 252,
+      "id": "Q277",
+      "mode": "brakes",
+      "text": "Whoever is in a hurry shows that the thing he is about is too big for him.",
+      "author": "Lord Chesterfield",
+      "work": "Letters to his son, in Letters, Sentences and Maxims",
+      "url": "https://www.gutenberg.org/cache/epub/69855/pg69855.txt"
+    },
+    {
+      "day": 253,
+      "id": "Q278",
+      "mode": "gas",
+      "text": "The sluggard will not plow by reason of the cold; therefore shall he beg in harvest, and have nothing.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 20:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 254,
+      "id": "Q279",
+      "mode": "brakes",
+      "text": "One ounce of patience is worth more than a pound of brains.",
+      "author": "Traditional proverb",
+      "work": "Dictionary of Quotations (Wood, 1899), listed as a Dutch proverb in English",
+      "url": "https://www.gutenberg.org/cache/epub/48105/pg48105.txt"
+    },
+    {
+      "day": 255,
+      "id": "Q280",
+      "mode": "gas",
+      "text": "The diligent man is quick to find employment for his leisure; and he is able to make leisure when the idle man finds none.",
+      "author": "Samuel Smiles",
+      "work": "Character, ch. IV, “Work”",
+      "url": "https://www.gutenberg.org/cache/epub/2541/pg2541.txt"
+    },
+    {
+      "day": 256,
+      "id": "Q58",
+      "mode": "brakes",
+      "text": "Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee.",
+      "author": "Isaiah (KJV)",
+      "work": "Isaiah 26:3, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Isaiah"
+    },
+    {
+      "day": 257,
+      "id": "Q281",
+      "mode": "gas",
+      "text": "Strike while the iron is hot.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 258,
+      "id": "Q15",
+      "mode": "brakes",
+      "text": "he never showed amazement and surprise, and was never in a hurry, and never put off doing a thing",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book I.15, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 259,
+      "id": "Q282",
+      "mode": "gas",
+      "text": "Is it not pleasant to learn with a constant perseverance and application?",
+      "author": "Confucius",
+      "work": "Analects, Book I, ch. I, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 260,
+      "id": "Q12",
+      "mode": "brakes",
+      "text": "Let a man take time enough for the most trivial deed, though it be but the paring of his nails.",
+      "author": "Henry David Thoreau",
+      "work": "A Week on the Concord and Merrimack Rivers, “Sunday”",
+      "url": "https://www.gutenberg.org/cache/epub/4232/pg4232.txt"
+    },
+    {
+      "day": 261,
+      "id": "Q283",
+      "mode": "gas",
+      "text": "Lost time is never found again.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 262,
+      "id": "Q03",
+      "mode": "brakes",
+      "text": "For love of bustle is not industry,—it is only the restlessness of a hunted mind.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 3, trans. Richard Mott Gummere (Loeb, 1917–1925), “On true and false friendship”",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_3"
+    },
+    {
+      "day": 263,
+      "id": "Q284",
+      "mode": "gas",
+      "text": "All our pursuits and actions are a wearying process. Well is it for him who wearies not.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 193, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 264,
+      "id": "Q285",
+      "mode": "brakes",
+      "text": "Let us leave hurry to slaves.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: Second Series, “Manners”",
+      "url": "https://www.gutenberg.org/cache/epub/2945/pg2945.txt"
+    },
+    {
+      "day": 265,
+      "id": "Q286",
+      "mode": "gas",
+      "text": "Therefore, my dear Lucilius, begin at once to live, and count each separate day as a separate life.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 101, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_101"
+    },
+    {
+      "day": 266,
+      "id": "Q287",
+      "mode": "brakes",
+      "text": "My soul, wait thou only upon God; for my expectation is from him.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 62:5, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 267,
+      "id": "Q288",
+      "mode": "gas",
+      "text": "Do your work, respecting the excellence of the work, and not its acceptableness.",
+      "author": "Ralph Waldo Emerson",
+      "work": "The Conduct of Life, “Wealth”",
+      "url": "https://www.gutenberg.org/cache/epub/39827/pg39827.txt"
+    },
+    {
+      "day": 268,
+      "id": "Q289",
+      "mode": "brakes",
+      "text": "Stand fast and with perseverance.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XVII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 269,
+      "id": "Q290",
+      "mode": "gas",
+      "text": "Well done is better than well said.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 270,
+      "id": "Q70",
+      "mode": "brakes",
+      "text": "Gravity is the root of lightness; stillness, the ruler of movement.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 26, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 271,
+      "id": "Q291",
+      "mode": "gas",
+      "text": "Do the Duty which lies nearest thee",
+      "author": "Thomas Carlyle",
+      "work": "Sartor Resartus, Book II, ch. IX, “The Everlasting Yea” (Carlyle’s rendering of Goethe; spelling as in Sartor)",
+      "url": "https://www.gutenberg.org/cache/epub/1051/pg1051.txt"
+    },
+    {
+      "day": 272,
+      "id": "Q292",
+      "mode": "brakes",
+      "text": "He who will not give himself leisure to be thirsty can never find the true pleasure of drinking.",
+      "author": "Michel de Montaigne",
+      "work": "Essays, Book I, ch. XLII, trans. Charles Cotton (1685–86)",
+      "url": "https://www.gutenberg.org/cache/epub/3600/pg3600.txt"
+    },
+    {
+      "day": 273,
+      "id": "Q293",
+      "mode": "gas",
+      "text": "Whatsoever thy hand findeth to do, do it with thy might",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 9:10, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 274,
+      "id": "Q294",
+      "mode": "brakes",
+      "text": "Be godly and quiet, and Jesus will remain with thee.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book II, ch. VIII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 275,
+      "id": "Q295",
+      "mode": "gas",
+      "text": "wise men ne’er sit and wail their loss, But cheerly seek how to redress their harms.",
+      "author": "William Shakespeare",
+      "work": "Henry VI, Part 3, Act V, Scene 4",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 276,
+      "id": "Q296",
+      "mode": "brakes",
+      "text": "The thoughts of the diligent tend only to plenteousness; but of every one that is hasty only to want.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 21:5, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 277,
+      "id": "Q297",
+      "mode": "gas",
+      "text": "Employ thy time well, if thou meanest to gain leisure.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 278,
+      "id": "Q14",
+      "mode": "brakes",
+      "text": "Wisely and slow; they stumble that run fast.",
+      "author": "William Shakespeare",
+      "work": "Romeo and Juliet, Act II, Scene 3",
+      "url": "https://www.gutenberg.org/cache/epub/100/pg100.txt"
+    },
+    {
+      "day": 279,
+      "id": "Q298",
+      "mode": "gas",
+      "text": "Think of ease, but work on.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 280,
+      "id": "Q299",
+      "mode": "brakes",
+      "text": "That man is happiest, and is secure in his own possession of himself, who can await the morrow without apprehension.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 12, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_12"
+    },
+    {
+      "day": 281,
+      "id": "Q300",
+      "mode": "gas",
+      "text": "Let us always keep on; however slow our progress we are getting over a great deal of the road.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 172, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 282,
+      "id": "Q301",
+      "mode": "brakes",
+      "text": "Let us spend one day as deliberately as Nature, and not be thrown off the track by every nutshell and mosquito’s wing that falls on the rails.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Economy”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 283,
+      "id": "Q302",
+      "mode": "gas",
+      "text": "Begin somewhere; but, at all events, make a beginning.",
+      "author": "Samuel Smiles",
+      "work": "Thrift, ch. II",
+      "url": "https://www.gutenberg.org/cache/epub/14418/pg14418.txt"
+    },
+    {
+      "day": 284,
+      "id": "Q303",
+      "mode": "brakes",
+      "text": "Slow and sure.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 285,
+      "id": "Q304",
+      "mode": "gas",
+      "text": "thou choosest rather to become good to-morrow than to be good to-day.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VIII.22, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 286,
+      "id": "Q305",
+      "mode": "brakes",
+      "text": "For ye have need of patience, that, after ye have done the will of God, ye might receive the promise.",
+      "author": "Hebrews (KJV)",
+      "work": "Hebrews 10:36, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 287,
+      "id": "Q306",
+      "mode": "gas",
+      "text": "All things are easy to industry, all things difficult to sloth.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 288,
+      "id": "Q307",
+      "mode": "brakes",
+      "text": "Do not be quick to speak; say much by a modest and judicious silence.",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 127, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 289,
+      "id": "Q308",
+      "mode": "gas",
+      "text": "Learn to labor and to wait.",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 290,
+      "id": "Q309",
+      "mode": "brakes",
+      "text": "Repose and cheerfulness are the badge of the gentleman,--repose in energy.",
+      "author": "Ralph Waldo Emerson",
+      "work": "The Conduct of Life, “Culture”",
+      "url": "https://www.gutenberg.org/cache/epub/39827/pg39827.txt"
+    },
+    {
+      "day": 291,
+      "id": "Q310",
+      "mode": "gas",
+      "text": "Be thou diligent to know the state of thy flocks, and look well to thy herds.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 27:23, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 292,
+      "id": "Q311",
+      "mode": "brakes",
+      "text": "Patience in a market, is worth pounds in a year.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 293,
+      "id": "Q312",
+      "mode": "gas",
+      "text": "Nothing is more highly to be prized than the value of each day.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 332, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 294,
+      "id": "Q313",
+      "mode": "brakes",
+      "text": "remember that neither the future nor the past pains thee, but only the present.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book VIII.36, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 295,
+      "id": "Q314",
+      "mode": "gas",
+      "text": "Diligence overcomes difficulties, sloth makes them.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 296,
+      "id": "Q315",
+      "mode": "brakes",
+      "text": "Seeing then that these things cannot be spoken against, ye ought to be quiet, and to do nothing rashly.",
+      "author": "Acts (KJV)",
+      "work": "Acts 19:36, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 297,
+      "id": "Q316",
+      "mode": "gas",
+      "text": "If we would put some slight stress on ourselves at the beginning, then afterwards we should be able to do all things with ease and joy.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XI, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 298,
+      "id": "Q317",
+      "mode": "brakes",
+      "text": "Why! you are busy, but life is hurrying on",
+      "author": "Seneca",
+      "work": "On the Shortness of Life, in Minor Dialogues, trans. Aubrey Stewart (1889)",
+      "url": "https://www.gutenberg.org/cache/epub/64576/pg64576.txt"
+    },
+    {
+      "day": 299,
+      "id": "Q318",
+      "mode": "gas",
+      "text": "A good beginning makes a good ending.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 300,
+      "id": "Q48",
+      "mode": "brakes",
+      "text": "To affect the quality of the day, that is the highest of arts.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Where I Lived, and What I Lived For”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 301,
+      "id": "Q319",
+      "mode": "gas",
+      "text": "A man that is young in years, may be old in hours, if he have lost no time.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Youth and Age”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 302,
+      "id": "Q320",
+      "mode": "brakes",
+      "text": "All great things are slow of growth",
+      "author": "Epictetus",
+      "work": "The Golden Sayings of Epictetus, XXXIX, trans. Hastings Crossley (1903)",
+      "url": "https://www.gutenberg.org/cache/epub/871/pg871.txt"
+    },
+    {
+      "day": 303,
+      "id": "Q321",
+      "mode": "gas",
+      "text": "He that by the plow would thrive, himself must either hold or drive.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 304,
+      "id": "Q322",
+      "mode": "brakes",
+      "text": "Fortune is like the market; where many times if you can stay a little, the price will fall.",
+      "author": "Francis Bacon",
+      "work": "Essays or Counsels, Civil and Moral, “Of Delays”",
+      "url": "https://www.gutenberg.org/cache/epub/575/pg575.txt"
+    },
+    {
+      "day": 305,
+      "id": "Q323",
+      "mode": "gas",
+      "text": "Let us postpone nothing.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 101, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_101"
+    },
+    {
+      "day": 306,
+      "id": "Q56",
+      "mode": "brakes",
+      "text": "he leadeth me beside the still waters.",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 23:2, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Psalms"
+    },
+    {
+      "day": 307,
+      "id": "Q324",
+      "mode": "gas",
+      "text": "It is not luck, but labour, that makes men.",
+      "author": "Samuel Smiles",
+      "work": "Thrift",
+      "url": "https://www.gutenberg.org/cache/epub/14418/pg14418.txt"
+    },
+    {
+      "day": 308,
+      "id": "Q325",
+      "mode": "brakes",
+      "text": "Hasty resolutions seldom speed well.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 309,
+      "id": "Q326",
+      "mode": "gas",
+      "text": "Not slothful in business; fervent in spirit; serving the Lord;",
+      "author": "Romans (KJV)",
+      "work": "Romans 12:11, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 310,
+      "id": "Q17",
+      "mode": "brakes",
+      "text": "The superior man wishes to be slow in his speech and earnest in his conduct.",
+      "author": "Confucius",
+      "work": "Analects, Book IV, ch. XXIV, trans. James Legge (1861)",
+      "url": "https://www.gutenberg.org/cache/epub/3330/pg3330.txt"
+    },
+    {
+      "day": 311,
+      "id": "Q46",
+      "mode": "gas",
+      "text": "Since our office is with moments, let us husband them. Five minutes of today are worth as much to me as five minutes in the next millennium.",
+      "author": "Ralph Waldo Emerson",
+      "work": "Essays: Second Series, “Experience”",
+      "url": "https://en.wikisource.org/wiki/Essays:_Second_Series/Experience"
+    },
+    {
+      "day": 312,
+      "id": "Q327",
+      "mode": "brakes",
+      "text": "In silence and quiet the devout soul goeth forward and learneth the hidden things of the Scriptures.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XX, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 313,
+      "id": "Q328",
+      "mode": "gas",
+      "text": "The muses love the morning.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 314,
+      "id": "Q57",
+      "mode": "brakes",
+      "text": "For thus saith the Lord GOD, the Holy One of Israel; In returning and rest shall ye be saved; in quietness and in confidence shall be your strength:",
+      "author": "Isaiah (KJV)",
+      "work": "Isaiah 30:15, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Isaiah"
+    },
+    {
+      "day": 315,
+      "id": "Q329",
+      "mode": "gas",
+      "text": "Genuine WORK alone, what thou workest faithfully, that is eternal",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book II, ch. XVII",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 316,
+      "id": "Q24",
+      "mode": "brakes",
+      "text": "Better is the end of a thing than the beginning thereof: and the patient in spirit is better than the proud in spirit.",
+      "author": "Ecclesiastes (KJV)",
+      "work": "Ecclesiastes 7:8, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Ecclesiastes"
+    },
+    {
+      "day": 317,
+      "id": "Q330",
+      "mode": "gas",
+      "text": "No idleness, no laziness, no procrastination: never put off till to-morrow what you can do to-day.",
+      "author": "Lord Chesterfield",
+      "work": "Letter to his son, in Letters, Sentences and Maxims",
+      "url": "https://www.gutenberg.org/cache/epub/69855/pg69855.txt"
+    },
+    {
+      "day": 318,
+      "id": "Q07",
+      "mode": "brakes",
+      "text": "the more haste we make in a wrong way, the further we are from our journey’s end.",
+      "author": "Seneca",
+      "work": "Seneca's Morals of a Happy Life (an abstract of Seneca), trans. Sir Roger L'Estrange (1678), “A Happy Life”",
+      "url": "https://www.gutenberg.org/cache/epub/56075/pg56075.txt"
+    },
+    {
+      "day": 319,
+      "id": "Q331",
+      "mode": "gas",
+      "text": "If not now, when?",
+      "author": "Pirkei Avot (Sayings of the Fathers)",
+      "work": "Pirkei Avot, Chapter I, 14 (Hillel)",
+      "url": "https://www.gutenberg.org/cache/epub/8548/pg8548.txt"
+    },
+    {
+      "day": 320,
+      "id": "Q13",
+      "mode": "brakes",
+      "text": "The buds swell imperceptibly, without hurry or confusion, as if the short spring days were an eternity.",
+      "author": "Henry David Thoreau",
+      "work": "A Week on the Concord and Merrimack Rivers, “Sunday”",
+      "url": "https://www.gutenberg.org/cache/epub/4232/pg4232.txt"
+    },
+    {
+      "day": 321,
+      "id": "Q332",
+      "mode": "gas",
+      "text": "Defer not thy well doing; be not like St. George, who is always on horseback, and never rides on.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 322,
+      "id": "Q69",
+      "mode": "brakes",
+      "text": "he who devotes himself to the Tao (seeks) from day to day to diminish (his doing).",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 48, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 323,
+      "id": "Q333",
+      "mode": "gas",
+      "text": "Diligence is a good patrimony.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 324,
+      "id": "Q334",
+      "mode": "brakes",
+      "text": "We must be satisfied to work with a purpose, and wait the results with patience.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. IV",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 325,
+      "id": "Q335",
+      "mode": "gas",
+      "text": "Try to do your duty, and you will know at once what you are worth.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 2, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 326,
+      "id": "Q55",
+      "mode": "brakes",
+      "text": "Rest in the LORD, and wait patiently for him:",
+      "author": "Psalms (KJV)",
+      "work": "Psalm 37:7, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Psalms"
+    },
+    {
+      "day": 327,
+      "id": "Q27",
+      "mode": "gas",
+      "text": "the journey of a thousand li commenced with a single step.",
+      "author": "Lao Tzu",
+      "work": "Tao Teh King (Tao Te Ching), ch. 64, trans. James Legge (Sacred Books of the East vol. 39, 1891)",
+      "url": "https://en.wikisource.org/wiki/Tao_Teh_King"
+    },
+    {
+      "day": 328,
+      "id": "Q336",
+      "mode": "brakes",
+      "text": "Patience, and still patience.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“The Transcendentalist,” a lecture (1842), in Nature, Addresses and Lectures",
+      "url": "https://www.gutenberg.org/cache/epub/71683/pg71683.txt"
+    },
+    {
+      "day": 329,
+      "id": "Q337",
+      "mode": "gas",
+      "text": "He becometh poor that dealeth with a slack hand: but the hand of the diligent maketh rich.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 10:4, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 330,
+      "id": "Q338",
+      "mode": "brakes",
+      "text": "Haste trips up its own heels.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 331,
+      "id": "Q339",
+      "mode": "gas",
+      "text": "Up, sluggard, and waste not life; in the grave will be sleeping enough.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 332,
+      "id": "Q33",
+      "mode": "brakes",
+      "text": "But it is necessary to take rest also.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book V.51, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 333,
+      "id": "Q340",
+      "mode": "gas",
+      "text": "Begin therefore with little things.",
+      "author": "Epictetus",
+      "work": "Enchiridion, section 12, trans. Thomas Wentworth Higginson (1865)",
+      "url": "https://www.gutenberg.org/cache/epub/45109/pg45109.txt"
+    },
+    {
+      "day": 334,
+      "id": "Q05",
+      "mode": "brakes",
+      "text": "No man is at the mercy of affairs. He gets entangled in them of his own accord, and then flatters himself that being busy is a proof of happiness.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 106, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_106"
+    },
+    {
+      "day": 335,
+      "id": "Q341",
+      "mode": "gas",
+      "text": "No great work has ever been done \"at a heat.\"",
+      "author": "Samuel Smiles",
+      "work": "Thrift, ch. I",
+      "url": "https://www.gutenberg.org/cache/epub/14418/pg14418.txt"
+    },
+    {
+      "day": 336,
+      "id": "Q342",
+      "mode": "brakes",
+      "text": "Have no care for the morrow; think only of doing well to-day",
+      "author": "Francis de Sales",
+      "work": "Maxims and Counsels of St. Francis de Sales for Every Day of the Year, no. 5, trans. Ella McMahon",
+      "url": "https://www.gutenberg.org/cache/epub/73661/pg73661.txt"
+    },
+    {
+      "day": 337,
+      "id": "Q343",
+      "mode": "gas",
+      "text": "Let us, then, be up and doing,",
+      "author": "Henry Wadsworth Longfellow",
+      "work": "“A Psalm of Life”",
+      "url": "https://www.gutenberg.org/cache/epub/1365/pg1365.txt"
+    },
+    {
+      "day": 338,
+      "id": "Q18",
+      "mode": "brakes",
+      "text": "and he that hasteth with his feet sinneth.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 19:2, King James Version",
+      "url": "https://en.wikisource.org/wiki/Bible_(King_James)/Proverbs"
+    },
+    {
+      "day": 339,
+      "id": "Q344",
+      "mode": "gas",
+      "text": "Speak little, do much.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 340,
+      "id": "Q21",
+      "mode": "brakes",
+      "text": "The hero then will know how to wait, as well as to make haste.",
+      "author": "Henry David Thoreau",
+      "work": "A Week on the Concord and Merrimack Rivers, “Monday”",
+      "url": "https://www.gutenberg.org/cache/epub/4232/pg4232.txt"
+    },
+    {
+      "day": 341,
+      "id": "Q345",
+      "mode": "gas",
+      "text": "You must be not only present in the body, but watchful in mind, if you would avail yourself of the fleeting opportunity.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 22, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_22"
+    },
+    {
+      "day": 342,
+      "id": "Q346",
+      "mode": "brakes",
+      "text": "It is difficult to be just to the passing moment.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Maxims and Reflections, Life and Character, no. 100, trans. Bailey Saunders (1893)",
+      "url": "https://www.gutenberg.org/cache/epub/33670/pg33670.txt"
+    },
+    {
+      "day": 343,
+      "id": "Q347",
+      "mode": "gas",
+      "text": "Step by step the ladder is climbed.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 344,
+      "id": "Q348",
+      "mode": "brakes",
+      "text": "Look before, or you'll find yourself behind.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 345,
+      "id": "Q349",
+      "mode": "gas",
+      "text": "Prepare thy work without, and make it fit for thyself in the field; and afterwards build thine house.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 24:27, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 346,
+      "id": "Q350",
+      "mode": "brakes",
+      "text": "It is the height of folly to refuse the present hour of happiness, or wantonly to spoil it by vexation at by-gones or uneasiness about what is to come.",
+      "author": "Arthur Schopenhauer",
+      "work": "Counsels and Maxims, trans. T. Bailey Saunders",
+      "url": "https://www.gutenberg.org/cache/epub/10715/pg10715.txt"
+    },
+    {
+      "day": 347,
+      "id": "Q351",
+      "mode": "gas",
+      "text": "God gives all things to industry.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 348,
+      "id": "Q352",
+      "mode": "brakes",
+      "text": "In your patience possess ye your souls.",
+      "author": "Luke (KJV)",
+      "work": "Luke 21:19, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 349,
+      "id": "Q353",
+      "mode": "gas",
+      "text": "The most finished man of the world would be one who was never irresolute and never in a hurry.",
+      "author": "Arthur Schopenhauer",
+      "work": "Counsels and Maxims, trans. T. Bailey Saunders",
+      "url": "https://www.gutenberg.org/cache/epub/10715/pg10715.txt"
+    },
+    {
+      "day": 350,
+      "id": "Q354",
+      "mode": "brakes",
+      "text": "No man safely goeth abroad who loveth not to rest at home.",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XX, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 351,
+      "id": "Q355",
+      "mode": "gas",
+      "text": "Work straight on in absolute duty, and you lend an arm and an encouragement to all the youth of the universe.",
+      "author": "Ralph Waldo Emerson",
+      "work": "“Education,” Lectures and Biographical Sketches (1883)",
+      "url": "https://www.gutenberg.org/cache/epub/75942/pg75942.txt"
+    },
+    {
+      "day": 352,
+      "id": "Q02",
+      "mode": "brakes",
+      "text": "This is what happens when you hurry through a maze; the faster you go, the worse you are entangled.",
+      "author": "Seneca",
+      "work": "Moral Letters to Lucilius, Letter 44, trans. Richard Mott Gummere (Loeb, 1917–1925)",
+      "url": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_44"
+    },
+    {
+      "day": 353,
+      "id": "Q356",
+      "mode": "gas",
+      "text": "Arise, begin this very moment, and say, “Now is the time to do: now is the time to fight, now is the proper time for amendment.”",
+      "author": "Thomas à Kempis",
+      "work": "The Imitation of Christ, Book I, ch. XXII, trans. William Benham",
+      "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt"
+    },
+    {
+      "day": 354,
+      "id": "Q357",
+      "mode": "brakes",
+      "text": "More haste worse speed.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 355,
+      "id": "Q358",
+      "mode": "gas",
+      "text": "Behold, the day is passing swiftly over, our life is passing swiftly over; and the night cometh, wherein no man can work.",
+      "author": "Thomas Carlyle",
+      "work": "Past and Present, Book III, ch. IV",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 356,
+      "id": "Q359",
+      "mode": "brakes",
+      "text": "There were times when I could not afford to sacrifice the bloom of the present moment to any work, whether of the head or hands.",
+      "author": "Henry David Thoreau",
+      "work": "Walden, “Sounds”",
+      "url": "https://www.gutenberg.org/cache/epub/205/pg205.txt"
+    },
+    {
+      "day": 357,
+      "id": "Q360",
+      "mode": "gas",
+      "text": "Industry pays debts, despair increases them.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    },
+    {
+      "day": 358,
+      "id": "Q361",
+      "mode": "brakes",
+      "text": "Better is a dry morsel, and quietness therewith, than an house full of sacrifices with strife.",
+      "author": "Proverbs (KJV)",
+      "work": "Proverbs 17:1, King James Version",
+      "url": "https://www.gutenberg.org/cache/epub/10/pg10.txt"
+    },
+    {
+      "day": 359,
+      "id": "Q362",
+      "mode": "gas",
+      "text": "It matters not though a youth be slow, if he be but diligent.",
+      "author": "Samuel Smiles",
+      "work": "Self-Help, ch. XI",
+      "url": "https://www.gutenberg.org/cache/epub/935/pg935.txt"
+    },
+    {
+      "day": 360,
+      "id": "Q39",
+      "mode": "brakes",
+      "text": "Thousands of tired, nerve-shaken, over-civilized people are beginning to find out that going to the mountains is going home; that wildness is a necessity;",
+      "author": "John Muir",
+      "work": "Our National Parks, ch. 1, “The Wild Parks and Forest Reservations of the West”",
+      "url": "https://archive.org/download/ournationalparks00mu/ournationalparks00mu_djvu.txt"
+    },
+    {
+      "day": 361,
+      "id": "Q363",
+      "mode": "gas",
+      "text": "Work, and despair not.",
+      "author": "Johann Wolfgang von Goethe",
+      "work": "Verse quoted and translated by Thomas Carlyle, Past and Present, Book II, ch. XVII (signed “—Goethe”)",
+      "url": "https://www.gutenberg.org/cache/epub/13534/pg13534.txt"
+    },
+    {
+      "day": 362,
+      "id": "Q32",
+      "mode": "brakes",
+      "text": "Have you known how to take repose, you have done more than he who has taken empires and cities.",
+      "author": "Michel de Montaigne",
+      "work": "Essays, Book III, ch. XIII, “Of Experience,” trans. Charles Cotton (1685–86), ed. Hazlitt",
+      "url": "https://en.wikisource.org/wiki/The_Essays_of_Montaigne/Book_III/Chapter_XIII"
+    },
+    {
+      "day": 363,
+      "id": "Q364",
+      "mode": "gas",
+      "text": "Procrastination is the thief of time.",
+      "author": "Traditional proverb",
+      "work": "A Dictionary of English Proverbs and Proverbial Phrases (Hazlitt, 1907)",
+      "url": "https://www.gutenberg.org/cache/epub/39281/pg39281.txt"
+    },
+    {
+      "day": 364,
+      "id": "Q66",
+      "mode": "brakes",
+      "text": "For the greatest part of what we say and do being unnecessary, if a man takes this away, he will have more leisure and less uneasiness.",
+      "author": "Marcus Aurelius",
+      "work": "Meditations, Book IV.24, trans. George Long (1862)",
+      "url": "https://www.gutenberg.org/cache/epub/15877/pg15877.txt"
+    },
+    {
+      "day": 365,
+      "id": "Q365",
+      "mode": "gas",
+      "text": "Well done is twice done.",
+      "author": "Benjamin Franklin (Poor Richard)",
+      "work": "Poor Richard’s Almanack",
+      "url": "https://en.wikisource.org/wiki/Poor_Richard%27s_Almanack"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "P01",
+      "text": "What can wait until tomorrow?"
+    },
+    {
+      "id": "P02",
+      "text": "Where am I rushing today, and what is it costing me?"
+    },
+    {
+      "id": "P03",
+      "text": "If I slowed down by ten percent, what would get better?"
+    },
+    {
+      "id": "P04",
+      "text": "Am I going too fast to notice what matters today?"
+    },
+    {
+      "id": "P05",
+      "text": "What would “wisely and slow” look like for my next task?"
+    },
+    {
+      "id": "P06",
+      "text": "Is this really urgent, or does it only feel urgent?"
+    },
+    {
+      "id": "P07",
+      "text": "What is one thing I can give my full patience to today?"
+    },
+    {
+      "id": "P08",
+      "text": "Where could waiting a little longer lead to a better result?"
+    },
+    {
+      "id": "P09",
+      "text": "What small step can I take now and trust to grow over time?"
+    },
+    {
+      "id": "P10",
+      "text": "When did I last truly rest, not just stop?"
+    },
+    {
+      "id": "P11",
+      "text": "What would a real break look like today, even a short one?"
+    },
+    {
+      "id": "P12",
+      "text": "Have I planned time to rest, or only time to do?"
+    },
+    {
+      "id": "P13",
+      "text": "What is right in front of me right now?"
+    },
+    {
+      "id": "P14",
+      "text": "Can I give this one moment my whole attention?"
+    },
+    {
+      "id": "P15",
+      "text": "Who needs me to be fully here today?"
+    },
+    {
+      "id": "P16",
+      "text": "What can I take off today’s list and still be fine?"
+    },
+    {
+      "id": "P17",
+      "text": "What is the one thing that matters most today?"
+    },
+    {
+      "id": "P18",
+      "text": "Am I busy, or am I doing what matters?"
+    },
+    {
+      "id": "P19",
+      "text": "Where am I filling the vessel too full?"
+    }
+  ]
+}

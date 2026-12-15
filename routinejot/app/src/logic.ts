@@ -438,6 +438,7 @@ export function cleanSettings(value: unknown): Settings {
     theme: isKnownThemeId(row.theme) ? row.theme : 'light',
     pro: row.pro === true,
     onboarded: row.onboarded === true,
+    bibleVerses: row.bibleVerses !== false,
   }
 }
 
