@@ -16,7 +16,7 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'quiet' | 'danger' }) {
   const look = {
-    primary: 'bg-accent text-ink',
+    primary: 'fill-accent',
     secondary: 'border border-line bg-panel2 text-cream',
     quiet: 'bg-transparent text-accenttext',
     danger: 'border border-bad/40 bg-badbg text-bad',
@@ -25,7 +25,7 @@ export function Button({
     <button
       type={type}
       {...props}
-      className={cx('inline-flex min-h-14 w-full items-center justify-center rounded-2xl px-4 text-lg font-semibold disabled:opacity-45', look, className)}
+      className={cx('inline-flex min-h-14 w-full items-center justify-center rounded-2xl px-4 text-lg font-semibold', look, className)}
     />
   )
 }

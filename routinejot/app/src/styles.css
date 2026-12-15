@@ -18,6 +18,7 @@
   --accent: #8a3e24;
   --accent-text: #6d3018;
   --ink: #fffaf3;
+  --on-accent: #fffaf3;
   --sage: #2f6b4f;
   --good: #1f5c28;
   --good-bg: #e7f3df;
@@ -42,6 +43,7 @@
   --accent: #e4b08a;
   --accent-text: #f0c09a;
   --ink: #2a1c12;
+  --on-accent: #2a1c12;
   --sage: #9dbeab;
   --good: #d5ecd4;
   --good-bg: #243028;
@@ -101,12 +103,34 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea {
   color: inherit;
 }
 
 button {
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-text-fill-color: currentColor;
+}
+
+.fill-accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-width: 1px;
+  border-color: var(--faint);
+  background: color-mix(in srgb, var(--panel-2) 55%, var(--canvas));
+  color: var(--mist);
+  box-shadow: none;
+  opacity: 1;
 }
 
 :focus-visible {

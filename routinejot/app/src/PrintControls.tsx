@@ -15,7 +15,7 @@ export function PrintButton({ kind, label, request, testId }: { kind: PrintKind;
       <button
         type="button"
         data-testid={testId}
-        className="min-h-12 rounded-2xl border border-line bg-paper px-4 text-sm font-semibold"
+        className="min-h-12 rounded-2xl border border-line bg-paper px-4 text-sm font-semibold text-cream"
         onClick={() => {
           if (!allowed) {
             setNote(LOCKED)
@@ -82,7 +82,7 @@ export function PrintRangeForm() {
           <span className="text-sm font-semibold text-mist">Through</span>
           <input data-testid="print-range-end" className="field" type="date" value={end} onChange={(event) => setEnd(event.target.value)} />
         </label>
-        <button type="button" data-testid="print-range" className="min-h-12 rounded-2xl border border-line bg-paper px-4 text-sm font-semibold" onClick={printRange}>
+        <button type="button" data-testid="print-range" className="min-h-12 rounded-2xl border border-line bg-paper px-4 text-sm font-semibold text-cream" onClick={printRange}>
           Print these days
         </button>
         <p className="text-sm leading-relaxed text-mist">Up to {PRINT_RANGE_LIMIT} days. Each day starts on its own page.</p>

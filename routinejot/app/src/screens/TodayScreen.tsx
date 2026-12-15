@@ -40,11 +40,11 @@ export function TodayScreen() {
     <div className="mx-auto grid max-w-xl gap-4">
       <InstallBanner onOpen={() => nav.setTab('more')} />
       <div className="flex items-center justify-between gap-2">
-        <button type="button" data-testid="day-prev" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
+        <button type="button" data-testid="day-prev" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold text-cream" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
           ←
         </button>
         <JumpDate date={date} onJump={setDate} />
-        <button type="button" data-testid="day-next" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
+        <button type="button" data-testid="day-next" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold text-cream" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
           →
         </button>
       </div>
@@ -211,14 +211,14 @@ function StepTimer({ minutes }: { minutes: number }) {
   }, [left, pro])
   if (left == null) {
     return (
-      <button type="button" data-testid="step-timer" className="min-h-12 justify-self-start rounded-2xl border border-line px-4 text-sm font-semibold" onClick={() => setLeft(minutes * 60)}>
+      <button type="button" data-testid="step-timer" className="min-h-12 justify-self-start rounded-2xl border border-line px-4 text-sm font-semibold text-cream" onClick={() => setLeft(minutes * 60)}>
         Start {formatTimer(minutes * 60)}
       </button>
     )
   }
   if (left <= 0) return <p className="text-sm font-semibold text-sage">Time is up. The timer only runs while this page is open.</p>
   return (
-    <button type="button" data-testid="step-timer-stop" className="min-h-12 justify-self-start rounded-2xl bg-accent px-4 text-sm font-semibold text-ink" onClick={() => setLeft(null)}>
+    <button type="button" data-testid="step-timer-stop" className="min-h-12 justify-self-start rounded-2xl fill-accent px-4 text-sm font-semibold" onClick={() => setLeft(null)}>
       Stop {formatTimer(left)}
     </button>
   )

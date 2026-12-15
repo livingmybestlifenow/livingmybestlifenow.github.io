@@ -16,6 +16,7 @@
   --accent: #8e3052;
   --accent-text: #7a2344;
   --ink: #fff8f4;
+  --on-accent: #fff8f4;
   --sage: #1f6848;
   --good: #145c32;
   --good-bg: #e4f3e6;
@@ -40,6 +41,7 @@
   --accent: #f0a8bc;
   --accent-text: #f6c0ce;
   --ink: #2a1218;
+  --on-accent: #2a1218;
   --sage: #b7e0c8;
   --good: #d8f5e2;
   --good-bg: #1c3028;
@@ -64,6 +66,7 @@
   --accent: #1a3f6e;
   --accent-text: #14345c;
   --ink: #f6f3ec;
+  --on-accent: #f6f3ec;
   --sage: #1c5c3c;
   --good: #145232;
   --good-bg: #e2f0e4;
@@ -88,6 +91,7 @@
   --accent: #e2c07a;
   --accent-text: #f0d59a;
   --ink: #1a1408;
+  --on-accent: #1a1408;
   --sage: #a8d8bc;
   --good: #d6f3e0;
   --good-bg: #1a2e26;
@@ -112,6 +116,7 @@
   --accent: #a45b6c;
   --accent-text: #7d3d4e;
   --ink: #fff7f5;
+  --on-accent: #fff7f5;
   --sage: #245c3c;
   --good: #1f5c38;
   --good-bg: #e5f3ea;
@@ -136,6 +141,7 @@
   --accent: #f0b0c0;
   --accent-text: #f4c4d0;
   --ink: #2a161c;
+  --on-accent: #2a161c;
   --sage: #b7d8c4;
   --good: #d4ecd8;
   --good-bg: #243028;
@@ -160,6 +166,7 @@
   --accent: #3d6294;
   --accent-text: #2a4a78;
   --ink: #f5f8fc;
+  --on-accent: #f5f8fc;
   --sage: #1f5c38;
   --good: #1d5a34;
   --good-bg: #e4f2e6;
@@ -184,6 +191,7 @@
   --accent: #b4d0f0;
   --accent-text: #c8dcf4;
   --ink: #121820;
+  --on-accent: #121820;
   --sage: #b7d8c4;
   --good: #d4ecd8;
   --good-bg: #1c3024;
@@ -208,6 +216,7 @@
   --accent: #3d7a5c;
   --accent-text: #2a5c44;
   --ink: #f4fbf7;
+  --on-accent: #f4fbf7;
   --sage: #1f5c38;
   --good: #1c5c30;
   --good-bg: #e3f3e4;
@@ -232,6 +241,7 @@
   --accent: #b4e0c8;
   --accent-text: #c8ead8;
   --ink: #101c16;
+  --on-accent: #101c16;
   --sage: #b7d8c4;
   --good: #d4ecd8;
   --good-bg: #1c3024;
@@ -256,6 +266,7 @@
   --accent: #8a6230;
   --accent-text: #6e4c22;
   --ink: #fffaf0;
+  --on-accent: #fffaf0;
   --sage: #245c3c;
   --good: #1f5c30;
   --good-bg: #e6f3e0;
@@ -280,6 +291,7 @@
   --accent: #f0d0a0;
   --accent-text: #f4dcb8;
   --ink: #241c10;
+  --on-accent: #241c10;
   --sage: #b7d8c4;
   --good: #d8ecd4;
   --good-bg: #243024;
@@ -304,6 +316,7 @@
   --accent: #5c646e;
   --accent-text: #3e4650;
   --ink: #f7f7f8;
+  --on-accent: #f7f7f8;
   --sage: #1f5c38;
   --good: #1c5830;
   --good-bg: #e4f2e6;
@@ -328,6 +341,7 @@
   --accent: #d0d4dc;
   --accent-text: #dce0e6;
   --ink: #16181c;
+  --on-accent: #16181c;
   --sage: #b7d8c4;
   --good: #d4ecd8;
   --good-bg: #1e2c24;

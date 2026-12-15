@@ -542,11 +542,42 @@ export function themeIsFree(id: string): boolean {
   return (FREE_THEME_IDS as readonly string[]).includes(id)
 }
 
+function channel(hex: string, index: number): number {
+  return Number.parseInt(hex.slice(index + 1, index + 3), 16) / 255
+}
+
+export function relativeLuminance(hex: string): number {
+  const linear = [0, 2, 4].map((index) => {
+    const value = channel(hex, index)
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+export function contrastRatio(foreground: string, background: string): number {
+  const lighter = Math.max(relativeLuminance(foreground), relativeLuminance(background))
+  const darker = Math.min(relativeLuminance(foreground), relativeLuminance(background))
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+const WHITE = '#ffffff'
+const NEAR_BLACK = '#1a1408'
+
+/** Text on a filled accent control. A dark fill uses the paper color, or white when paper is too close. A light fill keeps dark text. */
+export function onAccentColor(tokens: Pick<ThemeTokens, 'accent' | 'paper' | 'ink'>): string {
+  const { accent, paper, ink } = tokens
+  const darkFill = contrastRatio(WHITE, accent) >= contrastRatio(NEAR_BLACK, accent)
+  if (darkFill) return contrastRatio(paper, accent) >= 4.5 ? paper : WHITE
+  if (contrastRatio(ink, accent) >= 4.5 && relativeLuminance(ink) < relativeLuminance(accent)) return ink
+  return NEAR_BLACK
+}
+
 /** CSS custom properties for one theme. Paper day lives on :root; every other theme overrides these. */
 export function themeCssVars(tokens: ThemeTokens): Record<string, string> {
   const vars: Record<string, string> = {}
   for (const key of Object.keys(CSS_VAR) as (keyof ThemeTokens)[]) {
     vars[CSS_VAR[key]] = tokens[key]
   }
+  vars['--on-accent'] = onAccentColor(tokens)
   return vars
 }

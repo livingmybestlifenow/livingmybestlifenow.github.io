@@ -188,7 +188,7 @@ export function InstallCard() {
         <>
           <p className="mt-2 leading-relaxed text-mist">This page is inside another app, so Android can’t install it from here. Open it in Chrome, then install {APP_NAME}.</p>
           <div className="mt-4 grid gap-3">
-            <a className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-accent px-4 text-lg font-semibold text-ink" href={chromeIntent(window.location.href)}>
+            <a className="inline-flex min-h-14 items-center justify-center rounded-2xl fill-accent px-4 text-lg font-semibold" href={chromeIntent(window.location.href)}>
               Open in Chrome
             </a>
             <Button variant="secondary" onClick={() => void copyLink()}>

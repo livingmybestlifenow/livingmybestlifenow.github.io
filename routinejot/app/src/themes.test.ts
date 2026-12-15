@@ -5,13 +5,21 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { cleanSettings, effectiveTheme } from './logic'
 import { canUseTheme, FREE_THEME_IDS, PRO_THEME_IDS } from './tiers'
-import { THEMES, themeCssVars, themeIsFree } from './themes'
+import { THEMES, contrastRatio, onAccentColor, relativeLuminance, themeCssVars, themeIsFree } from './themes'
 import { DEFAULT_SETTINGS, type ThemeName } from './types'
 
 function luminance(hex: string): number {
   const channels = [0, 2, 4].map((index) => Number.parseInt(hex.slice(index + 1, index + 3), 16) / 255)
   const linear = channels.map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
   return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+function mixHex(foreground: string, background: string, weight: number): string {
+  const channels = (hex: string) => [0, 2, 4].map((index) => Number.parseInt(hex.slice(index + 1, index + 3), 16))
+  const left = channels(foreground)
+  const right = channels(background)
+  const mixed = left.map((value, index) => Math.round(value * weight + right[index] * (1 - weight)))
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }
 
 function contrast(foreground: string, background: string): number {
@@ -69,6 +77,26 @@ describe('color themes', () => {
       if (theme.id !== 'light') {
         expect(contrast(theme.tokens.faint, theme.tokens.paper), `${theme.id} faint`).toBeGreaterThanOrEqual(4.5)
       }
+    }
+  })
+
+  it('puts light text on dark fills and dark text on light fills', () => {
+    for (const theme of THEMES) {
+      const onAccent = onAccentColor(theme.tokens)
+      const { accent, paper } = theme.tokens
+      expect(contrastRatio(onAccent, accent), `${theme.id} on accent`).toBeGreaterThanOrEqual(4.5)
+      const darkFill = contrastRatio('#ffffff', accent) >= contrastRatio('#1a1408', accent)
+      if (darkFill) {
+        expect(onAccent, `${theme.id} paper or white`).toBe(contrastRatio(paper, accent) >= 4.5 ? paper : '#ffffff')
+        expect(relativeLuminance(onAccent), `${theme.id} light text`).toBeGreaterThan(relativeLuminance(accent))
+      } else {
+        expect(relativeLuminance(onAccent), `${theme.id} dark text`).toBeLessThan(relativeLuminance(accent))
+      }
+      const disabled = mixHex(theme.tokens.panel2, theme.tokens.canvas, 0.55)
+      expect(contrastRatio(theme.tokens.mist, disabled), `${theme.id} disabled`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(theme.tokens.cream, theme.tokens.panel2), `${theme.id} secondary`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(theme.tokens.accentText, theme.tokens.canvas), `${theme.id} selected nav`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(theme.tokens.mist, theme.tokens.canvas), `${theme.id} nav`).toBeGreaterThanOrEqual(4.5)
     }
   })
 

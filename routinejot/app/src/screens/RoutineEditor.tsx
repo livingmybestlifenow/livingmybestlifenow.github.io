@@ -118,7 +118,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
                 type="button"
                 data-testid={`day-${DAY_LABELS[day].toLowerCase()}`}
                 aria-pressed={on}
-                className={on ? 'min-h-12 rounded-2xl bg-accent font-semibold text-ink' : 'min-h-12 rounded-2xl border border-line bg-paper font-semibold'}
+                className={on ? 'min-h-12 rounded-2xl fill-accent font-semibold' : 'min-h-12 rounded-2xl border border-line bg-paper font-semibold text-cream'}
                 onClick={() => {
                   const days = on ? draft.days.filter((item) => item !== day) : [...draft.days, day].sort((a, b) => a - b)
                   patch({ days })
@@ -537,7 +537,7 @@ function CueField({
               key={`${blank.label}-${blank.start}`}
               type="button"
               data-testid={`cue-blank-${blank.label}`}
-              className="min-h-12 rounded-full border border-line bg-paper px-3 text-sm font-semibold"
+              className="min-h-12 rounded-full border border-line bg-paper px-3 text-sm font-semibold text-cream"
               onClick={() => {
                 const input = ref.current
                 if (!input) return
@@ -575,8 +575,8 @@ function PickButton({ pick, suggested, onChoose }: { pick: CuePick; suggested?: 
       data-testid={suggested ? 'cue-pick-suggestion' : `cue-pick-${pick.id}`}
       className={
         suggested
-          ? 'min-h-12 rounded-2xl border-2 border-accent bg-paper px-4 py-3 text-left'
-          : 'min-h-12 rounded-2xl border border-line bg-paper px-4 py-3 text-left'
+          ? 'min-h-12 rounded-2xl border-2 border-accent bg-paper px-4 py-3 text-left text-cream'
+          : 'min-h-12 rounded-2xl border border-line bg-paper px-4 py-3 text-left text-cream'
       }
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onChoose(pick.phrase)}

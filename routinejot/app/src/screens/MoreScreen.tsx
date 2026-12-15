@@ -44,7 +44,7 @@ export function MoreScreen() {
             role="switch"
             aria-checked={settings.pro}
             data-testid="pro-toggle"
-            className={settings.pro ? 'min-h-12 rounded-full bg-accent px-4 font-semibold text-ink' : 'min-h-12 rounded-full border border-line px-4 font-semibold'}
+            className={settings.pro ? 'min-h-12 rounded-full fill-accent px-4 font-semibold' : 'min-h-12 rounded-full border border-line px-4 font-semibold text-cream'}
             onClick={() => void updateSettings({ pro: !settings.pro })}
           >
             {settings.pro ? 'On for this test' : 'Off'}
@@ -70,7 +70,7 @@ export function MoreScreen() {
             role="switch"
             aria-checked={settings.bibleVerses}
             data-testid="bible-toggle"
-            className={settings.bibleVerses ? 'min-h-12 shrink-0 rounded-full bg-accent px-4 font-semibold text-ink' : 'min-h-12 shrink-0 rounded-full border border-line px-4 font-semibold'}
+            className={settings.bibleVerses ? 'min-h-12 shrink-0 rounded-full fill-accent px-4 font-semibold' : 'min-h-12 shrink-0 rounded-full border border-line px-4 font-semibold text-cream'}
             onClick={() => void updateSettings({ bibleVerses: !settings.bibleVerses })}
           >
             {settings.bibleVerses ? 'On' : 'Off'}

@@ -37,7 +37,7 @@ export function ThemePicker() {
           <span className="check" aria-hidden="true">
             ✓
           </span>
-          <span className="rounded-2xl bg-accent px-3 py-2 text-sm font-semibold text-ink">Button</span>
+          <span className="rounded-2xl fill-accent px-3 py-2 text-sm font-semibold">Button</span>
           <span className="text-sm font-semibold text-accenttext">Link</span>
           <span className="text-sm font-semibold text-sage">Done</span>
         </div>
