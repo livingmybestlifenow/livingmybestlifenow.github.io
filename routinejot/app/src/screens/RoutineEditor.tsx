@@ -235,11 +235,27 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
               <span>Track as a habit</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" aria-label={`Move step ${index + 1} up`} onClick={() => patch({ steps: moveIndex(draft.steps, index, -1) })}>
-                Up
+              <Button
+                variant="secondary"
+                className="min-h-12 gap-1.5 px-2 text-sm"
+                aria-label={`Move step ${index + 1} earlier`}
+                data-testid={`step-earlier-${index}`}
+                disabled={index === 0}
+                onClick={() => patch({ steps: moveIndex(draft.steps, index, -1) })}
+              >
+                <StepArrow direction="up" />
+                Move earlier
               </Button>
-              <Button variant="secondary" aria-label={`Move step ${index + 1} down`} onClick={() => patch({ steps: moveIndex(draft.steps, index, 1) })}>
-                Down
+              <Button
+                variant="secondary"
+                className="min-h-12 gap-1.5 px-2 text-sm"
+                aria-label={`Move step ${index + 1} later`}
+                data-testid={`step-later-${index}`}
+                disabled={index === draft.steps.length - 1}
+                onClick={() => patch({ steps: moveIndex(draft.steps, index, 1) })}
+              >
+                <StepArrow direction="down" />
+                Move later
               </Button>
             </div>
             {index > 0 ? (
@@ -384,6 +400,14 @@ function NewGoalForm({
         </Button>
       </div>
     </div>
+  )
+}
+
+function StepArrow({ direction }: { direction: 'up' | 'down' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {direction === 'up' ? <path d="M8 13V3M4 6.5 8 3l4 3.5" /> : <path d="M8 3v10M4 9.5 8 13l4-3.5" />}
+    </svg>
   )
 }
 
