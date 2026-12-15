@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
 import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, editorRoutineCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
-import { ALL_DAYS, DAY_LABELS, type Routine, type RoutineStep } from '../types'
+import { ALL_DAYS, DAY_LABELS, type Pillar, type Routine, type RoutineStep } from '../types'
 import { Button, message, ProNote } from '../ui'
 import { allows } from '../tiers'
 
@@ -20,6 +20,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [addingGoal, setAddingGoal] = useState(false)
   const pillars = byOrder(store.pillars)
   const goals = byOrder(store.goals.filter((goal) => goal.pillarId === draft.pillarId))
   const room = habitRoom(store.settings.pro, store.routines, draft.id)
@@ -138,17 +139,43 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           ))}
         </select>
       </label>
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-mist">Goal</span>
-        <select data-testid="routine-goal" className="field" value={draft.goalId ?? ''} onChange={(event) => patch({ goalId: event.target.value || null })}>
-          <option value="">None</option>
-          {goals.map((goal) => (
-            <option key={goal.id} value={goal.id}>
-              {goal.text}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid gap-2">
+        <label className="grid gap-2">
+          <span className="text-sm font-semibold text-mist">Goal</span>
+          <select
+            data-testid="routine-goal"
+            className="field"
+            value={draft.goalId ?? ''}
+            onChange={(event) => {
+              if (event.target.value === 'new') {
+                setAddingGoal(true)
+                return
+              }
+              setAddingGoal(false)
+              patch({ goalId: event.target.value || null })
+            }}
+          >
+            <option value="">None</option>
+            {goals.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.text}
+              </option>
+            ))}
+            <option value="new">+ New goal</option>
+          </select>
+        </label>
+        {addingGoal ? (
+          <NewGoalForm
+            pillars={pillars}
+            initialPillarId={draft.pillarId}
+            onCancel={() => setAddingGoal(false)}
+            onCreated={(pillarId, goalId) => {
+              patch({ pillarId, goalId })
+              setAddingGoal(false)
+            }}
+          />
+        ) : null}
+      </div>
       <div className="grid gap-3">
         <h2 className="text-xl font-semibold">Steps</h2>
         <p className="text-sm leading-relaxed text-mist">
@@ -275,6 +302,87 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           Delete routine
         </Button>
       ) : null}
+    </div>
+  )
+}
+
+function NewGoalForm({
+  pillars,
+  initialPillarId,
+  onCancel,
+  onCreated,
+}: {
+  pillars: Pillar[]
+  initialPillarId: string | null
+  onCancel: () => void
+  onCreated: (pillarId: string, goalId: string) => void
+}) {
+  const store = useStore()
+  const [pillarId, setPillarId] = useState(initialPillarId && pillars.some((pillar) => pillar.id === initialPillarId) ? initialPillarId : (pillars[0]?.id ?? ''))
+  const [text, setText] = useState('')
+  const [target, setTarget] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    setError(null)
+    if (!pillarId) {
+      setError('Choose a pillar for this goal.')
+      return
+    }
+    if (!text.trim()) {
+      setError('Write the goal.')
+      return
+    }
+    setBusy(true)
+    try {
+      const id = await store.addGoal(pillarId, text, target || null)
+      if (!id) {
+        setError('Write the goal.')
+        setBusy(false)
+        return
+      }
+      onCreated(pillarId, id)
+    } catch (caught) {
+      setError(message(caught))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="page grid gap-3 p-4" data-testid="new-goal-form">
+      <p className="font-semibold">New goal</p>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Pillar</span>
+        <select data-testid="new-goal-pillar" className="field" value={pillarId} onChange={(event) => setPillarId(event.target.value)}>
+          {pillars.map((pillar) => (
+            <option key={pillar.id} value={pillar.id}>
+              {pillar.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Goal</span>
+        <input data-testid="new-goal-text" className="field" value={text} onChange={(event) => setText(event.target.value)} />
+      </label>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Target date</span>
+        <input data-testid="new-goal-date" className="field" type="date" value={target} onChange={(event) => setTarget(event.target.value)} />
+      </label>
+      {error ? (
+        <p role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" data-testid="new-goal-cancel" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button data-testid="new-goal-save" disabled={busy} onClick={() => void save()}>
+          Save goal
+        </Button>
+      </div>
     </div>
   )
 }
