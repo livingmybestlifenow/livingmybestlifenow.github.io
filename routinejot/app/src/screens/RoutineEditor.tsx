@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
+import { routineClock } from '../format'
 import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, editorRoutineCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
 import { ALL_DAYS, DAY_LABELS, type Pillar, type Routine, type RoutineStep } from '../types'
@@ -23,6 +24,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   const [addingGoal, setAddingGoal] = useState(false)
   const pillars = byOrder(store.pillars)
   const goals = byOrder(store.goals.filter((goal) => goal.pillarId === draft.pillarId))
+  const clock = routineClock(draft.time, draft.steps)
   const room = habitRoom(store.settings.pro, store.routines, draft.id)
   const trackedHere = draft.steps.filter((step) => step.tracked).length
 
@@ -92,6 +94,11 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           onChange={(event) => patch({ time: event.target.value || null })}
         />
       </label>
+      {clock.summary ? (
+        <p className="text-sm font-semibold text-mist" data-testid="routine-clock">
+          {clock.summary}
+        </p>
+      ) : null}
       <CueField
         stepNumber={0}
         testId="routine-cue"
@@ -205,6 +212,11 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
                 patchStep(step.id, { minutes: raw && minutes ? minutes : null })
               }}
             />
+            {clock.steps[index]?.label ? (
+              <p className="text-sm font-semibold text-mist" data-testid={`step-clock-${index}`}>
+                {clock.steps[index].label}
+              </p>
+            ) : null}
             <input
               className="field"
               aria-label={`Two-minute version for step ${index + 1}`}

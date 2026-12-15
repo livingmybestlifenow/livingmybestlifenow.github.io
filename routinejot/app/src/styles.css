@@ -243,6 +243,14 @@ textarea.ruled {
   box-shadow: 0 0 0 999px #1c181488;
 }
 
+html.keyboard-open .tabbar {
+  display: none;
+}
+
+html.keyboard-open .page-pad {
+  padding-bottom: 1.5rem;
+}
+
 @media (min-width: 768px) {
   html {
     scroll-padding-bottom: 0;

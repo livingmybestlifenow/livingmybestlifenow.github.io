@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
-import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong } from '../format'
+import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong, routineClock } from '../format'
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
@@ -107,6 +107,7 @@ function RoutineCard({ routine, date, viewingToday }: { routine: Routine; date: 
   const timing = viewingToday ? routineTiming(routine.time, new Date()) : null
   const pillar = store.pillars.find((item) => item.id === routine.pillarId)
   const goal = store.goals.find((item) => item.id === routine.goalId)
+  const clock = routineClock(routine.time, routine.steps)
   return (
     <article className="page grid gap-3 p-4" data-testid={`routine-${slug(routine.name)}`}>
       <header className="flex items-start justify-between gap-3">
@@ -122,6 +123,7 @@ function RoutineCard({ routine, date, viewingToday }: { routine: Routine; date: 
               {[pillar?.name, goal?.text].filter(Boolean).join(' · ')}
             </p>
           ) : null}
+          {clock.summary ? <p className="text-sm font-semibold text-mist">{clock.summary}</p> : null}
         </div>
         <p className="mono text-sm text-mist">
           {progress.done}/{progress.total}
@@ -129,15 +131,15 @@ function RoutineCard({ routine, date, viewingToday }: { routine: Routine; date: 
       </header>
       {progress.total > 0 && progress.done === progress.total ? <p className="text-sm text-sage">Done for this day.</p> : null}
       <ul className="grid gap-3">
-        {routine.steps.map((step) => (
-          <StepRow key={step.id} routine={routine} step={step} date={date} />
+        {routine.steps.map((step, index) => (
+          <StepRow key={step.id} routine={routine} step={step} date={date} clockLabel={clock.steps[index]?.label ?? ''} />
         ))}
       </ul>
     </article>
   )
 }
 
-function StepRow({ routine, step, date }: { routine: Routine; step: RoutineStep; date: string }) {
+function StepRow({ routine, step, date, clockLabel }: { routine: Routine; step: RoutineStep; date: string; clockLabel: string }) {
   const store = useStore()
   const done = isStepDone(store.completions, date, routine.id, step.id)
   const [error, setError] = useState<string | null>(null)
@@ -158,6 +160,7 @@ function StepRow({ routine, step, date }: { routine: Routine; step: RoutineStep;
         <p className={done ? 'text-lg leading-snug line-through decoration-1 opacity-70' : 'text-lg leading-snug'}>{step.label}</p>
         {step.cue ? <p className="text-sm leading-relaxed text-mist">{step.cue}</p> : null}
         {step.twoMinute ? <p className="text-sm leading-relaxed text-sage">2 min: {step.twoMinute}</p> : null}
+        {clockLabel ? <p className="text-sm font-semibold text-mist">{clockLabel}</p> : null}
         {step.minutes ? <p className="text-sm text-faint">About {step.minutes} min</p> : null}
         {step.minutes && allows(store.settings.pro, 'stepTimers') ? <StepTimer minutes={step.minutes} /> : null}
         {error ? (
