@@ -106,10 +106,12 @@ export function PhotoView({
   photoId,
   alt,
   className,
+  missingLabel,
 }: {
   photoId: string | null
   alt: string
   className?: string
+  missingLabel?: string
 }) {
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -136,7 +138,8 @@ export function PhotoView({
   }, [photoId])
   if (!photoId) return null
   if (failed) {
-    return <p className="text-sm text-warn">The photo is saved on this device, but it could not be shown.</p>
+    if (!missingLabel) return null
+    return <p className="text-sm text-warn">{missingLabel}</p>
   }
   if (!url) return <div className={cx('animate-pulse bg-panel2', className)} />
   return <img src={url} alt={alt} className={cx('bg-panel2 object-contain', className)} />

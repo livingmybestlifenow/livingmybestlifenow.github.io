@@ -63,7 +63,7 @@ export function DetailScreen({ id, go }: { id: string; go: (route: Route) => voi
           {receipt.verified ? null : <span className="text-sm font-semibold text-warn">Unverified</span>}
         </div>
       </header>
-      <PhotoView photoId={receipt.photoId} alt={`Receipt photo for ${title}`} className="max-h-[28rem] w-full rounded-3xl" />
+      <PhotoView photoId={receipt.photoId} alt={`Receipt photo for ${title}`} className="max-h-[28rem] w-full rounded-3xl" missingLabel="This photo stayed on the phone." />
       <dl className="grid gap-3 rounded-3xl border border-line bg-panel p-4">
         <div>
           <dt className="text-sm text-mist">Amount</dt>

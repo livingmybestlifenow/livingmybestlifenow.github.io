@@ -4,6 +4,7 @@ import { InstallBanner } from '../install'
 import { monthKeyOf, formatDay, formatMoney, formatMonth } from '../format'
 import type { Route } from '../route'
 import { useStore } from '../store'
+import { useSync } from '../sync'
 import { CATEGORIES, categoryLabel, DISCLAIMER, type CategoryId, type Receipt } from '../types'
 import { Button, Panel, PhotoView } from '../ui'
 
@@ -17,6 +18,7 @@ export function ListScreen({
   go: (route: Route) => void
 }) {
   const { receipts, ready, loadError, lastExportAt, reload, markExported, retry } = useStore()
+  const { usingDesktopDb } = useSync()
   const [query, setQuery] = useState('')
   const [month, setMonth] = useState('all')
   const [category, setCategory] = useState<'all' | CategoryId>('all')
@@ -63,7 +65,11 @@ export function ListScreen({
       <header className="pt-2">
         <p className="text-sm font-semibold tracking-wide text-ambertext uppercase">StubJot</p>
         <h1 className="text-3xl font-semibold tracking-tight">Receipts</h1>
-        <p className="mt-1 text-mist">Photos stay on this phone. Nothing is uploaded.</p>
+        <p className="mt-1 text-mist">
+          {usingDesktopDb
+            ? 'Live copy from the phone. It updates while both are open. Photos stay on the phone unless you included them.'
+            : 'Photos stay on this phone. Nothing is uploaded.'}
+        </p>
       </header>
       {flash ? (
         <p className="rounded-2xl bg-goodbg px-4 py-3 text-good" role="status">
