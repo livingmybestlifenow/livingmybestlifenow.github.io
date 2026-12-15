@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseBackup, exportBackup } from './backup'
 import { boundedNote, FREE_NOTE_CHAR_LIMIT, PRO_FLAGS } from './tiers'
 import { snapshotToCsv } from './csv'
+import { routineClock } from './format'
 import { routinesToIcs } from './ics'
 import {
   addDays,
@@ -313,5 +314,25 @@ describe('step cue template', () => {
     expect(picks[1]).toMatchObject({ name: 'Pray', phrase: 'pray' })
     expect(picks[2]).toMatchObject({ name: 'Walk', phrase: 'walk' })
     expect(cuePicks(steps, 0, [])).toEqual([])
+  })
+})
+
+describe('running step times', () => {
+  const tidy = (text: string) => text.replace(/\u202f/g, ' ')
+
+  it('rolls minutes forward from the routine start, including midnight', () => {
+    const clock = routineClock('05:00', [{ minutes: 5 }, { minutes: null }, { minutes: 10 }], 'en-US')
+    expect(clock.steps.map((step) => tidy(step.label))).toEqual(['5:00 AM to 5:05 AM', '5:05 AM', '5:05 AM to 5:15 AM'])
+    expect(tidy(clock.summary ?? '')).toBe('Done around 5:15 AM · 15 min')
+    const late = routineClock('23:50', [{ minutes: 20 }], 'en-US')
+    expect(tidy(late.steps[0]?.label ?? '')).toBe('11:50 PM to 12:10 AM')
+    expect(tidy(late.summary ?? '')).toBe('Done around 12:10 AM · 20 min')
+  })
+
+  it('shows durations when the routine has no start time', () => {
+    const clock = routineClock(null, [{ minutes: 5 }, { minutes: null }], 'en-US')
+    expect(clock.steps.map((step) => step.label)).toEqual(['5 min', ''])
+    expect(clock.summary).toBe('5 min')
+    expect(routineClock('', [], 'en-US').summary).toBeNull()
   })
 })

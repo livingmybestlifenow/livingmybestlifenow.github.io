@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import type { ScreenPlace } from './types'
 import { AboutScreen } from './screens/AboutScreen'
 import { LearnScreen } from './screens/LearnScreen'
@@ -89,7 +89,52 @@ function Root() {
   )
 }
 
+function fieldBeingEdited(): HTMLElement | null {
+  const node = document.activeElement
+  if (!(node instanceof HTMLElement)) return null
+  if (!node.matches('input, textarea, select, [contenteditable="true"]')) return null
+  return node
+}
+
+function scrollFieldIntoView(node: HTMLElement) {
+  const viewport = window.visualViewport
+  if (!viewport) {
+    node.scrollIntoView({ block: 'center', inline: 'nearest' })
+    return
+  }
+  const rect = node.getBoundingClientRect()
+  const margin = 16
+  if (rect.bottom > viewport.height - margin) window.scrollBy({ top: rect.bottom - (viewport.height - margin) })
+  else if (rect.top < margin) window.scrollBy({ top: rect.top - margin })
+}
+
+function useKeyboardNav() {
+  useEffect(() => {
+    const root = document.documentElement
+    const sync = () => {
+      const field = fieldBeingEdited()
+      const viewport = window.visualViewport
+      const keyboard = viewport != null && window.innerHeight - viewport.height > 150
+      root.classList.toggle('keyboard-open', Boolean(field) || keyboard)
+      if (field) scrollFieldIntoView(field)
+    }
+    const onBlur = () => window.setTimeout(sync, 60)
+    document.addEventListener('focusin', sync)
+    document.addEventListener('focusout', onBlur)
+    window.visualViewport?.addEventListener('resize', sync)
+    window.visualViewport?.addEventListener('scroll', sync)
+    return () => {
+      root.classList.remove('keyboard-open')
+      document.removeEventListener('focusin', sync)
+      document.removeEventListener('focusout', onBlur)
+      window.visualViewport?.removeEventListener('resize', sync)
+      window.visualViewport?.removeEventListener('scroll', sync)
+    }
+  }, [])
+}
+
 function ReadyShell() {
+  useKeyboardNav()
   const store = useStore()
   const { error, place, rememberPlace, forgetRoutineDraft } = store
   const tab = place.tab
