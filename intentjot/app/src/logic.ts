@@ -1,7 +1,19 @@
 import { isPadId } from './music'
 import { allows } from './tiers'
 import type { Area, ListenDay, MusicEnding, PauseChoice, Settings, Statement, StatementVersion } from './types'
-import { DEFAULT_SETTINGS, MAX_SESSION_SEC } from './types'
+import { DEFAULT_SETTINGS, INTENT_PREFIX, MAX_SESSION_SEC } from './types'
+
+export const EMPTY_STATEMENT_LABEL = '(empty, tap to write)'
+
+/** The opening phrase alone is not a statement. Add used to save it before any wording. */
+export function isBlankWording(text: string): boolean {
+  const trimmed = text.trim().toLowerCase()
+  return trimmed.length === 0 || trimmed === INTENT_PREFIX.trim().toLowerCase()
+}
+
+export function statementCardText(text: string): string {
+  return isBlankWording(text) ? EMPTY_STATEMENT_LABEL : text.trim()
+}
 
 export function localDate(time = Date.now()): string {
   const date = new Date(time)

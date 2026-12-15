@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
-import { voiceLabel } from '../logic'
+import { statementCardText, voiceLabel } from '../logic'
 import { useStore } from '../store'
 import { canAddStatement, FREE_STATEMENTS_PER_AREA } from '../tiers'
-import type { Area, Statement } from '../types'
+import { INTENT_PREFIX, type Area, type Statement } from '../types'
 import { Button, Panel, ProMark } from '../ui'
 import { ImportScreen } from './ImportScreen'
 import { StatementEditor } from './StatementEditor'
 
 export function WordsScreen() {
-  const { areas, statements, settings, addArea, removeArea, moveArea, moveStatement, createStatement } = useStore()
-  const [editing, setEditing] = useState<Statement | null>(null)
+  const { areas, statements, settings, addArea, removeArea, moveArea, moveStatement } = useStore()
+  const [editing, setEditing] = useState<{ statement: Statement; isNew: boolean } | null>(null)
   const [areaName, setAreaName] = useState('')
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -19,8 +19,8 @@ export function WordsScreen() {
   if (importing) return <ImportScreen onClose={() => setImporting(false)} />
 
   if (editing) {
-    const current = statements.find((statement) => statement.id === editing.id) ?? editing
-    return <StatementEditor statement={current} onBack={() => setEditing(null)} />
+    const current = editing.isNew ? editing.statement : (statements.find((statement) => statement.id === editing.statement.id) ?? editing.statement)
+    return <StatementEditor statement={current} isNew={editing.isNew} onBack={() => setEditing(null)} />
   }
 
   return (
@@ -47,10 +47,13 @@ export function WordsScreen() {
             <ul className="grid gap-2">
               {rows.map((statement, rowIndex) => (
                 <li key={statement.id} className="rounded-2xl bg-panel2 px-3 py-3">
-                  <button type="button" className="min-h-12 w-full text-left" onClick={() => setEditing(statement)}>
-                    <span className="block font-semibold leading-snug">{statement.text}</span>
+                  <button type="button" className="min-h-12 w-full text-left" onClick={() => setEditing({ statement, isNew: false })}>
+                    <span className="block font-semibold leading-snug break-words">{statementCardText(statement.text)}</span>
                     <span className="mt-1 block text-sm text-mist">{voiceLabel(statement)}</span>
                   </button>
+                  <Button className="mt-2" data-testid={`edit-${statement.id}`} onClick={() => setEditing({ statement, isNew: false })}>
+                    Edit
+                  </Button>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <Button variant="secondary" disabled={rowIndex === 0} onClick={() => void moveStatement(statement.id, -1)}>
                       Up
@@ -73,9 +76,22 @@ export function WordsScreen() {
               data-testid={`add-statement-${area.name}`}
               disabled={capped}
               onClick={() => {
-                void createStatement(area.id)
-                  .then((statement) => setEditing(statement))
-                  .catch((caught: unknown) => setError(message(caught)))
+                const now = Date.now()
+                setEditing({
+                  isNew: true,
+                  statement: {
+                    id: crypto.randomUUID(),
+                    areaId: area.id,
+                    text: INTENT_PREFIX,
+                    versions: [],
+                    voice: { kind: 'none' },
+                    pause: null,
+                    repeats: null,
+                    order: rows.length,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                })
               }}
             >
               {capped ? 'Pro removes the cap' : 'Add a statement'}
