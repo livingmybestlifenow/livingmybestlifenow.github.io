@@ -82,7 +82,7 @@ type StoreValue = Snapshot & {
   setPillarValue: (id: string, value: string) => Promise<void>
   removePillar: (id: string) => Promise<void>
   movePillar: (id: string, direction: -1 | 1) => Promise<void>
-  addGoal: (pillarId: string, text: string, targetDate: string | null) => Promise<void>
+  addGoal: (pillarId: string, text: string, targetDate: string | null) => Promise<string | undefined>
   removeGoal: (id: string) => Promise<void>
   addIdentity: (pillarId: string, text: string) => Promise<void>
   removeIdentity: (id: string) => Promise<void>
@@ -347,6 +347,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         await putGoal(goal)
         commit({ ...current(), goals: [...current().goals, goal] })
+        return goal.id
       },
       removeGoal: async (id) => {
         await deleteGoal(id)

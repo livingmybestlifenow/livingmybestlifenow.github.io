@@ -75,7 +75,11 @@
 
 html {
   background: var(--canvas);
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+.page-pad {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
 body {
@@ -125,7 +129,7 @@ button {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.1rem;
   border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  background: var(--canvas);
   padding: 0.3rem 0.2rem calc(0.3rem + env(safe-area-inset-bottom));
 }
 
@@ -149,6 +153,18 @@ textarea.field {
 .field::placeholder {
   color: var(--mist);
   -webkit-text-fill-color: var(--mist);
+}
+
+textarea.cue-field {
+  display: block;
+  resize: none;
+  line-height: 1.45;
+  min-height: 4.75rem;
+  max-height: 45vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 textarea.ruled {
@@ -230,6 +246,10 @@ textarea.ruled {
 @media (min-width: 768px) {
   html {
     scroll-padding-bottom: 0;
+  }
+
+  .page-pad {
+    padding-bottom: 2.5rem;
   }
 
   .tabbar {

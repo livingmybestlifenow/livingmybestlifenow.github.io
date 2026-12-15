@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
-import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
+import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, editorRoutineCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
-import { ALL_DAYS, DAY_LABELS, type Routine, type RoutineStep } from '../types'
+import { ALL_DAYS, DAY_LABELS, type Pillar, type Routine, type RoutineStep } from '../types'
 import { Button, message, ProNote } from '../ui'
 import { allows } from '../tiers'
 
@@ -20,6 +20,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [addingGoal, setAddingGoal] = useState(false)
   const pillars = byOrder(store.pillars)
   const goals = byOrder(store.goals.filter((goal) => goal.pillarId === draft.pillarId))
   const room = habitRoom(store.settings.pro, store.routines, draft.id)
@@ -48,6 +49,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
       await store.saveRoutine(
         {
           ...draft,
+          cue: cueForSave(draft.cue),
           steps: draft.steps.filter((step) => step.label.trim()).map((step) => ({ ...step, cue: cueForSave(step.cue) })),
         },
         existing == null,
@@ -90,16 +92,14 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           onChange={(event) => patch({ time: event.target.value || null })}
         />
       </label>
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-mist">Cue</span>
-        <input
-          data-testid="routine-cue"
-          className="field"
-          placeholder="After I [current habit], I will [this routine] at [time or place]"
-          value={draft.cue}
-          onChange={(event) => patch({ cue: event.target.value })}
-        />
-      </label>
+      <CueField
+        stepNumber={0}
+        testId="routine-cue"
+        ariaLabel="Cue"
+        value={draft.cue}
+        picks={cuePicks(draft.steps, draft.steps.length, trackedHabits(store.routines, draft.id))}
+        onChange={(cue) => patch({ cue })}
+      />
       <fieldset className="grid gap-2">
         <legend className="text-sm font-semibold text-mist">Days</legend>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
@@ -139,17 +139,43 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           ))}
         </select>
       </label>
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-mist">Goal</span>
-        <select data-testid="routine-goal" className="field" value={draft.goalId ?? ''} onChange={(event) => patch({ goalId: event.target.value || null })}>
-          <option value="">None</option>
-          {goals.map((goal) => (
-            <option key={goal.id} value={goal.id}>
-              {goal.text}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid gap-2">
+        <label className="grid gap-2">
+          <span className="text-sm font-semibold text-mist">Goal</span>
+          <select
+            data-testid="routine-goal"
+            className="field"
+            value={draft.goalId ?? ''}
+            onChange={(event) => {
+              if (event.target.value === 'new') {
+                setAddingGoal(true)
+                return
+              }
+              setAddingGoal(false)
+              patch({ goalId: event.target.value || null })
+            }}
+          >
+            <option value="">None</option>
+            {goals.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.text}
+              </option>
+            ))}
+            <option value="new">+ New goal</option>
+          </select>
+        </label>
+        {addingGoal ? (
+          <NewGoalForm
+            pillars={pillars}
+            initialPillarId={draft.pillarId}
+            onCancel={() => setAddingGoal(false)}
+            onCreated={(pillarId, goalId) => {
+              patch({ pillarId, goalId })
+              setAddingGoal(false)
+            }}
+          />
+        ) : null}
+      </div>
       <div className="grid gap-3">
         <h2 className="text-xl font-semibold">Steps</h2>
         <p className="text-sm leading-relaxed text-mist">
@@ -209,11 +235,27 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
               <span>Track as a habit</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" aria-label={`Move step ${index + 1} up`} onClick={() => patch({ steps: moveIndex(draft.steps, index, -1) })}>
-                Up
+              <Button
+                variant="secondary"
+                className="min-h-12 gap-1.5 px-2 text-sm"
+                aria-label={`Move step ${index + 1} earlier`}
+                data-testid={`step-earlier-${index}`}
+                disabled={index === 0}
+                onClick={() => patch({ steps: moveIndex(draft.steps, index, -1) })}
+              >
+                <StepArrow direction="up" />
+                Move earlier
               </Button>
-              <Button variant="secondary" aria-label={`Move step ${index + 1} down`} onClick={() => patch({ steps: moveIndex(draft.steps, index, 1) })}>
-                Down
+              <Button
+                variant="secondary"
+                className="min-h-12 gap-1.5 px-2 text-sm"
+                aria-label={`Move step ${index + 1} later`}
+                data-testid={`step-later-${index}`}
+                disabled={index === draft.steps.length - 1}
+                onClick={() => patch({ steps: moveIndex(draft.steps, index, 1) })}
+              >
+                <StepArrow direction="down" />
+                Move later
               </Button>
             </div>
             {index > 0 ? (
@@ -280,9 +322,107 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
   )
 }
 
+function NewGoalForm({
+  pillars,
+  initialPillarId,
+  onCancel,
+  onCreated,
+}: {
+  pillars: Pillar[]
+  initialPillarId: string | null
+  onCancel: () => void
+  onCreated: (pillarId: string, goalId: string) => void
+}) {
+  const store = useStore()
+  const [pillarId, setPillarId] = useState(initialPillarId && pillars.some((pillar) => pillar.id === initialPillarId) ? initialPillarId : (pillars[0]?.id ?? ''))
+  const [text, setText] = useState('')
+  const [target, setTarget] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    setError(null)
+    if (!pillarId) {
+      setError('Choose a pillar for this goal.')
+      return
+    }
+    if (!text.trim()) {
+      setError('Write the goal.')
+      return
+    }
+    setBusy(true)
+    try {
+      const id = await store.addGoal(pillarId, text, target || null)
+      if (!id) {
+        setError('Write the goal.')
+        setBusy(false)
+        return
+      }
+      onCreated(pillarId, id)
+    } catch (caught) {
+      setError(message(caught))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="page grid gap-3 p-4" data-testid="new-goal-form">
+      <p className="font-semibold">New goal</p>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Pillar</span>
+        <select data-testid="new-goal-pillar" className="field" value={pillarId} onChange={(event) => setPillarId(event.target.value)}>
+          {pillars.map((pillar) => (
+            <option key={pillar.id} value={pillar.id}>
+              {pillar.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Goal</span>
+        <input data-testid="new-goal-text" className="field" value={text} onChange={(event) => setText(event.target.value)} />
+      </label>
+      <label className="grid gap-2">
+        <span className="text-sm font-semibold text-mist">Target date</span>
+        <input data-testid="new-goal-date" className="field" type="date" value={target} onChange={(event) => setTarget(event.target.value)} />
+      </label>
+      {error ? (
+        <p role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" data-testid="new-goal-cancel" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button data-testid="new-goal-save" disabled={busy} onClick={() => void save()}>
+          Save goal
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function StepArrow({ direction }: { direction: 'up' | 'down' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {direction === 'up' ? <path d="M8 13V3M4 6.5 8 3l4 3.5" /> : <path d="M8 3v10M4 9.5 8 13l4-3.5" />}
+    </svg>
+  )
+}
+
 function editorDraft(routine: Routine): Routine {
   const copy = structuredClone(routine)
-  return { ...copy, steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })) }
+  return {
+    ...copy,
+    cue: editorRoutineCue(copy.cue),
+    steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })),
+  }
+}
+
+function fitCue(input: HTMLTextAreaElement) {
+  input.style.height = 'auto'
+  input.style.height = `${input.scrollHeight}px`
 }
 
 function focusBracket(input: HTMLTextAreaElement, cursor = input.selectionStart ?? 0): string | null {
@@ -303,11 +443,15 @@ function CueField({
   value,
   picks,
   onChange,
+  testId,
+  ariaLabel,
 }: {
   stepNumber: number
   value: string
   picks: CuePick[]
   onChange: (cue: string) => void
+  testId?: string
+  ariaLabel?: string
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const picksRef = useRef<HTMLDivElement>(null)
@@ -315,6 +459,10 @@ function CueField({
   const [picking, setPicking] = useState(false)
   const blanks = cueBrackets(value)
   const showPicks = picking && blanks.some((blank) => blank.label === 'current habit') && picks.length > 0
+
+  useLayoutEffect(() => {
+    if (ref.current) fitCue(ref.current)
+  }, [value])
 
   useEffect(() => {
     if (!advance.current) return
@@ -351,11 +499,15 @@ function CueField({
         <span className="text-sm font-semibold text-mist">Cue</span>
         <textarea
           ref={ref}
-          className="field min-h-24"
-          aria-label={`Cue for step ${stepNumber}`}
-          data-testid={`step-cue-${stepNumber}`}
+          rows={2}
+          className="field cue-field"
+          aria-label={ariaLabel ?? `Cue for step ${stepNumber}`}
+          data-testid={testId ?? `step-cue-${stepNumber}`}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            onChange(event.target.value)
+            fitCue(event.currentTarget)
+          }}
           onFocus={(event) => {
             const input = event.currentTarget
             window.requestAnimationFrame(() => selectBlank(input))

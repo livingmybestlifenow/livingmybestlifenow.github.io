@@ -166,14 +166,14 @@ function ReadyShell() {
             ))}
           </nav>
         </aside>
-        <main className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 md:pb-10">
+        <main className="page-pad px-4 pt-[max(1rem,env(safe-area-inset-top))]">
           {error ? (
             <p role="alert" className="mb-4 text-bad">
               {error}
             </p>
           ) : null}
           {body}
-          <p className="mx-auto mt-8 max-w-xl text-sm leading-relaxed text-faint">{DISCLAIMER}</p>
+          <p className="mx-auto mt-8 max-w-xl text-sm leading-relaxed text-faint" data-testid="disclaimer">{DISCLAIMER}</p>
         </main>
         <nav className="tabbar" aria-label="Tabs">
           {TABS.map((item) => (
