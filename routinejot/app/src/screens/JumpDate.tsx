@@ -168,10 +168,10 @@ function JumpPanel({
           </p>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" data-testid="jump-today" className="min-h-12 rounded-2xl border border-line bg-paper font-semibold" onClick={() => go(today)}>
+          <button type="button" data-testid="jump-today" className="min-h-12 rounded-2xl border border-line bg-paper font-semibold text-cream" onClick={() => go(today)}>
             Today
           </button>
-          <button type="button" data-testid="jump-go" className="min-h-12 rounded-2xl bg-accent font-semibold text-ink" onClick={applyTyped}>
+          <button type="button" data-testid="jump-go" className="min-h-12 rounded-2xl fill-accent font-semibold" onClick={applyTyped}>
             Go
           </button>
         </div>
@@ -185,10 +185,10 @@ function Stepper({ label, onEarlier, onLater }: { label: string; onEarlier: () =
     <div className="flex items-center justify-between gap-2">
       <span className="font-semibold">{label}</span>
       <div className="flex gap-2">
-        <button type="button" data-testid={`jump-${label.toLowerCase()}-earlier`} className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper text-lg font-semibold" aria-label={`${label} earlier`} onClick={onEarlier}>
+        <button type="button" data-testid={`jump-${label.toLowerCase()}-earlier`} className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper text-lg font-semibold text-cream" aria-label={`${label} earlier`} onClick={onEarlier}>
           −
         </button>
-        <button type="button" data-testid={`jump-${label.toLowerCase()}-later`} className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper text-lg font-semibold" aria-label={`${label} later`} onClick={onLater}>
+        <button type="button" data-testid={`jump-${label.toLowerCase()}-later`} className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper text-lg font-semibold text-cream" aria-label={`${label} later`} onClick={onLater}>
           +
         </button>
       </div>

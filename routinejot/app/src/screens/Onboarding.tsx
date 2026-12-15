@@ -162,7 +162,7 @@ export function Onboarding() {
                 type="button"
                 data-testid={`template-${choice.id}`}
                 disabled={busy}
-                className="page min-h-20 px-4 py-4 text-left disabled:opacity-45"
+                className="page min-h-20 px-4 py-4 text-left"
                 onClick={() => void choose(choice.id)}
               >
                 <span className="block text-lg font-semibold">{choice.name}</span>

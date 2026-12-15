@@ -30,7 +30,7 @@ export function LinkChrome() {
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="link-dialog-title" className="text-2xl font-semibold tracking-tight">{title}</h2>
-          <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line px-3 font-semibold" data-testid="link-close" onClick={link.closeDialog}>
+          <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line px-3 font-semibold text-cream" data-testid="link-close" onClick={link.closeDialog}>
             Close
           </button>
         </div>

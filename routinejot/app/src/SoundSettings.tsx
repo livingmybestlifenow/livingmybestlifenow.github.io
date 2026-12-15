@@ -82,7 +82,7 @@ export function SoundSettings() {
         <button
           type="button"
           data-testid="sound-preview"
-          className="min-h-12 rounded-2xl bg-accent px-4 text-sm font-semibold text-ink"
+          className="min-h-12 rounded-2xl fill-accent px-4 text-sm font-semibold"
           onClick={() => {
             setNotice(null)
             void playTimerChime(pro).catch((caught: unknown) => setNotice(message(caught)))
@@ -99,7 +99,7 @@ export function SoundSettings() {
             type="button"
             data-testid="sound-timer-calm"
             aria-pressed={prefs.timerUses === 'calm'}
-            className={prefs.timerUses === 'calm' ? 'min-h-12 rounded-2xl bg-accent font-semibold text-ink' : 'min-h-12 rounded-2xl border border-line font-semibold'}
+            className={prefs.timerUses === 'calm' ? 'min-h-12 rounded-2xl fill-accent font-semibold' : 'min-h-12 rounded-2xl border border-line font-semibold text-cream'}
             onClick={() => commit({ timerUses: 'calm' })}
           >
             Calm tone
@@ -108,7 +108,7 @@ export function SoundSettings() {
             type="button"
             data-testid="sound-timer-alert"
             aria-pressed={prefs.timerUses === 'alert'}
-            className={prefs.timerUses === 'alert' ? 'min-h-12 rounded-2xl bg-accent font-semibold text-ink' : 'min-h-12 rounded-2xl border border-line font-semibold'}
+            className={prefs.timerUses === 'alert' ? 'min-h-12 rounded-2xl fill-accent font-semibold' : 'min-h-12 rounded-2xl border border-line font-semibold text-cream'}
             onClick={() => commit({ timerUses: 'alert' })}
           >
             Alert tone
@@ -173,10 +173,10 @@ function SoundGroup({
               {locked ? <ProMark /> : null}
             </button>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" data-testid={`sound-preview-${spec.id}`} className="min-h-12 rounded-2xl border border-line px-3 text-sm font-semibold" onClick={() => onPreview(spec)}>
+              <button type="button" data-testid={`sound-preview-${spec.id}`} className="min-h-12 rounded-2xl border border-line px-3 text-sm font-semibold text-cream" onClick={() => onPreview(spec)}>
                 Preview
               </button>
-              <button type="button" data-testid={`sound-save-${spec.id}`} className="min-h-12 rounded-2xl border border-line px-3 text-sm font-semibold" onClick={() => void onSave(spec)}>
+              <button type="button" data-testid={`sound-save-${spec.id}`} className="min-h-12 rounded-2xl border border-line px-3 text-sm font-semibold text-cream" onClick={() => void onSave(spec)}>
                 Save to phone
               </button>
             </div>
