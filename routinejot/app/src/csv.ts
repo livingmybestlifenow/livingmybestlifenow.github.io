@@ -1,4 +1,5 @@
 import { dayNames, defaultSnapshot, goalText, isStatus, pillarName, priorityCode } from './logic'
+import { cleanPresence, type Presence } from './streak'
 import { ALL_DAYS, DAY_LABELS, type Priority, type Routine, type RoutineStep, type Snapshot, type Task } from './types'
 
 const HEADERS = [
@@ -32,7 +33,7 @@ function row(values: Array<string | number | boolean | null | undefined>): strin
   return values.map(cell).join(',')
 }
 
-export function snapshotToCsv(snapshot: Snapshot): string {
+export function snapshotToCsv(snapshot: Snapshot, presence?: Presence | null): string {
   const lines = [row(HEADERS)]
   for (const task of snapshot.tasks) {
     lines.push(
@@ -135,7 +136,34 @@ export function snapshotToCsv(snapshot: Snapshot): string {
       ]),
     )
   }
+  if (presence?.lastSeen) lines.push(visitRow('last-seen', presence.lastSeen))
+  if (presence?.welcomedOn) lines.push(visitRow('welcomed-on', presence.welcomedOn))
   return `${lines.join('\r\n')}\r\n`
+}
+
+function visitRow(id: string, date: string): string {
+  const values = Array<string>(HEADERS.length).fill('')
+  values[0] = 'visit'
+  values[1] = id
+  values[2] = date
+  return row(values)
+}
+
+/** Visit dates travel with a CSV so a welcome note can be restored. Other rows are unchanged. */
+export function visitsFromCsv(text: string): Presence {
+  const rows = parseCsv(text)
+  const header = rows[0] ?? []
+  const index = new Map(header.map((name, at) => [name, at]))
+  const cell = (row: string[], name: string) => row[index.get(name) ?? -1] ?? ''
+  const presence: Presence = { lastSeen: null, welcomedOn: null }
+  for (const row of rows.slice(1)) {
+    if (cell(row, 'kind') !== 'visit') continue
+    const id = cell(row, 'id')
+    const date = cell(row, 'date')
+    if (id === 'last-seen') presence.lastSeen = date
+    if (id === 'welcomed-on') presence.welcomedOn = date
+  }
+  return cleanPresence(presence)
 }
 
 export function csvFilename(iso: string): string {

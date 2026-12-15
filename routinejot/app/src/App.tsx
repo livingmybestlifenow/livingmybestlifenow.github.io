@@ -11,6 +11,7 @@ import { ProgressScreen } from './screens/ProgressScreen'
 import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutinesScreen } from './screens/RoutinesScreen'
 import { TodayScreen } from './screens/TodayScreen'
+import { WelcomeBack } from './screens/WelcomeBack'
 import { PrintRoot } from './PrintRoot'
 import { LinkProvider } from './link/context'
 import { LinkChrome } from './screens/LinkChrome'
@@ -238,6 +239,7 @@ function ReadyShell() {
           ))}
         </nav>
       </div>
+      <WelcomeBack />
       <PrintRoot />
     </NavContext.Provider>
   )

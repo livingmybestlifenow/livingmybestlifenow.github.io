@@ -19,11 +19,13 @@ import {
   putTasks,
   putWeek,
   readPlace,
+  readPresence,
   readRoutineDraft,
   replaceAll,
   requestPersistentStorage,
   storageUsageLabel,
   writePlace,
+  writePresence,
   writeRoutineDraft,
   clearRoutineDraft,
 } from './db'
@@ -52,6 +54,7 @@ import { captureSnapshot } from './dailyBackup'
 import { mergeSnapshots, type MergeMode, type MergeSummary } from './merge'
 import { clearSetup, writeMirror } from './mirror'
 import { applyTheme } from './theme'
+import { cleanPresence, presenceAfterOpen, samePresence, welcomeOffer, type Presence, type WelcomeOffer } from './streak'
 import { boundedNote, canUseTheme, habitLimitMessage, routineLimitMessage } from './tiers'
 import { routineFromTemplate } from './templates'
 import {
@@ -101,7 +104,10 @@ type StoreValue = Snapshot & {
   saveReview: (date: string, promptId: string, text: string) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   finishOnboarding: (template: TemplateId) => Promise<void>
-  restoreBackup: (snapshot: Snapshot) => Promise<void>
+  restoreBackup: (snapshot: Snapshot, presence?: Presence | null) => Promise<void>
+  presence: Presence
+  welcome: WelcomeOffer | null
+  dismissWelcome: () => Promise<void>
   mergeInto: (snapshot: Snapshot, mode: MergeMode) => Promise<MergeSummary>
   wipe: () => Promise<void>
   place: ScreenPlace
@@ -124,11 +130,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [place, setPlace] = useState<ScreenPlace | null>(null)
   const [routineDraft, setRoutineDraft] = useState<Routine | null>(null)
+  const [presence, setPresence] = useState<Presence>({ lastSeen: null, welcomedOn: null })
+  const [welcome, setWelcome] = useState<WelcomeOffer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [storageLabel, setStorageLabel] = useState<string | null>(null)
   const snapRef = useRef<Snapshot | null>(null)
   const placeRef = useRef<ScreenPlace | null>(null)
   const draftRef = useRef<Routine | null>(null)
+  const presenceRef = useRef<Presence>({ lastSeen: null, welcomedOn: null })
   const queue = useRef(Promise.resolve())
   const placeChain = useRef(Promise.resolve())
   const draftChain = useRef(Promise.resolve())
@@ -188,17 +197,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const next = { ...loaded, settings }
         writeMirror(next)
         snapRef.current = next
-        const [storedPlace, storedDraft] = await Promise.all([
+        const [storedPlace, storedDraft, storedPresence] = await Promise.all([
           readPlace().catch(() => null),
           readRoutineDraft().catch(() => null),
+          readPresence().catch(() => null),
         ])
         if (cancel) return
-        const opened = cleanPlace(storedPlace, localDate())
+        const today = localDate()
+        const opened = cleanPlace(storedPlace, today)
         const draft = routineFromDraft(storedDraft)
+        const visit = presenceAfterOpen(cleanPresence(storedPresence), next, today, next.settings.onboarded)
+        if (!samePresence(cleanPresence(storedPresence), visit.presence)) {
+          try {
+            await writePresence(visit.presence)
+          } catch {
+            /* the note can show again next time */
+          }
+        }
+        if (cancel) return
         placeRef.current = opened
         draftRef.current = draft
+        presenceRef.current = visit.presence
         setPlace(opened)
         setRoutineDraft(draft)
+        setPresence(visit.presence)
+        setWelcome(visit.offer)
         setSnapshot(next)
         void captureSnapshot(next, 'open')
       })
@@ -547,10 +570,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await putSettings(settings)
         commit(next)
       },
-      restoreBackup: async (incoming) => {
+      restoreBackup: async (incoming, restored) => {
         const settings = { ...incoming.settings, theme: effectiveTheme(incoming.settings) }
         const next = { ...incoming, settings }
-        await replaceAll(next)
+        await replaceAll(next, restored ? [] : ['presence'])
+        const today = localDate()
+        const visit = restored ? cleanPresence(restored) : presenceRef.current
+        if (restored) await writePresence(visit)
+        presenceRef.current = visit
+        setPresence(visit)
+        setWelcome(settings.onboarded ? welcomeOffer(visit, next, today) : null)
         applyTheme(settings.theme)
         commit(next)
         await refreshStorage()
@@ -559,13 +588,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const snap = current()
         const merged = mergeSnapshots(snap, incoming, mode)
         const next = { ...merged.snapshot, settings: snap.settings }
-        await replaceAll(next)
+        await replaceAll(next, ['presence'])
         commit(next)
         await refreshStorage()
         return merged.summary
       },
       wipe: async () => {
         const next = await deleteAllData()
+        const visit = { lastSeen: localDate(), welcomedOn: null }
+        await writePresence(visit)
+        presenceRef.current = visit
+        setPresence(visit)
+        setWelcome(null)
         applyTheme('light')
         commit(next)
         await refreshStorage()
@@ -588,12 +622,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setRoutineDraft(null)
         queueDraftWrite()
       },
+      presence,
+      welcome,
+      dismissWelcome: async () => {
+        const visit = { lastSeen: localDate(), welcomedOn: localDate() }
+        presenceRef.current = visit
+        setPresence(visit)
+        setWelcome(null)
+        try {
+          await writePresence(visit)
+        } catch {
+          /* the note is already closed */
+        }
+      },
       applySynced: async (job) => {
         const next = job(current())
         if (!next) return
         const settings = { ...next.settings, theme: effectiveTheme(next.settings), onboarded: current().settings.onboarded || next.settings.onboarded }
         const ready = { ...next, settings }
-        await replaceAll(ready, ['place', 'routine-draft'])
+        await replaceAll(ready, ['place', 'routine-draft', 'presence'])
         applyTheme(settings.theme)
         commit(ready)
       },
@@ -635,7 +682,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       api[key] = ((...args: never[]) => enqueue(() => call(...args))) as never
     }
     return api
-  }, [snapshot, error, storageLabel, place, routineDraft])
+  }, [snapshot, error, storageLabel, place, routineDraft, presence, welcome])
 
   if (!value) return <p className="px-4 pt-8 text-lg">Opening RoutineJot on this device…</p>
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

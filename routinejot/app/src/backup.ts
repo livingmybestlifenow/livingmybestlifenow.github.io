@@ -1,4 +1,5 @@
 import { cleanDays, cleanSettings, isPriority, isStatus } from './logic'
+import { cleanPresence, type Presence } from './streak'
 import {
   DEFAULT_SETTINGS,
   type Completion,
@@ -20,6 +21,7 @@ export type BackupFile = Snapshot & {
   kind: typeof BACKUP_KIND
   version: number
   exportedAt: string
+  presence?: Presence
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -162,7 +164,7 @@ export function pickSnapshot(value: Snapshot): Snapshot {
   }
 }
 
-export function exportBackup(snapshot: Snapshot, exportedAt = new Date().toISOString()): string {
+export function exportBackup(snapshot: Snapshot, exportedAt = new Date().toISOString(), presence?: Presence | null): string {
   const file: BackupFile = {
     kind: BACKUP_KIND,
     version: BACKUP_VERSION,
@@ -170,7 +172,20 @@ export function exportBackup(snapshot: Snapshot, exportedAt = new Date().toISOSt
     ...snapshot,
     settings: { ...snapshot.settings },
   }
+  if (presence && (presence.lastSeen || presence.welcomedOn)) file.presence = { lastSeen: presence.lastSeen, welcomedOn: presence.welcomedOn }
   return JSON.stringify(file, null, 2)
+}
+
+export function presenceFromBackup(raw: string): Presence | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!isRecord(parsed) || !('presence' in parsed)) return null
+    const presence = cleanPresence(parsed.presence)
+    if (!presence.lastSeen && !presence.welcomedOn) return null
+    return presence
+  } catch {
+    return null
+  }
 }
 
 export function parseBackup(raw: string): Snapshot {
