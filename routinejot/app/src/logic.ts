@@ -39,6 +39,46 @@ export function addDays(iso: string, days: number): string {
   return localDate(date)
 }
 
+/** Move by calendar months. Day 31 lands on the last day of a shorter month. */
+export function addMonths(iso: string, months: number): string {
+  const date = parseISO(iso)
+  const day = date.getDate()
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1)
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+  target.setDate(Math.min(day, last))
+  return localDate(target)
+}
+
+/** Move by calendar years. Feb 29 lands on Feb 28 in a non-leap year. */
+export function addYears(iso: string, years: number): string {
+  return addMonths(iso, years * 12)
+}
+
+/** Accept YYYY-MM-DD or M/D/YYYY. Returns null when the calendar day does not exist. */
+export function parseTypedDate(raw: string): string | null {
+  const text = raw.trim()
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text)
+  const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text)
+  let year = 0
+  let month = 0
+  let day = 0
+  if (iso) {
+    year = Number(iso[1])
+    month = Number(iso[2])
+    day = Number(iso[3])
+  } else if (slash) {
+    month = Number(slash[1])
+    day = Number(slash[2])
+    year = Number(slash[3])
+  } else {
+    return null
+  }
+  if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1) return null
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return localDate(date)
+}
+
 export function weekday(iso: string): number {
   return parseISO(iso).getDay()
 }
