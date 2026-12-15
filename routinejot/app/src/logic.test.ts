@@ -6,6 +6,9 @@ import { routineClock } from './format'
 import { routinesToIcs } from './ics'
 import {
   addDays,
+  addMonths,
+  addYears,
+  parseTypedDate,
   assertRoutineSave,
   chainCue,
   cleanPlace,
@@ -80,6 +83,31 @@ function task(partial: Partial<Task> & Pick<Task, 'id' | 'title' | 'priority' | 
     ...partial,
   }
 }
+
+describe('jumping dates', () => {
+  it('clamps the day when the month is shorter', () => {
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28')
+    expect(addMonths('2024-01-31', 1)).toBe('2024-02-29')
+    expect(addMonths('2026-03-31', -1)).toBe('2026-02-28')
+    expect(addMonths('2026-01-15', 1)).toBe('2026-02-15')
+  })
+
+  it('clamps Feb 29 when the year is not a leap year', () => {
+    expect(addYears('2024-02-29', 1)).toBe('2025-02-28')
+    expect(addYears('2024-02-29', 4)).toBe('2028-02-29')
+    expect(addYears('2026-12-15', -1)).toBe('2025-12-15')
+  })
+
+  it('accepts a real calendar day and rejects one that does not exist', () => {
+    expect(parseTypedDate('2026-12-15')).toBe('2026-12-15')
+    expect(parseTypedDate('1/5/2026')).toBe('2026-01-05')
+    expect(parseTypedDate('2024-02-29')).toBe('2024-02-29')
+    expect(parseTypedDate('2026-02-29')).toBeNull()
+    expect(parseTypedDate('02/31/2026')).toBeNull()
+    expect(parseTypedDate('soon')).toBeNull()
+    expect(parseTypedDate('')).toBeNull()
+  })
+})
 
 describe('priorities and forwarding', () => {
   it('numbers tasks A1, A2, B1 inside a day', () => {

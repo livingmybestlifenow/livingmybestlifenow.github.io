@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
-import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong, routineClock } from '../format'
+import { formatClock, formatTimer, routineClock } from '../format'
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
 import { habitSlipNote, habitStreak, streakHeadline } from '../streak'
 import { InstallBanner } from '../install'
@@ -13,6 +13,7 @@ import { readNoteDraft, writeNoteDraft } from '../mirror'
 import { message } from '../ui'
 import { DayPrintControls } from '../PrintControls'
 import { DailyQuote } from './DailyQuote'
+import { JumpDate } from './JumpDate'
 import { TaskBoard } from './TaskBoard'
 
 export function TodayScreen() {
@@ -42,13 +43,7 @@ export function TodayScreen() {
         <button type="button" data-testid="day-prev" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
           ←
         </button>
-        <div className="min-w-0 text-center">
-          <p className="text-sm font-semibold text-mist">{formatWeekdayLong(date)}</p>
-          <h1 className="text-2xl font-semibold leading-tight tracking-tight" data-testid="today-date" data-date={date}>
-            {formatMonthDay(date)}
-          </h1>
-          {viewingToday ? <p className="text-sm text-mist">Today</p> : null}
-        </div>
+        <JumpDate date={date} onJump={setDate} />
         <button type="button" data-testid="day-next" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
           →
         </button>

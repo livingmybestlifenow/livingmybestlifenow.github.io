@@ -190,6 +190,10 @@ textarea.ruled {
   box-shadow: var(--shadow);
 }
 
+.jump-backdrop {
+  background: color-mix(in srgb, var(--canvas) 30%, #1c1814);
+}
+
 .check {
   display: inline-flex;
   width: 2.75rem;
