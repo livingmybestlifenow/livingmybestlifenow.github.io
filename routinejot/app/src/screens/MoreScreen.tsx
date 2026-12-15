@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNav } from '../App'
-import { parseBackup, backupFilename, exportBackup, pickSnapshot } from '../backup'
+import { parseBackup, backupFilename, exportBackup, pickSnapshot, presenceFromBackup } from '../backup'
 import { csvFilename, snapshotToCsv } from '../csv'
 import { localDate } from '../logic'
 import { icsFilename, routinesToIcs } from '../ics'
@@ -124,13 +124,13 @@ export function MoreScreen() {
       <DailyBackups />
       <section className="page grid gap-3 p-4">
         <h2 className="text-xl font-semibold">Your data</h2>
-        <p className="text-sm leading-relaxed text-mist">CSV is tasks, routines, steps, and completions. The backup is JSON you can restore on this device.</p>
+        <p className="text-sm leading-relaxed text-mist">CSV is tasks, routines, steps, completions, and the dates for the welcome note. The backup is JSON you can restore on this device. Streaks are counted from those records.</p>
         <Button
           data-testid="export-csv"
           variant="secondary"
           onClick={() => {
             void run(async () => {
-              const result = await deliverFile(csvFilename(localDate()), new Blob([snapshotToCsv(pickSnapshot(store))], { type: 'text/csv;charset=utf-8' }))
+              const result = await deliverFile(csvFilename(localDate()), new Blob([snapshotToCsv(pickSnapshot(store), store.presence)], { type: 'text/csv;charset=utf-8' }))
               if (result !== 'canceled') setNote('CSV saved.')
             })
           }}
@@ -144,7 +144,7 @@ export function MoreScreen() {
             void run(async () => {
               const result = await deliverFile(
                 backupFilename(localDate()),
-                new Blob([exportBackup(pickSnapshot(store))], { type: 'application/json' }),
+                new Blob([exportBackup(pickSnapshot(store), new Date().toISOString(), store.presence)], { type: 'application/json' }),
               )
               if (result !== 'canceled') setNote('Backup saved.')
             })
@@ -164,8 +164,8 @@ export function MoreScreen() {
               event.target.value = ''
               if (!file) return
               void run(async () => {
-                const snapshot = parseBackup(await file.text())
-                await store.restoreBackup(snapshot)
+                const text = await file.text()
+                await store.restoreBackup(parseBackup(text), presenceFromBackup(text))
                 setNote('Backup restored on this device.')
               })
             }}

@@ -18,7 +18,8 @@
     color: #1c1c1c !important;
   }
 
-  .screen-ui {
+  .screen-ui,
+  .welcome-overlay {
     display: none !important;
   }
 

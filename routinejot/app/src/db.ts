@@ -147,7 +147,7 @@ export async function loadAll(): Promise<Snapshot> {
   const mirror = readMirror()
   const choice = chooseSnapshot(existing, mirror)
   if (choice === 'mirror' && mirror) {
-    await replaceAll(mirror.snapshot, ['place', 'routine-draft'])
+    await replaceAll(mirror.snapshot, ['place', 'routine-draft', 'presence'])
     return mirror.snapshot
   }
   if (choice === 'idb') {
@@ -298,6 +298,14 @@ async function readMeta(key: string): Promise<unknown> {
 
 export async function readPlace(): Promise<unknown> {
   return readMeta('place')
+}
+
+export async function readPresence(): Promise<unknown> {
+  return readMeta('presence')
+}
+
+export async function writePresence(value: { lastSeen: string | null; welcomedOn: string | null }): Promise<void> {
+  await putIn('meta', { key: 'presence', value }, 'The welcome note could not be saved.')
 }
 
 export async function writePlace(place: ScreenPlace): Promise<void> {

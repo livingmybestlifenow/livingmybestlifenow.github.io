@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
 import { formatClock, formatMonthDay, formatTimer, formatWeekdayLong, routineClock } from '../format'
 import { addDays, identityForToday, identitySentence, isStepDone, localDate, noteFor, routineProgress, routinesForDate, routineTiming } from '../logic'
+import { habitSlipNote, habitStreak, streakHeadline } from '../streak'
 import { InstallBanner } from '../install'
 import { useStore } from '../store'
 import { holdAudio, playTimerChime, releaseAudio } from '../sounds'
@@ -163,6 +164,7 @@ function StepRow({ routine, step, date, clockLabel }: { routine: Routine; step: 
         {step.cue ? <p className="text-sm leading-relaxed text-mist">{step.cue}</p> : null}
         {step.twoMinute ? <p className="text-sm leading-relaxed text-sage">2 min: {step.twoMinute}</p> : null}
         {clockLabel ? <p className="text-sm font-semibold text-mist">{clockLabel}</p> : null}
+        {step.tracked ? <StepStreak routine={routine} stepId={step.id} /> : null}
         {step.minutes ? <p className="text-sm text-faint">About {step.minutes} min</p> : null}
         {step.minutes && allows(store.settings.pro, 'stepTimers') ? <StepTimer minutes={step.minutes} /> : null}
         {error ? (
@@ -172,6 +174,19 @@ function StepRow({ routine, step, date, clockLabel }: { routine: Routine; step: 
         ) : null}
       </div>
     </li>
+  )
+}
+
+function StepStreak({ routine, stepId }: { routine: Routine; stepId: string }) {
+  const store = useStore()
+  const streak = habitStreak(routine, stepId, store.completions, localDate())
+  if (streak.total <= 0 && streak.current <= 0) return null
+  const slip = habitSlipNote(streak)
+  return (
+    <p className="text-sm leading-relaxed text-sage" data-testid="step-streak">
+      {streakHeadline(streak)}
+      {slip ? ` · ${slip}` : ''}
+    </p>
   )
 }
 
