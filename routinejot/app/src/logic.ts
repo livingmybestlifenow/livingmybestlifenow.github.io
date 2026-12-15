@@ -218,6 +218,9 @@ export function routineProgress(routine: Routine, completions: Completion[], dat
 }
 
 export const STEP_CUE_TEMPLATE = 'After I [current habit], I will [this] at [time] in [place]'
+export const ROUTINE_CUE_TEMPLATE = 'After I [current habit], I will [this routine] at [time or place]'
+
+const CUE_TEMPLATES = new Set([STEP_CUE_TEMPLATE, ROUTINE_CUE_TEMPLATE])
 
 const CUE_BRACKET = /\[[^[\]]+\]/g
 
@@ -238,11 +241,15 @@ export function nextBracket(cue: string, cursor: number): { start: number; end: 
 
 export function cueForSave(cue: string): string {
   const trimmed = cue.trim()
-  return trimmed === STEP_CUE_TEMPLATE ? '' : trimmed
+  return CUE_TEMPLATES.has(trimmed) ? '' : trimmed
 }
 
 export function editorCue(saved: string): string {
   return saved.trim() ? saved : STEP_CUE_TEMPLATE
+}
+
+export function editorRoutineCue(saved: string): string {
+  return saved.trim() ? saved : ROUTINE_CUE_TEMPLATE
 }
 
 export type CuePick = {

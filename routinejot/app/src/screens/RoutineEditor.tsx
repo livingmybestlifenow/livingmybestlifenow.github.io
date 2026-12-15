@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNav } from '../App'
-import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
+import { byOrder, chainCue, cueBrackets, cueForSave, cuePicks, editorCue, editorRoutineCue, fillCueBlank, habitRoom, moveIndex, nextBracket, type CuePick, STEP_CUE_TEMPLATE } from '../logic'
 import { useStore } from '../store'
 import { ALL_DAYS, DAY_LABELS, type Routine, type RoutineStep } from '../types'
 import { Button, message, ProNote } from '../ui'
@@ -48,6 +48,7 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
       await store.saveRoutine(
         {
           ...draft,
+          cue: cueForSave(draft.cue),
           steps: draft.steps.filter((step) => step.label.trim()).map((step) => ({ ...step, cue: cueForSave(step.cue) })),
         },
         existing == null,
@@ -90,16 +91,14 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
           onChange={(event) => patch({ time: event.target.value || null })}
         />
       </label>
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-mist">Cue</span>
-        <input
-          data-testid="routine-cue"
-          className="field"
-          placeholder="After I [current habit], I will [this routine] at [time or place]"
-          value={draft.cue}
-          onChange={(event) => patch({ cue: event.target.value })}
-        />
-      </label>
+      <CueField
+        stepNumber={0}
+        testId="routine-cue"
+        ariaLabel="Cue"
+        value={draft.cue}
+        picks={cuePicks(draft.steps, draft.steps.length, trackedHabits(store.routines, draft.id))}
+        onChange={(cue) => patch({ cue })}
+      />
       <fieldset className="grid gap-2">
         <legend className="text-sm font-semibold text-mist">Days</legend>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
@@ -282,7 +281,16 @@ export function RoutineEditor({ routineId }: { routineId: string | null }) {
 
 function editorDraft(routine: Routine): Routine {
   const copy = structuredClone(routine)
-  return { ...copy, steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })) }
+  return {
+    ...copy,
+    cue: editorRoutineCue(copy.cue),
+    steps: copy.steps.map((step) => ({ ...step, cue: editorCue(step.cue) })),
+  }
+}
+
+function fitCue(input: HTMLTextAreaElement) {
+  input.style.height = 'auto'
+  input.style.height = `${input.scrollHeight}px`
 }
 
 function focusBracket(input: HTMLTextAreaElement, cursor = input.selectionStart ?? 0): string | null {
@@ -303,11 +311,15 @@ function CueField({
   value,
   picks,
   onChange,
+  testId,
+  ariaLabel,
 }: {
   stepNumber: number
   value: string
   picks: CuePick[]
   onChange: (cue: string) => void
+  testId?: string
+  ariaLabel?: string
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const picksRef = useRef<HTMLDivElement>(null)
@@ -315,6 +327,10 @@ function CueField({
   const [picking, setPicking] = useState(false)
   const blanks = cueBrackets(value)
   const showPicks = picking && blanks.some((blank) => blank.label === 'current habit') && picks.length > 0
+
+  useLayoutEffect(() => {
+    if (ref.current) fitCue(ref.current)
+  }, [value])
 
   useEffect(() => {
     if (!advance.current) return
@@ -351,11 +367,15 @@ function CueField({
         <span className="text-sm font-semibold text-mist">Cue</span>
         <textarea
           ref={ref}
-          className="field min-h-24"
-          aria-label={`Cue for step ${stepNumber}`}
-          data-testid={`step-cue-${stepNumber}`}
+          rows={2}
+          className="field cue-field"
+          aria-label={ariaLabel ?? `Cue for step ${stepNumber}`}
+          data-testid={testId ?? `step-cue-${stepNumber}`}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            onChange(event.target.value)
+            fitCue(event.currentTarget)
+          }}
           onFocus={(event) => {
             const input = event.currentTarget
             window.requestAnimationFrame(() => selectBlank(input))

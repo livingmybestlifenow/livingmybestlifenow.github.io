@@ -25,7 +25,9 @@ import {
   plannedDates,
   priorityCode,
   routineFromDraft,
+  ROUTINE_CUE_TEMPLATE,
   STEP_CUE_TEMPLATE,
+  editorRoutineCue,
   sortTasks,
   weekStart,
 } from './logic'
@@ -285,6 +287,9 @@ describe('step cue template', () => {
     expect(cueForSave('After I pour coffee, I will stretch at 7:00 in the kitchen')).toBe('After I pour coffee, I will stretch at 7:00 in the kitchen')
     expect(editorCue('')).toBe(STEP_CUE_TEMPLATE)
     expect(editorCue('After I make the bed, I will sit for a quiet minute')).toBe('After I make the bed, I will sit for a quiet minute')
+    expect(cueForSave(ROUTINE_CUE_TEMPLATE)).toBe('')
+    expect(editorRoutineCue('')).toBe(ROUTINE_CUE_TEMPLATE)
+    expect(editorRoutineCue('After I get up')).toBe('After I get up')
   })
 
   it('selects the next bracket', () => {

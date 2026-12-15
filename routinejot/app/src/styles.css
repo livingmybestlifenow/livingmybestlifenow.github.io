@@ -151,6 +151,18 @@ textarea.field {
   -webkit-text-fill-color: var(--mist);
 }
 
+textarea.cue-field {
+  display: block;
+  resize: none;
+  line-height: 1.45;
+  min-height: 4.75rem;
+  max-height: 45vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 textarea.ruled {
   line-height: 2rem;
   min-height: 10rem;

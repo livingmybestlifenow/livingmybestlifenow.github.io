@@ -97,6 +97,42 @@ try {
   const stayed = await page.getByTestId('step-cue-4').inputValue()
   assert(stayed.startsWith('After I name the day'), stayed)
   assert(!stayed.includes('Plan tomorrow'), stayed)
+  assert((await page.getByTestId('routine-cue').inputValue()) === 'After I get up', 'a saved routine cue was replaced')
+  await page.getByTestId('screen-back').click()
+  await page.getByTestId('add-routine').click()
+  const routineCue = page.getByTestId('routine-cue')
+  const sentence = 'After I [current habit], I will [this routine] at [time or place]'
+  await routineCue.waitFor()
+  assert((await routineCue.inputValue()) === sentence, await routineCue.inputValue())
+  const box = await routineCue.evaluate((element) => ({
+    tag: element.tagName,
+    fits: element.scrollHeight <= element.clientHeight + 4,
+    end: element.value.endsWith('[time or place]'),
+  }))
+  assert(box.tag === 'TEXTAREA', box.tag)
+  assert(box.fits, 'cue sentence is clipped')
+  assert(box.end, 'cue sentence is cut off')
+  await routineCue.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: '/opt/cursor/artifacts/routinejot-cue-field-phone.png' })
+  await page.getByTestId('cue-blank-this routine').click()
+  const routineSelected = await routineCue.evaluate((element) => element.value.slice(element.selectionStart, element.selectionEnd))
+  assert(routineSelected === '[this routine]', routineSelected)
+  const edited = 'After I wake, I will stretch at 5:00 in the kitchen'
+  await routineCue.fill(edited)
+  assert((await routineCue.inputValue()) === edited, 'typed cue disappeared')
+  await page.getByTestId('routine-name').fill('Stretch')
+  await page.getByTestId('routine-save').click()
+  await page.getByRole('heading', { name: 'Routines' }).waitFor()
+  await page.getByRole('button', { name: /^Stretch/ }).click()
+  assert((await page.getByTestId('routine-cue').inputValue()) === edited, 'edited cue was not saved')
+  await page.getByTestId('screen-back').click()
+  await page.getByTestId('add-routine').click()
+  assert((await page.getByTestId('routine-cue').inputValue()) === sentence, 'empty cue did not offer the sentence')
+  await page.getByTestId('routine-name').fill('Empty cue')
+  await page.getByTestId('routine-save').click()
+  await page.getByRole('button', { name: /No cue yet/ }).waitFor()
+  await page.getByRole('button', { name: /^Empty cue/ }).click()
+  assert((await page.getByTestId('routine-cue').inputValue()) === sentence, 'empty cue came back as a placeholder')
   assert(errors.length === 0, errors.join('\n'))
   console.log('cue check ok')
 } finally {
