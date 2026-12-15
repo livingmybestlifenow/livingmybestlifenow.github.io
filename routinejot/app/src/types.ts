@@ -125,6 +125,8 @@ export type Settings = {
   theme: ThemeName
   pro: boolean
   onboarded: boolean
+  /** King James lines on the daily card. On unless the person turns it off. */
+  bibleVerses: boolean
 }
 
 export type ScreenTab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
@@ -142,6 +144,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   pro: false,
   onboarded: false,
+  bibleVerses: true,
 }
 
 export type Snapshot = {
