@@ -17,7 +17,23 @@ export const REVIEW_PROMPTS = [
 
 export type Priority = 'A' | 'B' | 'C'
 export type TaskStatus = 'open' | 'progress' | 'done' | 'delegated' | 'deleted'
-export type ThemeName = 'light' | 'dark'
+export type ThemeName =
+  | 'light'
+  | 'dark'
+  | 'floral'
+  | 'floral-dark'
+  | 'bold'
+  | 'bold-dark'
+  | 'dawn'
+  | 'dawn-dark'
+  | 'haze'
+  | 'haze-dark'
+  | 'glaze'
+  | 'glaze-dark'
+  | 'candle'
+  | 'candle-dark'
+  | 'pebble'
+  | 'pebble-dark'
 export type TemplateId = 'morning' | 'evening' | 'weekly'
 
 export type Pillar = {
@@ -109,12 +125,26 @@ export type Settings = {
   theme: ThemeName
   pro: boolean
   onboarded: boolean
+  /** King James lines on the daily card. On unless the person turns it off. */
+  bibleVerses: boolean
+}
+
+export type ScreenTab = 'today' | 'routines' | 'plan' | 'progress' | 'more'
+export type ScreenOverlay = 'master' | 'identity' | 'about' | 'learn' | 'routine'
+
+/** Where the planner was when it last closed. Stored beside settings, not in a backup file. */
+export type ScreenPlace = {
+  tab: ScreenTab
+  overlay: ScreenOverlay | null
+  routineId: string | null
+  date: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   pro: false,
   onboarded: false,
+  bibleVerses: true,
 }
 
 export type Snapshot = {

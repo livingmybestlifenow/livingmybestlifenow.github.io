@@ -61,6 +61,42 @@ function PillarCard({ pillar, index, count, showPlan }: { pillar: Pillar; index:
     setValue(pillar.value)
   }, [pillar.name, pillar.value])
 
+  useEffect(() => {
+    if (name === pillar.name) return
+    const save = () => {
+      void store.renamePillar(pillar.id, name).catch((caught: unknown) => setError(message(caught)))
+    }
+    const timer = window.setTimeout(save, 250)
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') save()
+    }
+    window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [name, pillar.id, pillar.name, store])
+
+  useEffect(() => {
+    if (!showPlan || value === pillar.value) return
+    const save = () => {
+      void store.setPillarValue(pillar.id, value).catch((caught: unknown) => setError(message(caught)))
+    }
+    const timer = window.setTimeout(save, 250)
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') save()
+    }
+    window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [showPlan, value, pillar.id, pillar.value, store])
+
   return (
     <section className="page grid gap-3 p-4">
       <input

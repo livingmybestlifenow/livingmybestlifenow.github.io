@@ -144,8 +144,8 @@ function TaskRow({ task }: { task: Task }) {
             aria-label={`Set ${task.title} to ${priority}`}
             className={
               task.priority === priority
-                ? 'min-h-12 rounded-2xl bg-accent font-semibold text-ink'
-                : 'min-h-12 rounded-2xl border border-line bg-panel2 font-semibold'
+                ? 'min-h-12 rounded-2xl fill-accent font-semibold'
+                : 'min-h-12 rounded-2xl border border-line bg-panel2 font-semibold text-cream'
             }
             onClick={() => {
               void run(() => store.setTaskPriority(task.id, priority))

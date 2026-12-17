@@ -13,14 +13,14 @@ export function AboutScreen() {
         {APP_NAME} is a paper-style day planner. Values and goals sit under a few life pillars. The week has a focus. The day has routines, a short task list, and notes.
       </p>
       <p className="leading-relaxed">
-        A routine is an ordered checklist, such as Morning or Evening. Tie a new step to something you already do: after the current step, name the next one, and where or when it happens. Keep a two-minute version so a hard day still counts. Write who you are becoming in plain words. If a day slips, the next planned day is the one that matters.
+        A routine is an ordered checklist, such as Morning or Evening. Tie a new step to something you already do: after the current step, name the next one, and where or when it happens. Keep a two-minute version so a hard day still counts. Write who you are becoming in plain words. If a day slips, the next planned day is the one that matters. Progress keeps a streak beside that count. One missed planned day leaves it in place. After a few days away, opening the app shows a short welcome, once.
       </p>
       <p className="leading-relaxed">
         Tasks use A, B, and C, then a number, so the page reads A1, A2, B1. You can mark a task done, in progress, delegated, or deleted. Forwarding moves it to the day you pick.
       </p>
       <h2 className="text-xl font-semibold">Reminders</h2>
       <p className="leading-relaxed">
-        A website cannot reliably schedule a notification for later, especially on iPhone, and it cannot ring while the app is closed. {APP_NAME} shows what is due when you open it. Pro can download a calendar file of your routines, with a reminder on each event, so the phone’s calendar app does the ringing. Whether that alarm actually fires depends on the calendar app.
+        A website cannot reliably schedule a notification for later, especially on iPhone, and it cannot ring while the app is closed. {APP_NAME} shows what is due when you open it. Download a calendar file of your routines, with a reminder on each event, so the phone’s calendar app does the ringing. Whether that alarm actually fires depends on the calendar app.
       </p>
       <h2 className="text-xl font-semibold">Your data</h2>
       <p className="leading-relaxed">

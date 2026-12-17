@@ -1,4 +1,4 @@
-import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, habitLimitMessage, routineLimitMessage } from './tiers'
+import { FREE_HABIT_LIMIT, canAddRoutine, canTrackHabit, canUseTheme, habitLimitMessage, isKnownThemeId, routineLimitMessage } from './tiers'
 import {
   ALL_DAYS,
   DAY_LABELS,
@@ -11,6 +11,9 @@ import {
   type Priority,
   type Routine,
   type RoutineStep,
+  type ScreenOverlay,
+  type ScreenPlace,
+  type ScreenTab,
   type Settings,
   type Snapshot,
   type Task,
@@ -33,6 +36,46 @@ export function parseISO(iso: string): Date {
 export function addDays(iso: string, days: number): string {
   const date = parseISO(iso)
   date.setDate(date.getDate() + days)
+  return localDate(date)
+}
+
+/** Move by calendar months. Day 31 lands on the last day of a shorter month. */
+export function addMonths(iso: string, months: number): string {
+  const date = parseISO(iso)
+  const day = date.getDate()
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1)
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+  target.setDate(Math.min(day, last))
+  return localDate(target)
+}
+
+/** Move by calendar years. Feb 29 lands on Feb 28 in a non-leap year. */
+export function addYears(iso: string, years: number): string {
+  return addMonths(iso, years * 12)
+}
+
+/** Accept YYYY-MM-DD or M/D/YYYY. Returns null when the calendar day does not exist. */
+export function parseTypedDate(raw: string): string | null {
+  const text = raw.trim()
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text)
+  const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text)
+  let year = 0
+  let month = 0
+  let day = 0
+  if (iso) {
+    year = Number(iso[1])
+    month = Number(iso[2])
+    day = Number(iso[3])
+  } else if (slash) {
+    month = Number(slash[1])
+    day = Number(slash[2])
+    year = Number(slash[3])
+  } else {
+    return null
+  }
+  if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1) return null
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
   return localDate(date)
 }
 
@@ -214,6 +257,86 @@ export function routineProgress(routine: Routine, completions: Completion[], dat
   return { done, total }
 }
 
+export const STEP_CUE_TEMPLATE = 'After I [current habit], I will [this] at [time] in [place]'
+export const ROUTINE_CUE_TEMPLATE = 'After I [current habit], I will [this routine] at [time or place]'
+
+const CUE_TEMPLATES = new Set([STEP_CUE_TEMPLATE, ROUTINE_CUE_TEMPLATE])
+
+const CUE_BRACKET = /\[[^[\]]+\]/g
+
+export function cueBrackets(cue: string): { start: number; end: number; label: string }[] {
+  return [...cue.matchAll(CUE_BRACKET)].map((match) => {
+    const start = match.index ?? 0
+    return { start, end: start + match[0].length, label: match[0].slice(1, -1) }
+  })
+}
+
+export function nextBracket(cue: string, cursor: number): { start: number; end: number } | null {
+  const brackets = cueBrackets(cue)
+  if (!brackets.length) return null
+  const inside = brackets.find((item) => cursor > item.start && cursor < item.end)
+  const chosen = inside ?? brackets.find((item) => item.start >= cursor) ?? brackets[0]
+  return chosen ? { start: chosen.start, end: chosen.end } : null
+}
+
+export function cueForSave(cue: string): string {
+  const trimmed = cue.trim()
+  return CUE_TEMPLATES.has(trimmed) ? '' : trimmed
+}
+
+export function editorCue(saved: string): string {
+  return saved.trim() ? saved : STEP_CUE_TEMPLATE
+}
+
+export function editorRoutineCue(saved: string): string {
+  return saved.trim() ? saved : ROUTINE_CUE_TEMPLATE
+}
+
+export type CuePick = {
+  id: string
+  name: string
+  phrase: string
+  group: 'suggestion' | 'earlier' | 'other'
+}
+
+const OTHER_HABIT_LIMIT = 6
+
+export function cuePhrase(label: string): string {
+  const trimmed = label.trim().replace(/\s+/g, ' ')
+  if (!trimmed) return ''
+  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1)
+}
+
+export function fillCueBlank(cue: string, blank: string, phrase: string): string {
+  const target = cueBrackets(cue).find((item) => item.label === blank)
+  if (!target || !phrase) return cue
+  return `${cue.slice(0, target.start)}${phrase}${cue.slice(target.end)}`
+}
+
+export function cuePicks(
+  steps: { id: string; label: string }[],
+  index: number,
+  otherHabits: { id: string; label: string }[],
+): CuePick[] {
+  const earlier = steps.slice(0, index).filter((step) => step.label.trim())
+  const picks: CuePick[] = []
+  const seen = new Set<string>()
+  function add(step: { id: string; label: string }, group: CuePick['group']) {
+    const phrase = cuePhrase(step.label)
+    if (!phrase || seen.has(phrase.toLowerCase())) return
+    seen.add(phrase.toLowerCase())
+    picks.push({ id: step.id, name: step.label.trim(), phrase, group })
+  }
+  const previous = earlier.at(-1)
+  if (previous) add(previous, 'suggestion')
+  for (const step of earlier.slice(0, -1).reverse()) add(step, 'earlier')
+  for (const habit of otherHabits) {
+    if (picks.filter((item) => item.group === 'other').length >= OTHER_HABIT_LIMIT) break
+    add(habit, 'other')
+  }
+  return picks
+}
+
 export function chainCue(previousLabel: string, label: string): string {
   const previous = previousLabel.trim() || 'the previous step'
   const next = label.trim() || 'this'
@@ -330,12 +453,32 @@ export function cleanDays(value: unknown): number[] {
   return days
 }
 
+const SCREEN_TABS: ScreenTab[] = ['today', 'routines', 'plan', 'progress', 'more']
+const SCREEN_OVERLAYS: ScreenOverlay[] = ['master', 'identity', 'about', 'learn', 'routine']
+
+export function cleanPlace(value: unknown, today: string): ScreenPlace {
+  const row = value && typeof value === 'object' ? (value as Partial<ScreenPlace>) : {}
+  const tab = SCREEN_TABS.includes(row.tab as ScreenTab) ? (row.tab as ScreenTab) : 'today'
+  const overlay = SCREEN_OVERLAYS.includes(row.overlay as ScreenOverlay) ? (row.overlay as ScreenOverlay) : null
+  const routineId = overlay === 'routine' && typeof row.routineId === 'string' && row.routineId ? row.routineId : null
+  const date = typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : today
+  return { tab, overlay, routineId, date }
+}
+
+export function routineFromDraft(value: unknown): Routine | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Partial<Routine>
+  if (typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !Array.isArray(row.steps)) return null
+  return row as Routine
+}
+
 export function cleanSettings(value: unknown): Settings {
   const row = value && typeof value === 'object' ? (value as Partial<Settings>) : {}
   return {
-    theme: row.theme === 'dark' ? 'dark' : 'light',
+    theme: isKnownThemeId(row.theme) ? row.theme : 'light',
     pro: row.pro === true,
     onboarded: row.onboarded === true,
+    bibleVerses: row.bibleVerses !== false,
   }
 }
 
@@ -423,5 +566,5 @@ export function recentDots(routine: Routine, stepId: string, completions: Comple
 }
 
 export function effectiveTheme(settings: Settings): Settings['theme'] {
-  return settings.pro ? settings.theme : 'light'
+  return canUseTheme(settings.pro, settings.theme) ? settings.theme : 'light'
 }

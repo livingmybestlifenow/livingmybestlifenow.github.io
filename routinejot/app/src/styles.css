@@ -18,6 +18,7 @@
   --accent: #8a3e24;
   --accent-text: #6d3018;
   --ink: #fffaf3;
+  --on-accent: #fffaf3;
   --sage: #2f6b4f;
   --good: #1f5c28;
   --good-bg: #e7f3df;
@@ -42,6 +43,7 @@
   --accent: #e4b08a;
   --accent-text: #f0c09a;
   --ink: #2a1c12;
+  --on-accent: #2a1c12;
   --sage: #9dbeab;
   --good: #d5ecd4;
   --good-bg: #243028;
@@ -75,7 +77,11 @@
 
 html {
   background: var(--canvas);
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+.page-pad {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
 body {
@@ -97,12 +103,34 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea {
   color: inherit;
 }
 
 button {
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-text-fill-color: currentColor;
+}
+
+.fill-accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-width: 1px;
+  border-color: var(--faint);
+  background: color-mix(in srgb, var(--panel-2) 55%, var(--canvas));
+  color: var(--mist);
+  box-shadow: none;
+  opacity: 1;
 }
 
 :focus-visible {
@@ -125,7 +153,7 @@ button {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.1rem;
   border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  background: var(--canvas);
   padding: 0.3rem 0.2rem calc(0.3rem + env(safe-area-inset-bottom));
 }
 
@@ -151,6 +179,18 @@ textarea.field {
   -webkit-text-fill-color: var(--mist);
 }
 
+textarea.cue-field {
+  display: block;
+  resize: none;
+  line-height: 1.45;
+  min-height: 4.75rem;
+  max-height: 45vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 textarea.ruled {
   line-height: 2rem;
   min-height: 10rem;
@@ -172,6 +212,10 @@ textarea.ruled {
   background: var(--paper);
   border-radius: 1.5rem;
   box-shadow: var(--shadow);
+}
+
+.jump-backdrop {
+  background: color-mix(in srgb, var(--canvas) 30%, #1c1814);
 }
 
 .check {
@@ -197,14 +241,96 @@ textarea.ruled {
   font-family: var(--font-mono);
 }
 
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: end center;
+  padding: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--canvas) 22%, rgb(28 24 20 / 0.62));
+}
+
+.welcome-card {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100dvh - 2rem));
+  overflow: auto;
+  animation: welcome-in 420ms ease-out;
+}
+
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.link-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #2c261f66;
+}
+
+.link-card {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100dvh - 2rem));
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.link-scan-stage {
+  position: relative;
+}
+
+.link-scan-guide {
+  pointer-events: none;
+  position: absolute;
+  inset: 12%;
+  border: 3px solid #fffaf3;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 999px #1c181488;
+}
+
+html.keyboard-open .tabbar {
+  display: none;
+}
+
+html.keyboard-open .page-pad {
+  padding-bottom: 1.5rem;
+}
+
 @media (min-width: 768px) {
   html {
     scroll-padding-bottom: 0;
   }
 
+  .page-pad {
+    padding-bottom: 2.5rem;
+  }
+
   .tabbar {
     display: none;
   }
+
+  .welcome-overlay {
+    place-items: center;
+    padding-bottom: 1rem;
+  }
+}
+
+[data-testid='learn-screen'] a {
+  color: var(--accent-text);
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {

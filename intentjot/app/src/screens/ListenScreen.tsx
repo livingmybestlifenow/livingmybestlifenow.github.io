@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { deleteBlob, getBlob, putBlob } from '../db'
 import { formatClock } from '../format'
-import { activeRepeats, effectivePause, hasVoice, localDate, musicForSession, orderedForSession, pauseLabel, pauseSeconds, selectedStatements, sessionTooLong } from '../logic'
-import { PADS, renderPad } from '../music'
+import { activeRepeats, effectivePause, hasVoice, localDate, musicForSession, orderedForSession, pauseLabel, pauseSeconds, selectedStatements, sessionTooLong, utteranceRepeats } from '../logic'
+import { crossfadeLoop, PADS, renderPad } from '../music'
 import { renderMix } from '../render'
 import { decodeToRate, samplesForStatement } from '../session'
 import { deliverFile } from '../share'
@@ -26,6 +26,9 @@ export function ListenScreen() {
   const [mixUrl, setMixUrl] = useState<string | null>(null)
   const [samples, setSamples] = useState<Float32Array | null>(null)
   const [askAction, setAskAction] = useState(false)
+  const [round, setRound] = useState(1)
+  const [musicOnly, setMusicOnly] = useState(false)
+  const [passSeconds, setPassSeconds] = useState<number | null>(null)
   const [actionText, setActionText] = useState('')
   const audio = useRef<HTMLAudioElement | null>(null)
   const marked = useRef(false)
@@ -60,6 +63,8 @@ export function ListenScreen() {
     setError(null)
     setBusy(true)
     setAskAction(false)
+    setMusicOnly(false)
+    setRound(1)
     marked.current = false
     const player = audio.current
     const bed = wavBlob(renderPad(playbackMusic.kind === 'pad' ? playbackMusic.id : 'dawn', SAMPLE_RATE, 2), SAMPLE_RATE)
@@ -76,18 +81,18 @@ export function ListenScreen() {
       }
     }
     try {
-      const repeats = activeRepeats(settings.repeats)
       const voices: Float32Array[] = []
       const items: { id: string; text: string; duration: number; pause: number }[] = []
       let index = 0
-      const totalUtterances = list.length * repeats
+      const totalUtterances = list.reduce((sum, statement) => sum + utteranceRepeats(statement, settings), 0)
       for (const statement of list) {
         const spoken = await samplesForStatement(statement, (progress) => {
           if (progress.phase === 'download' && progress.total) setStatus(`Downloading a voice… ${Math.round((progress.loaded / progress.total) * 100)}%`)
         })
         if (spoken.length < SAMPLE_RATE * 0.05) throw new Error(`“${statement.text}” did not produce audio.`)
         const pause = pauseSeconds(effectivePause(statement, settings))
-        for (let time = 0; time < repeats; time += 1) {
+        const times = utteranceRepeats(statement, settings)
+        for (let time = 0; time < times; time += 1) {
           index += 1
           setStatus(`Preparing ${index} of ${totalUtterances}`)
           voices.push(spoken)
@@ -111,6 +116,7 @@ export function ListenScreen() {
         musicVolume: settings.musicVolume,
         duck: settings.duck,
         fadeSec: settings.fadeSec,
+        musicEnding: settings.musicEnding,
       })
       if (sessionTooLong(mixed.duration)) throw new Error('That session is over 20 minutes. Shorten it and try again.')
       if (mixUrl) URL.revokeObjectURL(mixUrl)
@@ -118,11 +124,12 @@ export function ListenScreen() {
       setMixUrl(url)
       setSamples(mixed.samples)
       setSegments(mixed.segments)
+      setPassSeconds(mixed.duration)
       if (player) {
-        player.loop = false
+        player.loop = settings.playRounds === 0
         player.src = url
         player.currentTime = 0
-        bindMediaSession(player)
+        bindMediaSession(player, 'Intention statements')
         try {
           await player.play()
         } catch {
@@ -137,6 +144,36 @@ export function ListenScreen() {
       setError(caught instanceof Error ? caught.message : 'The session could not be mixed.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function playMusicAlone() {
+    setError(null)
+    setMusicOnly(true)
+    setAskAction(false)
+    setRound(1)
+    try {
+      let musicSamples: Float32Array
+      if (playbackMusic.kind === 'pad') musicSamples = renderPad(playbackMusic.id, SAMPLE_RATE, 16)
+      else {
+        const stored = await getBlob(playbackMusic.blobId)
+        if (!stored) throw new Error('That music file is missing on this device.')
+        musicSamples = await decodeToRate(new Blob([stored.bytes], { type: stored.mime }), SAMPLE_RATE)
+      }
+      const looped = crossfadeLoop(musicSamples, Math.floor(SAMPLE_RATE * 0.06))
+      if (mixUrl) URL.revokeObjectURL(mixUrl)
+      const url = URL.createObjectURL(wavBlob(looped, SAMPLE_RATE))
+      setMixUrl(url)
+      setSamples(null)
+      setSegments([])
+      const player = audio.current
+      if (!player) return
+      player.loop = true
+      player.src = url
+      bindMediaSession(player, 'Music')
+      await player.play()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The music could not play.')
     }
   }
 
@@ -216,6 +253,8 @@ export function ListenScreen() {
             onChange={(event) => void updateSettings({ pause: { kind: 'custom', seconds: Number(event.target.value) } })}
           />
         </label>
+        <p className="text-sm font-semibold">Say each statement</p>
+        <p className="text-sm leading-relaxed text-mist">The pause still follows every time. This count is part of the downloaded mix. A statement can override it.</p>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <Button variant="secondary" onClick={() => void updateSettings({ repeats: activeRepeats(settings.repeats - 1) })}>
             Fewer
@@ -226,6 +265,26 @@ export function ListenScreen() {
           <Button variant="secondary" onClick={() => void updateSettings({ repeats: activeRepeats(settings.repeats + 1) })}>
             More
           </Button>
+        </div>
+        <p className="text-sm font-semibold">Play the whole session</p>
+        <p className="text-sm leading-relaxed text-mist">This repeats the same file. It is not copied into the download.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            [1, 'Once'],
+            [2, '2 times'],
+            [3, '3 times'],
+            [5, '5 times'],
+            [0, 'Until I stop'],
+          ].map(([value, label]) => (
+            <Button
+              key={value}
+              data-testid={`play-rounds-${value}`}
+              variant={settings.playRounds === value ? 'primary' : 'secondary'}
+              onClick={() => void updateSettings({ playRounds: Number(value) })}
+            >
+              {label}
+            </Button>
+          ))}
         </div>
         <label className="flex min-h-12 items-center gap-3">
           <input data-testid="shuffle" type="checkbox" className="size-5" checked={settings.shuffle} onChange={(event) => void updateSettings({ shuffle: event.target.checked })} />
@@ -267,6 +326,9 @@ export function ListenScreen() {
           <ProPitch />
         )}
         {settings.music.kind === 'file' && !settings.pro ? <p className="text-sm text-mist">Your file is saved. This session uses Dawn until Pro is on.</p> : null}
+        <Button data-testid="music-only" variant="secondary" onClick={() => void playMusicAlone()}>
+          Play music on loop
+        </Button>
         <label className="grid gap-1">
           <span className="flex justify-between text-sm font-semibold text-mist">
             Voice <span className="font-mono">{Math.round(settings.voiceVolume * 100)}%</span>
@@ -289,6 +351,33 @@ export function ListenScreen() {
           </span>
           <input type="range" min={0} max={8} step={1} value={settings.fadeSec} onChange={(event) => void updateSettings({ fadeSec: Number(event.target.value) })} />
         </label>
+        <p className="text-sm font-semibold">When statements finish</p>
+        <div className="grid gap-2">
+          <Button
+            data-testid="music-end-fade"
+            variant={settings.musicEnding === 'fade' ? 'primary' : 'secondary'}
+            onClick={() => void updateSettings({ musicEnding: 'fade' })}
+          >
+            Fade out
+          </Button>
+          <Button
+            data-testid="music-end-finish"
+            variant={settings.musicEnding === 'finish' ? 'primary' : 'secondary'}
+            onClick={() => void updateSettings({ musicEnding: 'finish' })}
+          >
+            Let the song finish
+          </Button>
+        </div>
+        <p className="text-sm leading-relaxed text-mist">
+          {settings.musicEnding === 'finish'
+            ? 'After the last line, the music keeps going until this loop ends, then stops. That extra time is at most one song, and the whole pass stays within 20 minutes. Each replay of the session includes it. The download does too. Playing the session several times does not copy those extra rounds into the file.'
+            : 'Music fades out shortly after the last line. That is the default.'}
+        </p>
+        <p className="text-sm font-semibold" data-testid="session-length">
+          {passSeconds == null
+            ? 'The length of this pass shows here after you play.'
+            : `This pass is ${formatClock(passSeconds)}.`}
+        </p>
       </Panel>
       <Button data-testid="render-session" disabled={busy || chosen.length === 0} onClick={() => void renderSession()}>
         {busy ? 'Mixing…' : 'Play session'}
@@ -331,7 +420,16 @@ export function ListenScreen() {
           }
         }}
         onEnded={(event) => {
-          void markListen(event.currentTarget.duration || event.currentTarget.currentTime)
+          const element = event.currentTarget
+          void markListen(element.duration || element.currentTime)
+          if (musicOnly || settings.playRounds === 0) return
+          if (round < settings.playRounds) {
+            const next = round + 1
+            setRound(next)
+            element.currentTime = 0
+            void element.play()
+            return
+          }
           setAskAction(true)
         }}
       />
@@ -370,15 +468,18 @@ export function ListenScreen() {
       ) : todayAction ? (
         <p className="text-sm text-mist">Today’s action: {todayAction.text}</p>
       ) : null}
-      <p className="text-sm text-faint">Length so far {formatClock(playhead)}</p>
+      <p className="text-sm text-faint" data-testid="play-round">
+        {musicOnly ? 'Music only, looping' : settings.playRounds === 0 ? 'Session looping until you stop' : `Round ${round} of ${settings.playRounds}`} · {formatClock(playhead)}
+      </p>
+      <p className="text-sm leading-relaxed text-faint">The downloaded mix is one pass, with each statement said as many times as you set above. Extra session rounds stay on this player.</p>
     </div>
   )
 }
 
-function bindMediaSession(audio: HTMLAudioElement) {
+function bindMediaSession(audio: HTMLAudioElement, title: string) {
   if (!('mediaSession' in navigator)) return
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: 'Intention statements',
+    title,
     artist: 'IntentJot',
     album: 'IntentJot',
     artwork: [

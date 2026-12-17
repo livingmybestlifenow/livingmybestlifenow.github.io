@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { mixToMono, normalizePeak, trimSilenceRange } from '../audio'
 import { getBlob, putBlob } from '../db'
 import { formatBytes, formatWhen } from '../format'
-import { pauseLabel, pauseSeconds } from '../logic'
+import { isBlankWording, pauseLabel, pauseSeconds } from '../logic'
 import { useStore } from '../store'
 import { ENGINE_BYTES, INTENT_PREFIX, SAMPLE_RATE, type PauseChoice, type Statement, type StatementVoice } from '../types'
 import { allows } from '../tiers'
@@ -18,11 +18,12 @@ function recorderMime(): string {
   return types.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
 }
 
-export function StatementEditor({ statement, onBack }: { statement: Statement; onBack: () => void }) {
-  const { saveStatement, removeStatement, settings } = useStore()
-  const [text, setText] = useState(statement.text)
+export function StatementEditor({ statement, isNew = false, onBack }: { statement: Statement; isNew?: boolean; onBack: () => void }) {
+  const { createStatement, saveStatement, removeStatement, settings } = useStore()
+  const [text, setText] = useState(isBlankWording(statement.text) ? INTENT_PREFIX : statement.text)
   const [voice, setVoice] = useState<StatementVoice>(statement.voice)
   const [pause, setPause] = useState<PauseChoice | null>(statement.pause)
+  const [repeats, setRepeats] = useState<number | null>(statement.repeats)
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [status, setStatus] = useState<string | null>(null)
@@ -133,31 +134,18 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
     }
   }
 
-  async function leave() {
-    const empty =
-      statement.versions.length === 0 &&
-      statement.voice.kind === 'none' &&
-      statement.text.trim() === INTENT_PREFIX.trim() &&
-      text.trim() === INTENT_PREFIX.trim() &&
-      voice.kind === 'none'
-    if (empty) {
-      try {
-        await removeStatement(statement.id)
-      } catch {
-        /* the list will still show it if delete failed */
-      }
-    }
+  function leave() {
     onBack()
   }
 
   async function onSave() {
-    const trimmed = text.trim()
-    if (!trimmed) {
-      setError('Write the statement before saving.')
+    if (isBlankWording(text)) {
+      setError('Write the statement before saving, or delete it.')
       return
     }
     try {
-      await saveStatement(statement, { text: trimmed, voice, pause })
+      if (isNew) await createStatement(statement.areaId, text, { voice, pause, repeats })
+      else await saveStatement(statement, { text: text.trim(), voice, pause, repeats })
       onBack()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The statement could not be saved.')
@@ -166,7 +154,7 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
 
   return (
     <div className="mx-auto grid max-w-xl gap-4">
-      <button type="button" className="min-h-12 self-start font-semibold text-accenttext" onClick={() => void leave()}>
+      <button type="button" className="min-h-12 self-start font-semibold text-accenttext" onClick={leave}>
         Back
       </button>
       <h1 className="text-3xl font-semibold tracking-tight">Statement</h1>
@@ -300,6 +288,20 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
         </div>
       </Panel>
       <Panel>
+        <h2 className="text-xl font-semibold">Say this one</h2>
+        <p className="mt-2 text-sm leading-relaxed text-mist">Overrides how many times the session says each statement. The pause still follows every time.</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Button variant={repeats == null ? 'primary' : 'secondary'} onClick={() => setRepeats(null)}>
+            Session
+          </Button>
+          {[1, 2, 3, 5].map((count) => (
+            <Button key={count} variant={repeats === count ? 'primary' : 'secondary'} onClick={() => setRepeats(count)}>
+              {count}
+            </Button>
+          ))}
+        </div>
+      </Panel>
+      <Panel>
         <h2 className="text-xl font-semibold">Pause after this one</h2>
         <p className="mt-2 text-sm leading-relaxed text-mist">Overrides the pause for the whole session. Use the quiet to picture the result.</p>
         <div className="mt-3 grid gap-2">
@@ -369,6 +371,10 @@ export function StatementEditor({ statement, onBack }: { statement: Statement; o
       <Button
         variant="danger"
         onClick={() => {
+          if (isNew) {
+            onBack()
+            return
+          }
           void removeStatement(statement.id)
             .then(onBack)
             .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'The statement could not be deleted.'))

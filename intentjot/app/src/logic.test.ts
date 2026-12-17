@@ -5,12 +5,16 @@ import { statementsToCsv } from './csv'
 import {
   activeRepeats,
   buildTimeline,
+  isBlankWording,
+  statementCardText,
   cacheKey,
   editStatement,
   effectivePause,
   localDate,
   musicForSession,
   musicGainAt,
+  musicTailSeconds,
+  CLICK_FADE_SEC,
   orderedForSession,
   pauseSeconds,
   previousDate,
@@ -34,6 +38,7 @@ function statement(patch: Partial<Statement> = {}): Statement {
     versions: [],
     voice: { kind: 'builtin' },
     pause: null,
+    repeats: null,
     order: 0,
     createdAt: 1,
     updatedAt: 1,
@@ -42,6 +47,14 @@ function statement(patch: Partial<Statement> = {}): Statement {
 }
 
 describe('intention practice', () => {
+  it('treats a bare intention opening as empty', () => {
+    expect(isBlankWording('')).toBe(true)
+    expect(isBlankWording('  It is my intention to  ')).toBe(true)
+    expect(isBlankWording('It is my intention to notice one good thing')).toBe(false)
+    expect(statementCardText('It is my intention to')).toBe('(empty, tap to write)')
+    expect(statementCardText('It is my intention to rest')).toBe('It is my intention to rest')
+  })
+
   it('keeps a dated wording history when the text changes', () => {
     const next = editStatement(statement(), { text: `${INTENT_PREFIX}walk` }, 50)
     expect(next.text).toBe(`${INTENT_PREFIX}walk`)
@@ -86,6 +99,38 @@ describe('intention practice', () => {
     const options = { volume: 0.4, duck: true, duckLevel: 0.22, fadeIn: 0, fadeOut: 0, attack: 0, release: 0 }
     expect(musicGainAt(1, timeline.total, spans, options)).toBeCloseTo(0.4 * 0.22)
     expect(musicGainAt(3, timeline.total, spans, options)).toBeCloseTo(0.4)
+  })
+
+  it('lets a song finish the loop that is already playing', () => {
+    const fiveMinutes = 5 * 60
+    const song = 2 * 60
+    const finish = musicTailSeconds({ statementsEnd: fiveMinutes, songLength: song, ending: 'finish', fadeSec: 2 })
+    expect(finish.tail).toBeCloseTo(60)
+    expect(finish.total).toBeCloseTo(6 * 60)
+    expect(finish.endFade).toBeCloseTo(CLICK_FADE_SEC)
+    const exact = musicTailSeconds({ statementsEnd: 4 * 60, songLength: song, ending: 'finish', fadeSec: 2 })
+    expect(exact.tail).toBeCloseTo(CLICK_FADE_SEC)
+    const fade = musicTailSeconds({ statementsEnd: fiveMinutes, songLength: song, ending: 'fade', fadeSec: 2 })
+    expect(fade.tail).toBeCloseTo(2)
+    expect(fade.endFade).toBeCloseTo(2)
+    const capped = musicTailSeconds({ statementsEnd: 19 * 60 + 50, songLength: song, ending: 'finish', fadeSec: 2, maxTotal: 20 * 60 })
+    expect(capped.total).toBeLessThanOrEqual(20 * 60)
+    expect(capped.tail).toBeLessThanOrEqual(song)
+    const repeated = buildTimeline(
+      [
+        { id: 'a', text: 'one', duration: 10, pause: 3 },
+        { id: 'a', text: 'one', duration: 10, pause: 3 },
+      ],
+      0,
+    )
+    const withRepeats = musicTailSeconds({ statementsEnd: repeated.total, songLength: song, ending: 'finish', fadeSec: 2 })
+    expect(repeated.total).toBe(26)
+    expect(withRepeats.total).toBeCloseTo(26 + (song - 26))
+    expect(withRepeats.total * 2).not.toBeCloseTo(withRepeats.total)
+    const spans = [{ start: 0, end: fiveMinutes - 7 }]
+    const full = { volume: 0.4, duck: true, duckLevel: 0.22, fadeIn: 0, fadeOut: finish.endFade, attack: 0, release: 0.45 }
+    expect(musicGainAt(fiveMinutes + 30, finish.total, spans, full)).toBeCloseTo(0.4)
+    expect(musicGainAt(finish.total - 0.01, finish.total, spans, full)).toBeLessThan(0.04)
   })
 
   it('shuffles without dropping statements and reorders areas', () => {

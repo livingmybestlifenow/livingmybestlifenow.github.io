@@ -11,6 +11,7 @@ import { PRO_FLAGS, proPriceLine } from '../tiers'
 import { DISCLAIMER, METHOD_URL, STICK_LINE } from '../types'
 import { Button, FieldLabel, Panel } from '../ui'
 import { InstallCard } from '../install'
+import { ImportScreen } from './ImportScreen'
 
 export function MoreScreen() {
   const store = useStore()
@@ -19,6 +20,8 @@ export function MoreScreen() {
   const [error, setError] = useState<string | null>(null)
   const [wipeArmed, setWipeArmed] = useState(false)
   const [wipeText, setWipeText] = useState('')
+  const [importing, setImporting] = useState(false)
+  if (importing) return <ImportScreen onClose={() => setImporting(false)} />
 
   async function exportCsv() {
     const csv = statementsToCsv(store.areas, store.statements)
@@ -43,6 +46,9 @@ export function MoreScreen() {
   return (
     <div className="mx-auto grid max-w-xl gap-4">
       <h1 className="text-3xl font-semibold tracking-tight">More</h1>
+      <Button data-testid="import-open" variant="secondary" onClick={() => setImporting(true)}>
+        Import from document
+      </Button>
       <Panel className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Pro</h2>

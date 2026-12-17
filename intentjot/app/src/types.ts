@@ -51,6 +51,7 @@ export type Statement = {
   versions: StatementVersion[]
   voice: StatementVoice
   pause: PauseChoice | null
+  repeats: number | null
   order: number
   createdAt: number
   updatedAt: number
@@ -71,6 +72,9 @@ export type ListenDay = {
 
 export type MusicChoice = { kind: 'pad'; id: PadId } | { kind: 'file'; blobId: string; name: string }
 
+/** How the bed ends after the last statement. Playback rounds replay this whole ending. */
+export type MusicEnding = 'fade' | 'finish'
+
 export type Settings = {
   theme: 'dark' | 'light'
   pro: boolean
@@ -78,8 +82,10 @@ export type Settings = {
   musicVolume: number
   duck: boolean
   fadeSec: number
+  musicEnding: MusicEnding
   pause: PauseChoice
   repeats: number
+  playRounds: number
   shuffle: boolean
   music: MusicChoice
   pickAll: boolean
@@ -109,8 +115,10 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.35,
   duck: true,
   fadeSec: 2,
+  musicEnding: 'fade',
   pause: { kind: 'medium' },
   repeats: 1,
+  playRounds: 1,
   shuffle: false,
   music: { kind: 'pad', id: 'dawn' },
   pickAll: true,

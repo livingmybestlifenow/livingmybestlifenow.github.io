@@ -27,6 +27,30 @@ Pricing copy, marked coming soon: about $2.99/mo, $24.99/yr, or a lifetime optio
 
 CSV export and the backup zip stay available either way. Those are your data, not the session mix.
 
+## Import from a document
+
+On Words or More, choose **Import from document**. Parsing happens on this device. Nothing is uploaded.
+
+Supported: `.docx` (Word, or Google Docs downloaded as Word), `.odt`, `.rtf`, `.txt`, `.md`, and text you paste. Lines shorter than 8 characters are skipped. Headings that match a life area, or a short line ending in a colon, group the lines that follow. Other lines use the area you pick. You see every line, and any “I am / I will / I have” rewrite, before it is saved.
+
+Not supported: old Word `.doc` and PDF. Save as `.docx` or paste. Files over 5 MB are refused.
+
+Free still stops at 3 statements in an area. Extra lines stay visible and are marked; Pro removes the cap. A rewritten line keeps the original wording in that statement’s history.
+
+## Repeats
+
+Saying each statement more than once is part of the mixed file, and the pause still follows every time. A single statement can override that count.
+
+Playing the whole session 2, 3, or 5 times, or until you stop, replays the same file. Those extra passes are not copied into a download. Music loops with a short crossfade, and you can play the music alone.
+
+## When the music ends
+
+On Listen, **When statements finish** is free.
+
+**Fade out** is the default. The bed fades shortly after the last line.
+
+**Let the song finish** keeps the music going until the end of the loop that is already playing, then stops with a very short fade so it does not click. A 5 minute session with a 2 minute song that is halfway through its third loop waits about 1 more minute. The extra time is never more than one song, and the whole pass stays within 20 minutes. The length of that pass is shown on Listen after you play. Ducking lets the music come back up during the wait. Bundled pads, generated beds, and a file you imported all use the same rule. Each time you replay the session, that ending is included, because it is part of the file. Saying a statement more than once is already inside the file, before this ending.
+
 ## Install
 
 Open `/intentjot/` in Chrome or Edge, then install the app. On iPhone, open it in Safari and use Share → Add to Home Screen. After the first load it works offline. Voice models are downloaded only when you ask, and then they stay on the device.

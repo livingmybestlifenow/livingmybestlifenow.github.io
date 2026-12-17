@@ -4,6 +4,7 @@ import { addDays, byOrder, focusFor, localDate, priorityCode, reviewFor, tasksIn
 import { useStore } from '../store'
 import { allows } from '../tiers'
 import { REVIEW_PROMPTS } from '../types'
+import { PrintButton } from '../PrintControls'
 import { message, ProNote } from '../ui'
 
 export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
@@ -19,16 +20,17 @@ export function WeekPanel({ part }: { part: 'plan' | 'review' }) {
   return (
     <section className="grid gap-3" data-testid={unlocked ? 'week-open' : 'week-locked'}>
       <div className="flex items-center justify-between gap-2">
-        <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Previous week" onClick={() => setAnchor(addDays(start, -7))}>
+        <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold text-cream" aria-label="Previous week" onClick={() => setAnchor(addDays(start, -7))}>
           ←
         </button>
         <h2 className="text-center text-xl font-semibold">
           {formatShortDate(dates[0])} – {formatShortDate(dates[6])}
         </h2>
-        <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold" aria-label="Next week" onClick={() => setAnchor(addDays(start, 7))}>
+        <button type="button" className="min-h-12 min-w-12 rounded-2xl border border-line bg-paper px-3 font-semibold text-cream" aria-label="Next week" onClick={() => setAnchor(addDays(start, 7))}>
           →
         </button>
       </div>
+      <PrintButton kind="week" label="Print this week" testId="print-week" request={{ kind: 'week', weekStart: start }} />
       {!unlocked ? (
         <ProNote>
           {part === 'plan'

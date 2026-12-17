@@ -12,6 +12,58 @@ export function formatTimer(seconds: number): string {
   return `${minutes}:${String(rest).padStart(2, '0')}`
 }
 
+const MINUTES_IN_DAY = 24 * 60
+
+export function clockMinutes(hhmm: string | null | undefined): number | null {
+  if (!hhmm) return null
+  const match = /^(\d{1,2}):(\d{2})/.exec(hhmm.trim())
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour > 23 || minute > 59) return null
+  return hour * 60 + minute
+}
+
+export function formatMinuteOfDay(minutes: number, locale?: string): string {
+  const wrapped = ((Math.round(minutes) % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY
+  const date = new Date(2026, 0, 1, Math.floor(wrapped / 60), wrapped % 60)
+  return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+}
+
+export type StepClock = { minutes: number; label: string }
+
+export function routineClock(
+  start: string | null | undefined,
+  steps: { minutes: number | null }[],
+  locale?: string,
+): { steps: StepClock[]; summary: string | null; totalMinutes: number } {
+  const origin = clockMinutes(start)
+  let cursor = origin ?? 0
+  let totalMinutes = 0
+  const rows = steps.map((step) => {
+    const minutes = step.minutes != null && step.minutes > 0 ? Math.round(step.minutes) : 0
+    const startMin = origin == null ? null : cursor
+    cursor += minutes
+    totalMinutes += minutes
+    let label = ''
+    if (startMin != null) {
+      const startText = formatMinuteOfDay(startMin, locale)
+      label = minutes > 0 ? `${startText} to ${formatMinuteOfDay(startMin + minutes, locale)}` : startText
+    } else if (minutes > 0) {
+      label = `${minutes} min`
+    }
+    return { minutes, label }
+  })
+  let summary: string | null = null
+  if (origin != null) {
+    const done = formatMinuteOfDay(origin + totalMinutes, locale)
+    summary = totalMinutes > 0 ? `Done around ${done} · ${totalMinutes} min` : `Done around ${done}`
+  } else if (totalMinutes > 0) {
+    summary = `${totalMinutes} min`
+  }
+  return { steps: rows, summary, totalMinutes }
+}
+
 export function formatClock(hhmm: string): string {
   const [hourRaw, minuteRaw] = hhmm.split(':')
   const hour = Number(hourRaw)

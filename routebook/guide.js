@@ -5,7 +5,7 @@ export const STEPS = [
   {
     intro: true,
     title: `Welcome to ${APP_NAME}`,
-    body: "This phone keeps the log. Add a vehicle, pick a purpose, and log the odometer when you start and when you park.",
+    body: "This phone keeps the log. Add a vehicle, pick a purpose, and log your odometer when you leave for work and when you get back. Everything in between counts as one trip.",
     primary: "Let's set up",
   },
   {

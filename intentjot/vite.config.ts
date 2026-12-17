@@ -90,7 +90,7 @@ export default defineConfig({
         chunkFileNames(info) {
           const id = info.facadeModuleId ?? ''
           const bits = `${info.name ?? ''} ${id}`
-          if (bits.includes('piper') || bits.includes('onnxruntime') || bits.includes('lamejs') || bits.includes('mp3')) {
+          if (bits.includes('piper') || bits.includes('onnxruntime') || bits.includes('lamejs') || bits.includes('mp3') || bits.includes('office')) {
             return 'assets/opt/[name]-[hash].js'
           }
           return 'assets/[name]-[hash].js'

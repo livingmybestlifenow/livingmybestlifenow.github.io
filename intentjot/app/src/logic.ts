@@ -1,7 +1,19 @@
 import { isPadId } from './music'
 import { allows } from './tiers'
-import type { Area, ListenDay, PauseChoice, Settings, Statement, StatementVersion } from './types'
-import { DEFAULT_SETTINGS, MAX_SESSION_SEC } from './types'
+import type { Area, ListenDay, MusicEnding, PauseChoice, Settings, Statement, StatementVersion } from './types'
+import { DEFAULT_SETTINGS, INTENT_PREFIX, MAX_SESSION_SEC } from './types'
+
+export const EMPTY_STATEMENT_LABEL = '(empty, tap to write)'
+
+/** The opening phrase alone is not a statement. Add used to save it before any wording. */
+export function isBlankWording(text: string): boolean {
+  const trimmed = text.trim().toLowerCase()
+  return trimmed.length === 0 || trimmed === INTENT_PREFIX.trim().toLowerCase()
+}
+
+export function statementCardText(text: string): string {
+  return isBlankWording(text) ? EMPTY_STATEMENT_LABEL : text.trim()
+}
 
 export function localDate(time = Date.now()): string {
   const date = new Date(time)
@@ -57,6 +69,16 @@ export function activeRepeats(repeats: number): number {
   return Math.min(5, Math.max(1, count))
 }
 
+export function utteranceRepeats(statement: Statement, settings: Settings): number {
+  return activeRepeats(statement.repeats == null ? settings.repeats : statement.repeats)
+}
+
+export function cleanPlayRounds(value: unknown): number {
+  const number = Number(value)
+  if (number === 0 || number === 1 || number === 2 || number === 3 || number === 5) return number
+  return 1
+}
+
 export function streakCount(dates: string[], today = localDate()): number {
   const have = new Set(dates)
   let cursor = have.has(today) ? today : previousDate(today)
@@ -89,7 +111,7 @@ function nextDate(iso: string): string {
 
 export function editStatement(
   previous: Statement,
-  patch: { text?: string; voice?: Statement['voice']; pause?: PauseChoice | null },
+  patch: { text?: string; voice?: Statement['voice']; pause?: PauseChoice | null; repeats?: number | null },
   now: number,
 ): Statement {
   let next: Statement = { ...previous, versions: previous.versions.slice() }
@@ -99,6 +121,7 @@ export function editStatement(
   }
   if (patch.voice) next = { ...next, voice: patch.voice, updatedAt: now }
   if (patch.pause !== undefined) next = { ...next, pause: patch.pause, updatedAt: now }
+  if (patch.repeats !== undefined) next = { ...next, repeats: patch.repeats, updatedAt: now }
   return next
 }
 
@@ -129,6 +152,33 @@ export function shuffleIds(ids: string[], seed: number): string[] {
 export type TimelineItem = { id: string; text: string; duration: number; pause: number }
 
 export type TimelineSegment = { statementId: string; text: string; start: number; voiceEnd: number; end: number }
+
+/** A click-free stop when the song is allowed to reach its own end. */
+export const CLICK_FADE_SEC = 0.15
+
+export function musicTailSeconds(input: {
+  statementsEnd: number
+  songLength: number
+  ending: MusicEnding
+  fadeSec: number
+  maxTotal?: number
+}): { tail: number; total: number; endFade: number } {
+  const maxTotal = input.maxTotal ?? MAX_SESSION_SEC
+  const statementsEnd = Math.max(0, input.statementsEnd)
+  const room = Math.max(0, maxTotal - statementsEnd)
+  const song = Math.max(0, input.songLength)
+  if (input.ending !== 'finish' || song <= 0) {
+    const wanted = song > 0 ? Math.max(input.fadeSec, 1.2) : 0
+    const tail = Math.min(wanted, room)
+    return { tail, total: statementsEnd + tail, endFade: Math.min(Math.max(0, input.fadeSec), tail) }
+  }
+  const into = statementsEnd % song
+  const atBoundary = into < 0.05 || song - into < 0.05
+  const remaining = atBoundary ? 0 : Math.min(song - into, song)
+  let tail = Math.min(remaining, room)
+  if (tail < CLICK_FADE_SEC) tail = Math.min(CLICK_FADE_SEC, room)
+  return { tail, total: statementsEnd + tail, endFade: Math.min(CLICK_FADE_SEC, tail) }
+}
 
 export function buildTimeline(items: TimelineItem[], tail: number): { segments: TimelineSegment[]; total: number } {
   let cursor = 0
@@ -207,8 +257,10 @@ export function cleanSettings(value: Partial<Settings> | null | undefined): Sett
     musicVolume: clampUnit(value.musicVolume, 0.35),
     duck: value.duck !== false,
     fadeSec: clampNumber(value.fadeSec, 0, 8, 2),
+    musicEnding: value.musicEnding === 'finish' ? 'finish' : 'fade',
     pause: cleanPause(value.pause),
     repeats: clampNumber(value.repeats, 1, 5, 1),
+    playRounds: cleanPlayRounds(value.playRounds),
     shuffle: value.shuffle === true,
     music:
       value.music?.kind === 'file' && typeof value.music.blobId === 'string'
