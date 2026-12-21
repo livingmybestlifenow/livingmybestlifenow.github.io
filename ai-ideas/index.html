@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Money Ideas</title>
+<meta name="description" content="A public list of ways to get paid for AI training, dashboards, templates, research, and small-business reporting. Download the spreadsheet or browse it here.">
+<link rel="canonical" href="https://livingmybestlifenow.github.io/ai-ideas/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Living My Best Life">
+<meta property="og:title" content="AI Money Ideas">
+<meta property="og:description" content="A public list of ways to get paid for AI training, dashboards, templates, research, and small-business reporting.">
+<meta property="og:url" content="https://livingmybestlifenow.github.io/ai-ideas/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Money Ideas">
+<meta name="twitter:description" content="A public list of ways to get paid for AI training, dashboards, templates, research, and small-business reporting.">
+<meta name="theme-color" content="#0b1b3a">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#0b1b3a;background:#f4f6fb;line-height:1.5}
+a{color:#9a3412}
+a:visited{color:#9a3412}
+:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+header{background:#0b1b3a;color:#fff;border-bottom:6px solid #ff7a1a}
+header .wrap{padding-top:28px;padding-bottom:28px}
+.brand{margin:0 0 10px;font-size:.85rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.brand a{color:#ff9a4d;text-decoration:none}
+.brand a:hover{text-decoration:underline}
+h1{margin:0 0 10px;font-size:2.1rem;line-height:1.12;font-weight:900}
+.sub{margin:0;max-width:42rem;color:#d3dcf1;font-size:1.08rem}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:#ff7a1a;color:#fff!important;text-decoration:none;font-weight:800;font-size:1.05rem;padding:14px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(255,122,26,.35);transition:transform .15s,background .15s}
+.btn:hover{background:#ff8f3d;transform:translateY(-2px)}
+.btn.secondary{background:#fff;color:#0b1b3a!important;box-shadow:none}
+.btn.secondary:hover{background:#fff4ec}
+.note{margin:14px 0 0;max-width:42rem;color:#b9c6e4;font-size:.92rem}
+main{padding:28px 0 48px}
+.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(11,27,58,.08)}
+.field{flex:1 1 220px;min-width:0}
+.field.grow{flex:2 1 320px}
+.field label{display:block;font-weight:800;font-size:.85rem;margin-bottom:6px}
+input,select,button{font:inherit;color:#0b1b3a}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #d5deee;background:#fff}
+#clear{background:transparent;border:0;color:#9a3412;font-weight:800;padding:12px 4px;cursor:pointer;text-decoration:underline}
+#count{margin:16px 4px 12px;font-weight:700;color:#3d4c6b}
+.table-wrap{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(11,27,58,.08);overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:1240px;table-layout:fixed}
+col.date{width:112px}
+col.idea{width:180px}
+col.category{width:128px}
+col.summary{width:220px}
+col.pay{width:190px}
+col.links{width:240px}
+col.step{width:170px}
+caption.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+th,td{padding:12px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #e6edf7;overflow-wrap:break-word}
+th{position:sticky;top:0;background:#eef2fa;font-size:.92rem;z-index:1}
+tbody tr:last-child td{border-bottom:0}
+td[data-label="Date"]{font-variant-numeric:tabular-nums}
+.idea{font-weight:800}
+.pill{display:inline-block;background:#fff4ec;color:#9a3412;border-radius:999px;padding:3px 10px;font-weight:800;font-size:.85rem;line-height:1.4}
+.links{margin:0;padding:0;list-style:none}
+.links li{display:block}
+.links li+li{margin-top:8px}
+.links a{display:block;padding:0;font-weight:700;overflow-wrap:break-word;font-size:.95rem}
+#empty,#error{background:#fff;border-radius:16px;padding:18px 16px;box-shadow:0 2px 8px rgba(11,27,58,.08)}
+footer{padding:8px 0 36px;text-align:center;color:#4a5878;font-size:.92rem}
+footer p{margin:0 auto;max-width:40rem}
+@media (max-width:860px){
+ h1{font-size:1.8rem}
+ .actions,.btn{width:100%}
+ .table-wrap{background:transparent;box-shadow:none;overflow:visible;border-radius:0}
+ table{min-width:0}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+ table,tbody,tr,td{display:block;width:100%}
+ tr{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(11,27,58,.08);margin:0 0 14px;padding:8px 16px 14px}
+ td{border-bottom:0;padding:10px 0}
+ td::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#c2410c;margin-bottom:2px}
+ td[data-label="Date"]{font-variant-numeric:tabular-nums}
+ .links a{display:block;padding:8px 0}
+ #clear{flex:1 0 100%;text-align:left;padding:4px 0 0}
+}
+@media (prefers-reduced-motion:reduce){
+ .btn{transition:none}
+ .btn:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <p class="brand"><a href="/">Living My Best Life</a></p>
+  <h1>AI Money Ideas</h1>
+  <p class="sub">A public list of ways to get paid for AI training, dashboards, templates, research, and small-business reporting.</p>
+  <div class="actions">
+   <a class="btn" href="ai-money-ideas.xlsx" download="ai-money-ideas.xlsx">Download Excel</a>
+   <a class="btn secondary" href="ai-money-ideas.csv" download="ai-money-ideas.csv">Download CSV</a>
+  </div>
+  <p class="note">Excel puts each URL on its own row so every link can be clicked. The CSV keeps one row per idea. This page reads the CSV, so an update to that file shows up here.</p>
+ </div>
+</header>
+<main>
+ <div class="wrap">
+  <div class="toolbar" role="search">
+   <div class="field grow">
+    <label for="q">Search</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Search ideas, pay, or links">
+   </div>
+   <div class="field">
+    <label for="category">Category</label>
+    <select id="category">
+     <option value="">All categories</option>
+    </select>
+   </div>
+   <button type="button" id="clear" hidden>Clear</button>
+  </div>
+  <p id="count" aria-live="polite">Loading ideas…</p>
+  <div class="table-wrap">
+   <table id="ideas">
+    <caption class="sr-only">AI money ideas</caption>
+    <colgroup>
+     <col class="date">
+     <col class="idea">
+     <col class="category">
+     <col class="summary">
+     <col class="pay">
+     <col class="links">
+     <col class="step">
+    </colgroup>
+    <thead>
+     <tr>
+      <th scope="col">Date</th>
+      <th scope="col">Idea</th>
+      <th scope="col">Category</th>
+      <th scope="col">Summary</th>
+      <th scope="col">Typical Pay</th>
+      <th scope="col">Links</th>
+      <th scope="col">First Step</th>
+     </tr>
+    </thead>
+    <tbody></tbody>
+   </table>
+  </div>
+  <p id="empty" hidden>No ideas match that search.</p>
+  <p id="error" hidden>The ideas spreadsheet could not be read. You can still download the files above.</p>
+ </div>
+</main>
+<footer>
+ <div class="wrap">
+  <p>Typical pay is a published range, not a guarantee. Figures vary by project, experience, and platform fees.</p>
+ </div>
+</footer>
+<script type="text/csv" id="ideas-fallback">
+Date,Idea,Category,Summary,Typical Pay,Links,First Step
+2026-12-20,Paid AI Training & Evaluation (Business & Data Analysts),AI Training,"Get paid hourly by AI labs to write realistic business and analytics work problems, grade AI responses, and build scoring rubrics.","$50–$150+/hr (Mercor business ops ~$60–$85/hr, data analysis ~$70–$95/hr; DataAnnotation up to $50/hr generalist, $150+/hr technical; micro1 ~$90/hr median)",https://www.mercor.com/experts/business-operations/ | https://work.mercor.com/explore | https://www.dataannotation.tech/ | https://www.micro1.ai/experts,Review open projects on Mercor or prepare carefully for DataAnnotation's one-shot starter test before applying.
+2026-12-20,"Fixed-Price ""Spreadsheet to Power BI Dashboard"" Package",Freelance Service,"Offer a clearly scoped flat-rate dashboard build (such as up to 3 data sources and 3 report pages), using AI to speed up data cleanup, DAX formulas, and documentation.","$100–$2,000+ per project (starter builds commonly $500–$2,000; smaller Upwork jobs start around $100)",https://www.upwork.com/hire/microsoft-power-bi-freelancers/ | https://help.contra.com/en/articles/12642699-fees-on-contra-for-independents,Define a fixed-scope 3-page package and draft a listing for Upwork or Contra.
+2026-12-20,Niche Power BI Templates on Gumroad,Digital Products,Build ready-made .pbix dashboards with sample Excel data—such as a gig-driver mileage and expense tracker or small-business KPI pack—and sell them as digital downloads.,"$9–$99 per template (variable; Gumroad takes 10% + $0.50 on direct sales, 30% via Discover)",https://gumroad.com/pricing | https://datadrivendashboards.gumroad.com/l/ondtph | https://jentindle.gumroad.com/l/mfpropertymanagerpbi,"Pick one niche, build a clean .pbix template with sample data, and draft the Gumroad listing."
+2026-12-20,Paid Professional & AI-Evaluation Research Studies (Respondent),Paid Research,"Join paid interviews and short tasks for data analysts, Power BI users, AI-tool users, gig workers, and small-business owners, including AI training and evaluation studies.","$40–$250 per 30–90 min interview, $5–$25 for short tasks (5% fee, $1 min; typically 1–3 invites/month)",https://www.respondent.io/become-a-participant | https://help.respondent.io/en/articles/12552545-earning-with-respondent-what-to-expect,"Complete a detailed participant profile covering analytics, AI tools, and small-business or gig experience."
+2026-12-20,Fixed-Price AI Readiness & Reporting Audit for Small Businesses,Consulting,"Review how a small business handles spreadsheets, reporting, and repetitive admin work, then deliver a short written roadmap showing where AI tools and a dashboard save hours each week.","$300–$1,500 per written audit (starting toward the lower end without reviews)",https://spearworksai.com/pricing,"Draft a one-page offer sheet with clear scope, deliverables, and starter pricing."
+</script>
+<script>
+(function () {
+  var COLUMNS = ["Date", "Idea", "Category", "Summary", "Typical Pay", "Links", "First Step"];
+  var q = document.getElementById("q");
+  var category = document.getElementById("category");
+  var clearBtn = document.getElementById("clear");
+  var count = document.getElementById("count");
+  var empty = document.getElementById("empty");
+  var error = document.getElementById("error");
+  var tbody = document.querySelector("#ideas tbody");
+  var tableWrap = document.querySelector(".table-wrap");
+  var records = [];
+
+  function parseCSV(text) {
+    var src = String(text).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/^\n+/, "");
+    var rows = [];
+    var row = [];
+    var field = "";
+    var inQuotes = false;
+    for (var i = 0; i < src.length; i++) {
+      var c = src.charAt(i);
+      if (inQuotes) {
+        if (c === '"') {
+          if (src.charAt(i + 1) === '"') { field += '"'; i++; continue; }
+          inQuotes = false;
+          continue;
+        }
+        field += c;
+        continue;
+      }
+      if (c === '"') { inQuotes = true; continue; }
+      if (c === ",") { row.push(field); field = ""; continue; }
+      if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; continue; }
+      field += c;
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    if (!rows.length) throw new Error("empty");
+    var header = rows[0].map(function (cell) { return cell.trim(); });
+    COLUMNS.forEach(function (name) {
+      if (header.indexOf(name) === -1) throw new Error("missing " + name);
+    });
+    return rows.slice(1).filter(function (cells) {
+      return cells.some(function (cell) { return cell.trim() !== ""; });
+    }).map(function (cells) {
+      var record = {};
+      header.forEach(function (name, index) { record[name] = (cells[index] || "").trim(); });
+      return record;
+    });
+  }
+
+  function splitLinks(value) {
+    return String(value).split(/\s*\|\s*|\n+/).map(function (part) {
+      return part.trim();
+    }).filter(isHttpUrl);
+  }
+
+  function isHttpUrl(value) {
+    try {
+      var url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function appendLabel(link, href) {
+    var url = new URL(href);
+    var host = url.hostname.replace(/^www\./, "");
+    var parts = url.pathname.split("/").filter(function (part) { return part.length > 6; });
+    var tail = parts.length ? parts[parts.length - 1] : "";
+    host.split(".").forEach(function (piece, index) {
+      if (index) {
+        link.appendChild(document.createElement("wbr"));
+        link.appendChild(document.createTextNode("."));
+      }
+      link.appendChild(document.createTextNode(piece));
+    });
+    if (!tail) return;
+    link.appendChild(document.createElement("wbr"));
+    link.appendChild(document.createTextNode("/"));
+    tail.split("-").forEach(function (piece, index) {
+      if (index) {
+        link.appendChild(document.createElement("wbr"));
+        link.appendChild(document.createTextNode("-"));
+      }
+      link.appendChild(document.createTextNode(piece));
+    });
+  }
+
+  function fillLinks(cell, value) {
+    var list = document.createElement("ul");
+    list.className = "links";
+    splitLinks(value).forEach(function (href) {
+      var item = document.createElement("li");
+      var link = document.createElement("a");
+      var url = new URL(href);
+      link.href = url.href;
+      appendLabel(link, url.href);
+      link.title = url.href;
+      link.setAttribute("aria-label", url.href);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    cell.appendChild(list);
+  }
+
+  function rebuildCategories() {
+    var current = category.value;
+    var seen = {};
+    category.replaceChildren();
+    var all = document.createElement("option");
+    all.value = "";
+    all.textContent = "All categories";
+    category.appendChild(all);
+    records.forEach(function (record) {
+      var name = record.Category;
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      var option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      category.appendChild(option);
+    });
+    if (seen[current]) category.value = current;
+  }
+
+  function filtered() {
+    var query = q.value.trim().toLowerCase();
+    var chosen = category.value;
+    return records.filter(function (record) {
+      if (chosen && record.Category !== chosen) return false;
+      if (!query) return true;
+      return COLUMNS.some(function (name) {
+        return String(record[name] || "").toLowerCase().indexOf(query) !== -1;
+      });
+    });
+  }
+
+  function renderRows() {
+    var rows = filtered();
+    tbody.replaceChildren();
+    rows.forEach(function (record) {
+      var tr = document.createElement("tr");
+      COLUMNS.forEach(function (name) {
+        var td = document.createElement("td");
+        td.setAttribute("data-label", name);
+        if (name === "Links") fillLinks(td, record[name]);
+        else if (name === "Category") {
+          var pill = document.createElement("span");
+          pill.className = "pill";
+          pill.textContent = record[name];
+          td.appendChild(pill);
+        } else if (name === "Idea") {
+          var strong = document.createElement("strong");
+          strong.className = "idea";
+          strong.textContent = record[name];
+          td.appendChild(strong);
+        } else td.textContent = record[name];
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    var total = records.length;
+    count.textContent = rows.length === total
+      ? total + (total === 1 ? " idea" : " ideas")
+      : "Showing " + rows.length + " of " + total;
+    empty.hidden = rows.length !== 0;
+    tableWrap.hidden = rows.length === 0;
+    clearBtn.hidden = !(q.value.trim() || category.value);
+    error.hidden = true;
+  }
+
+  function useRecords(next) {
+    if (!next.length) throw new Error("empty");
+    records = next;
+    rebuildCategories();
+    renderRows();
+  }
+
+  q.addEventListener("input", renderRows);
+  category.addEventListener("change", renderRows);
+  clearBtn.addEventListener("click", function () {
+    q.value = "";
+    category.value = "";
+    renderRows();
+    q.focus();
+  });
+
+  var fallbackNode = document.getElementById("ideas-fallback");
+  var rendered = false;
+  try {
+    useRecords(parseCSV(fallbackNode ? fallbackNode.textContent : ""));
+    rendered = true;
+  } catch (err) {
+    rendered = false;
+  }
+
+  fetch("ai-money-ideas.csv", { cache: "no-store" }).then(function (response) {
+    if (!response.ok) throw new Error(String(response.status));
+    return response.text();
+  }).then(function (text) {
+    useRecords(parseCSV(text));
+  }).catch(function () {
+    if (!rendered) {
+      count.textContent = "";
+      tableWrap.hidden = true;
+      empty.hidden = true;
+      error.hidden = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
