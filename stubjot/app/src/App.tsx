@@ -9,6 +9,7 @@ import { ListScreen } from './screens/ListScreen'
 import { ManualScreen } from './screens/ManualScreen'
 import { MoreScreen } from './screens/MoreScreen'
 import { StoreProvider } from './store'
+import { SyncChrome } from './sync-ui'
 import { APP_NAME, DISCLAIMER } from './types'
 import type { Route } from './route'
 import { IconAdd, IconMore, IconReceipt } from './ui'
@@ -38,7 +39,9 @@ function Shell() {
   const tab = route.name === 'more' ? 'more' : route.name === 'list' || route.name === 'detail' || route.name === 'edit' ? 'list' : 'add'
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+    <div>
+      <SyncChrome />
+      <div className="mx-auto min-h-dvh max-w-5xl md:grid md:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="hidden px-4 pt-8 md:block">
         <p className="text-2xl font-semibold tracking-tight">{APP_NAME}</p>
         <p className="mt-1 text-sm leading-relaxed text-mist">Receipts on this device.</p>
@@ -75,6 +78,7 @@ function Shell() {
           <IconMore />
         </TabButton>
       </nav>
+      </div>
     </div>
   )
 }

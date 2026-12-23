@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getLastExportAt, listReceipts, setLastExportAt, storagePersisted, storageUsageLabel } from './db'
+import { onSyncData } from './sync'
 import type { Receipt } from './types'
 
 type StoreValue = {
@@ -50,6 +51,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [reload, attempt])
+
+  useEffect(() => onSyncData(() => {
+    reload().catch((error: unknown) => {
+      setLoadError(error instanceof Error ? error.message : 'The receipts on this device could not be read.')
+    })
+  }), [reload])
 
   const markExported = useCallback(async () => {
     const now = Date.now()
