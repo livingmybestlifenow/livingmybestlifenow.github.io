@@ -2,7 +2,7 @@
   "name": "StubJot",
   "short_name": "StubJot",
   "description": "Receipt photos stay on this device. For gig work and the self-employed.",
-  "start_url": "/stubjot/",
+  "start_url": "/stubjot/index.html",
   "scope": "/stubjot/",
   "id": "/stubjot/",
   "display": "standalone",

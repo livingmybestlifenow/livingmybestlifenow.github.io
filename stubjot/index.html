@@ -4,32 +4,69 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; base-uri 'self'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"
+      content="default-src 'self'; base-uri 'self'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#12140f" />
     <meta name="referrer" content="no-referrer" />
-    <meta
-      name="description"
-      content="StubJot keeps receipt photos on this device for gig work and the self-employed. Nothing is uploaded."
-    />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="StubJot" />
+    <meta name="robots" content="noindex" />
     <link rel="icon" href="/stubjot/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/stubjot/icons/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/stubjot/manifest.webmanifest" />
-    <title>StubJot</title>
-    <script src="/stubjot/theme-init.js"></script>
-    <script src="/stubjot/install-prompt.js"></script>
-    <script type="module" crossorigin src="/stubjot/assets/index-DgxJMxNb.js"></script>
-    <link rel="stylesheet" crossorigin href="/stubjot/assets/index-BDoIgPTo.css">
-  <script id="vite-plugin-pwa:register-sw" src="/stubjot/registerSW.js"></script></head>
+    <title>StubJot has moved</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #12140f;
+        color: #f4f1e6;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        max-width: 32rem;
+        margin: 0 auto;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 2rem;
+      }
+      h1 { font-size: 1.8rem; margin: 0.4rem 0 0.8rem; }
+      p { line-height: 1.5; color: #c9cbbd; }
+      .brand { color: #f0b429; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.85rem; }
+      button, a.button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 3.5rem;
+        margin-top: 0.75rem;
+        border-radius: 1rem;
+        border: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-decoration: none;
+        box-sizing: border-box;
+      }
+      button { background: #f0b429; color: #241a06; }
+      a.button { background: #1c2118; color: #f4f1e6; border: 1px solid #3c4332; }
+      .status { color: #f4f1e6; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
   <body>
-    <div id="root"></div>
-    <noscript>
-      <p>StubJot needs JavaScript. Receipts still stay on this device — nothing is sent to a server.</p>
-    </noscript>
+    <main>
+      <p class="brand">StubJot</p>
+      <h1>StubJot has moved</h1>
+      <p id="checking" class="status">Checking this old copy for saved receipts…</p>
+      <section id="backup" hidden>
+        <p id="count" class="status"></p>
+        <p>Download a backup before you leave. The new StubJot can restore it from More, under Restore from backup. Nothing on this old copy is deleted.</p>
+        <button id="download" type="button">Download backup</button>
+        <a class="button" href="https://joewooten.com/stubjot/">Go to the new StubJot</a>
+        <p id="saved" class="status" hidden></p>
+      </section>
+      <section id="problem" hidden>
+        <p class="status">This old copy could not check its saved receipts. Nothing was deleted. You can still open the new StubJot.</p>
+        <a class="button" href="https://joewooten.com/stubjot/">Go to the new StubJot</a>
+      </section>
+    </main>
+    <script src="/stubjot/retire.js"></script>
   </body>
 </html>
